@@ -1,6 +1,6 @@
 // Match simulation (no graphics). Fixed 30 Hz step; talks to the outside through emit().
 import {HEROES,IDS,ITEM,ITEMS,BUILD,MON,MODES,SPELLS,MYSPELL,BASIC,priceOf,emStats,TAL,TALLV,TALDEF} from './data.js';
-import {CORE,SPAWN,LANES,TOWERS,CAMPS,OBST,along,laneLen,path,okPos,initNav,CART,outWall,bushAt,wallD} from './world.js';
+import {CORE,SPAWN,LANES,TOWERS,CAMPS,OBST,along,laneLen,path,okPos,initNav,CART,outWall,bushAt,wallD,BUSH} from './world.js';
 const D=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),clamp=(v,a=0,b=1)=>v<a?a:v>b?b:v,R=Math.random,foe=t=>t==='B'?'R':'B';
 const LL={top:laneLen(LANES.top),mid:laneLen(LANES.mid),bot:laneLen(LANES.bot)};
 export const NAMES=['سالم','راشد','مهرة','حمدان','ليلى','فارس','نورة','خالد','شمّا','زايد'];
@@ -176,12 +176,34 @@ export class Sim{
   else if(!mv&&!c.atk&&!u.go&&!u.chase&&this.o.auto!==false){const T=this.closest(u,u.range+.3,q=>q.team!==u.team&&q.team!=='N'&&this.vis(q,u.team)&&this.canHit(q));if(T&&!(u.st.stealth>t))this.attack(u,T)}}
  /* ---- computer heroes ---- */
  power(h){return(h.hp+(h.sh||0))*(1+h.lv*.11)*(1+h.items.length*.13)}
- planTeam(T){const P=this.plan[T];if(P&&P.until>this.t)return;const alive=this.heroes.filter(h=>h.team===T&&!h.dead).length,en=this.heroes.filter(h=>h.team!==T&&!h.dead).length;const late=this.t>(this.mode.gold>1.3?130:240);if(!late){this.plan[T]={until:this.t+10};return}
-  const boss=this.u.find(u=>u.boss&&!u.dead);const r=R();if(boss&&alive>=en&&r<.35)this.plan[T]={k:'boss',u:boss,until:this.t+32};else{const S=this.ln.map(l=>({l,n:this.u.filter(t=>t.kind==='tower'&&!t.dead&&t.team!==T&&t.lane===l).length})).sort((a,b)=>a.n-b.n+(R()-.5)*1.6);this.plan[T]={k:'push',l:S[0].l,until:this.t+38}}}
+ /* how cunning a side plays: 0 plain, 1 normal, 2 hard (o.plain switches one side off for tests) */
+ wit(T){return this.o.plain===T?0:this.diff}
+ /* swift reads of the map that cut the current plan short */
+ react(T){const w=this.wit(T);if(!w||this.t<(this.rc?.[T]||0))return;(this.rc??={B:0,R:0})[T]=this.t+1;const mine=this.heroes.filter(h=>h.team===T&&!h.dead),his=this.heroes.filter(h=>h.team!==T&&!h.dead),P=this.plan[T];
+  const boss=this.u.find(u=>u.boss&&!u.dead&&this.t-(u.lastHit||-9)<2&&u.target?.kind==='hero'&&u.target.team!==T);if(boss&&P?.k!=='boss'&&mine.length>=his.length-(w>1?1:0)&&!(this.ct?.[T]>this.t)){(this.ct??={B:0,R:0})[T]=this.t+40;if(R()<[0,.5,.9][w]){this.plan[T]={k:'boss',u:boss,until:this.t+18};return}}
+  if(mine.length-his.length>=2&&this.t>60&&!P?.pp){const b=w>1&&mine.length>=4&&this.u.find(u=>u.boss&&!u.dead),l=[...this.ln].sort((a,b)=>this.gap(T,a)*20-this.gap(T,b)*20+this.far(T,b)-this.far(T,a))[0];this.plan[T]=b&&R()<.5?{k:'boss',u:b,until:this.t+20,pp:1}:{k:'push',l,until:this.t+16,pp:1}}}
+ /* how deep our wave stands in a lane, 0..10 */
+ far(T,l){const f=this.front(T,l);return f?(T==='B'?f.d:LL[l]-f.d)/LL[l]*10:0}
+ gap(T,l){return this.u.filter(t=>t.kind==='tower'&&!t.dead&&t.team!==T&&t.lane===l).length}
+ /* own tower or core being hit by heroes: the closest few answer, just enough to match them */
+ guard(u){const T=u.team;let b=null,n=0;for(const q of this.u){if(q.dead||q.team!==T||q.kind!=='tower'&&q.kind!=='core'||this.t-(q.lastHit||-9)>3)continue;const e=this.heroes.filter(h=>h.team!==T&&!h.dead&&D(h,q)<13&&this.vis(h,T)).length;if(e&&(q.kind==='core'||e>n)){b=q;n=q.kind==='core'?5:e;if(n===5)break}}if(!b){let W=null,m=2;for(const q of this.u){if(q.dead||q.team!==T||q.kind!=='tower'&&q.kind!=='core')continue;const c=this.u.filter(z=>z.kind==='min'&&!z.dead&&z.team!==T&&D(z,q)<11).length;if(c>m&&!this.heroes.some(h=>h!==u&&h.team===T&&!h.dead&&D(h,q)<14)){m=c;W=q}}if(!W)return null;const o=this.heroes.filter(h=>h.team===T&&!h.dead&&!h.recall).sort((p,q)=>D(p,W)-D(q,W))[0];return o===u&&D(u,W)<55?W:null}const L=this.heroes.filter(h=>h.team===T&&!h.dead&&h.hp>h.mhp*.45&&!h.recall).sort((p,q)=>D(p,b)-D(q,b));return L.indexOf(u)>-1&&L.indexOf(u)<=n&&D(u,b)<(b.kind==='core'?200:48)?b:null}
+ /* wait in tall grass next to a foe who walked too far, strike when he comes close */
+ lurk(u){const A=u.ai,t=this.t,T=u.team,S=SPAWN[T],E=SPAWN[foe(T)];if(A.lk){const L=A.lk,h=L.h;if(t>L.end||h.dead||u.hp<u.mhp*.55||u.seen?.[foe(T)]||t-(u.lastHit||-9)<1.5||D(h,L)>17){A.lk=null;A.lkT=t+14}else{if(D(h,u)<(u.ranged?u.range+.5:6.5)&&this.vis(h,T)){A.lk=null;A.lkT=t+22;A.m='fight';A.tg=h;A.strafe=0;this.useSkills(u,h,1);this.botSpell(u,'fight',h);return true}A.m='go';A.tg=null;A.p={x:L.x,z:L.z};A.stop=.5;return true}}
+  if(A.lkT>t||t<50||u.hp<u.mhp*.7)return false;A.lkT=t+3;let best=null,bd=30;for(const h of this.heroes){if(h.team===T||h.dead||!this.vis(h,T)||D(h,S)>D(h,E)+6||this.heroes.filter(q=>q.team===h.team&&!q.dead&&D(q,h)<12).length>2)continue;for(const b of BUSH){const d=Math.hypot(b.x-h.x,b.z-h.z),m=D(u,b);if(d<13&&d>4.5&&m<bd&&D(b,S)<D(h,S)+5){bd=m;best={x:b.x,z:b.z,h,end:t+m/5+9}}}}
+  if(best&&R()<[0,.45,.8][this.wit(T)]){A.lk=best;return true}return false}
+ /* step out of the way of aimed shots and marked ground. Each threat is judged once, after a human-like delay */
+ dodge(u,dt){const A=u.ai,t=this.t,w=this.wit(u.team);if(!w||u.dash||u.chan)return false;if(A.dv&&A.dv.end>t){if(u.lock>t)return false;this.step(u,A.dv.x,A.dv.z,dt);u.way=null;return true}
+  const see=(o,near)=>{const M=A.dg??=new Map();let v=M.get(o.id);if(!v){if(M.size>40)M.clear();v={ok:R()<[0,.3,.62][w],at:t+[0,.2,.11][w]+R()*.08};M.set(o.id,v)}return v.ok&&t>=v.at&&!v.used&&(v.used=1)};
+  for(const p of this.proj){if(p.home||p.from.team===u.team||p.end)continue;const x=u.x-p.x,z=u.z-p.z,a=x*p.dx+z*p.dz,b=x*p.dz-z*p.dx,m=p.r+u.r+.25;if(a<.5||a>Math.min(14,p.rng-p.dist+1)||Math.abs(b)>m||!see(p))continue;const s=b>=0?1:-1;A.dv={x:p.dz*s,z:-p.dx*s,end:t+Math.min(.42,(m-Math.abs(b))/this.speed(u)+.05)};return true}
+  for(const q of this.zones){if(q.own?.team===u.team||q.follow||q.end)continue;const x=u.x-q.x,z=u.z-q.z;if(q.shape==='line'){const a=x*q.dx+z*q.dz,b=x*q.dz-z*q.dx,m=q.w/2+u.r+.3;if(a<0||a>q.len||Math.abs(b)>m||!see(q))continue;const s=b>=0?1:-1;A.dv={x:q.dz*s,z:-q.dx*s,end:t+Math.min(.6,(m-Math.abs(b))/this.speed(u)+.05)};return true}
+   const d=Math.hypot(x,z),m=q.r+u.r+.2;if(d>m||!see(q))continue;const l=d||1;A.dv={x:d?x/l:1,z:d?z/l:0,end:t+Math.min(1,(m-d)/this.speed(u)+.05)};return true}
+  return false}
+ planTeam(T){this.react(T);const P=this.plan[T];if(P&&P.until>this.t)return;const alive=this.heroes.filter(h=>h.team===T&&!h.dead).length,en=this.heroes.filter(h=>h.team!==T&&!h.dead).length;const late=this.t>(this.mode.gold>1.3?130:240);if(!late){this.plan[T]={until:this.t+10};return}
+  const boss=this.u.find(u=>u.boss&&!u.dead);const r=R();if(boss&&alive>=en&&r<.35)this.plan[T]={k:'boss',u:boss,until:this.t+32};else{const S=this.ln.map(l=>({l,n:this.u.filter(t=>t.kind==='tower'&&!t.dead&&t.team!==T&&t.lane===l).length})).sort((a,b)=>a.n-b.n+(this.wit(T)?(this.far(T,b.l)-this.far(T,a.l))*.12:0)+(R()-.5)*1.6);this.plan[T]={k:'push',l:S[0].l,until:this.t+38}}}
  front(T,l){let b=null,s=T==='B'?1:-1,m=null;for(const u of this.u)if(u.kind==='min'&&!u.dead&&u.team===T&&u.lane===l&&(m===null||u.d*s>m)){m=u.d*s;b=u}return b}
  bot(u,dt){const A=u.ai,t=this.t,T=u.team,E=foe(T),S=SPAWN[T];
   if(t>=A.next){A.next=t+[.55,.34,.2][this.diff]+R()*.12;this.think(u)}
-  if(u.recall)return;if(u.lock>t)return;
+  if(u.recall)return;if(this.dodge(u,dt))return;if(u.lock>t)return;
   const g=A.tg;if(g&&!g.dead&&this.vis(g,T)&&A.m==='fight'){const d=D(u,g)-g.r;if(u.ranged&&g.kind==='hero'&&!g.ranged&&d<u.range*.45&&u.cd>t+.15){this.step(u,u.x-g.x,u.z-g.z,dt);return}if(d<=u.range){if(!this.attack(u,g)&&u.ranged&&g.kind==='hero'&&d<u.range-1.2&&A.strafe){this.step(u,-(g.z-u.z)*A.strafe,(g.x-u.x)*A.strafe,dt)}}else this.goTo(u,g,dt,u.range*.8);return}
   if(A.p)this.goTo(u,A.p,dt,A.stop||.8)}
  shopBot(u){for(let id of BUILD[u.hid]){if(id==='jungle'&&u.spell!=='smite')id=u.ranged?'boots2':'boots4';if(id==='roam'&&u.lane!=='roam')id='boots3';if(u.items.includes(id))continue;if(this.buy(u,id))continue;const parts=[];const walk=k=>{for(const q of ITEM[k].from||[]){parts.push(q);walk(q)}};walk(id);const own=[...u.items];for(const q of parts){const i=own.indexOf(q);if(i>=0){own.splice(i,1);continue}if(u.items.length<6&&priceOf(id,[...u.items,q]).use.length>priceOf(id,u.items).use.length&&this.buy(u,q))break}break}}
@@ -197,9 +219,12 @@ export class Sim{
    if(en.length&&D(en[0],u)<8){if(HEROES[u.hid].sk[1].dash)this.cast(u,1,{x:A.p.x-u.x,z:A.p.z-u.z});else if(this.ready(u,1)&&u.hid!=='nyra')this.cast(u,1);else if(u.hid==='nyra')this.cast(u,1);if(hp<.2&&D(en[0],u)<5){this.botSpell(u,'flee')}if(hp<.45)this.spell(u,1)}
    if(low&&!en.length&&!inT&&!home&&t-(u.lastHit||-9)>1.6)this.startRecall(u);return}
   if(u.recall)return;
-  const hot=en.map(h=>({h,s:(1-h.hp/h.mhp)*1.6+(h.ranged?.3:0)-D(h,u)*.06-(h.human&&this.diff===0?.5:0)})).sort((a,b)=>b.s-a.s)[0]?.h;
+  const w=this.wit(T);if(w&&(u.lane==='jungle'||u.lane==='roam')&&!this.mode.brawl&&this.lurk(u))return;
+  const hot=en.map(h=>({h,s:(1-h.hp/h.mhp)*1.6+(w?al.filter(q=>q!==u&&q.ai.tg===h).length*.18*w:0)+(h.ranged?.3:0)-D(h,u)*.06-(h.human&&this.diff===0?.5:0)})).sort((a,b)=>b.s-a.s)[0]?.h;
   if(hot&&(pa*A.brave>pe*.66||hot.hp/hot.mhp<.25)&&!(inT&&mt<2&&hot.hp/hot.mhp>.2)&&(!tow||D(tow,hot)>tow.range||mt>1||hot.hp/hot.mhp<.2)&&D(hot,u)<(u.ranged?14:12)){A.m='fight';A.tg=hot;A.strafe=R()<.4?(R()<.5?1:-1):0;this.useSkills(u,hot,1);this.botSpell(u,'fight',hot);if(hp<.6)this.spell(u,1);return}
   if(hot&&D(hot,u)<9&&R()<[.12,.3,.5][this.diff]&&u.mp>u.mmp*.45)this.useSkills(u,hot,0);
+  if(w&&en.length>al.length&&pe>pa*1.5&&D(en[0],u)<11&&!inT){const b=this.closest(u,60,q=>q.team===T&&(q.kind==='tower'||q.kind==='hero'&&q!==u&&D(q,u)>6)&&D(q,S)<D(u,S)+2)||S;A.m='go';A.tg=null;A.p={x:b.x+(S.x-b.x)*.05,z:b.z+(S.z-b.z)*.05};A.stop=1.5;return}
+  if(w&&!en.length){const g=this.guard(u);if(g){A.m='go';A.tg=null;A.p={x:g.x+(S.x-g.x)*.06,z:g.z+(S.z-g.z)*.06};A.stop=2;if(D(u,g)>9)return;const z=this.near(u.x,u.z,u.range+7,T,q=>q.kind==='min').sort((a,b)=>a.hp-b.hp)[0];if(z){A.m='fight';A.tg=z;if(u.mp>u.mmp*.3)this.useSkills(u,z,0,1);return}}}
   // jungle route
   const P=this.plan[T];const early=!P?.k;
   if(P?.k==='boss'&&!P.u.dead&&D(u,P.u)<70){const grp=this.heroes.filter(h=>h.team===T&&!h.dead&&D(h,P.u)<13).length;if(D(u,P.u)<11&&(grp>=3||P.u.hp<P.u.mhp*.4)){A.m='fight';A.tg=P.u;if(R()<.5)this.useSkills(u,P.u,1);this.botSpell(u,'mon',P.u)}else{A.m='go';A.tg=null;A.p={x:P.u.x+(S.x-P.u.x)*.09+(u.idx-2)*1.2,z:P.u.z+(S.z-P.u.z)*.09};A.stop=1.5}return}
@@ -207,7 +232,7 @@ export class Sim{
   if(u.lane==='roam'&&!(A.rt>t)){A.rt=t+16+R()*10;const c=this.heroes.filter(h=>h!==u&&h.team===T&&!h.dead&&h.lane in LL).map(h=>({l:h.lane,s:(1-h.hp/h.mhp)*1.4+(this.closest(h,13,q=>q.kind==='hero'&&q.team!==T)?.8:0)+(h.lane==='bot'?.5:0)+R()*.7})).sort((a,b)=>b.s-a.s)[0];A.rl=c?.l||'mid'}
   let l=P?.k==='push'?P.l:u.lane==='jungle'?'mid':u.lane==='roam'?A.rl||'bot':u.lane;if(P?.k==='push'){const th=this.closest(CORE[T],34,q=>q.kind==='min'&&q.team!==T);if(th&&u.idx===4)l=th.lane;if(u.idx===3&&R()<.7)l=this.ln.find(k=>k!==P.l)||'mid'}
   const f=this.front(T,l),s=T==='B'?1:-1,Ln=LL[l];
-  const tw=this.closest(u,u.range+4,q=>(q.kind==='tower'||q.kind==='core')&&q.team!==T&&this.canHit(q));if(tw&&mt>=1&&!en.some(e=>D(e,u)<7)){const targeted=tw.tg===u;if(targeted&&hp<.7){A.m='go';A.tg=null;A.p={x:u.x+(S.x-u.x)*.2,z:u.z+(S.z-u.z)*.2};return}A.m='fight';A.tg=tw;return}
+  const tw=this.closest(u,u.range+4,q=>(q.kind==='tower'||q.kind==='core')&&q.team!==T&&this.canHit(q));if(tw&&mt>=1&&(!en.some(e=>D(e,u)<7)||w&&pa>pe*(w>1?1.15:1.4)&&hp>.4&&tw.hp<tw.mhp*(w>1?.7:.4))){const targeted=tw.tg===u;if(targeted&&hp<.7){A.m='go';A.tg=null;A.p={x:u.x+(S.x-u.x)*.2,z:u.z+(S.z-u.z)*.2};return}A.m='fight';A.tg=tw;return}
   const mins=u.lane==='roam'&&al.length>1&&R()<.7?[]:this.near(u.x,u.z,u.range+3.5,T,q=>q.kind==='min'&&(!tow||D(q,tow)>3||mt>1)).sort((a,b)=>a.hp-b.hp);
   if(mins.length&&f){A.m='fight';A.tg=mins[0];if(mins.length>2&&u.mp>u.mmp*.5&&R()<.3)this.useSkills(u,mins[0],0,1);return}
   A.m='go';A.tg=null;let d;if(f)d=f.d-s*(u.ranged?5:2.4);else{const tt=this.u.filter(q=>q.kind==='tower'&&!q.dead&&q.team===T&&q.lane===l).sort((a,b)=>a.tier-b.tier)[0];if(tt){A.p={x:tt.x+(S.x-tt.x)*.05,z:tt.z+(S.z-tt.z)*.05};A.stop=2.5;return}d=s>0?14:Ln-14}
