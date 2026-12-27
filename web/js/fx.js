@@ -4,7 +4,7 @@ import {V,strand,gemGeo,surf,lerp,clamp} from './kit.js';
 import {rnd} from './world.js';
 const PI=Math.PI,R=Math.random;
 const cv=(n,fn)=>{const c=document.createElement('canvas');c.width=c.height=n;fn(c.getContext('2d'),n);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t};
-export const HC={aylin:'#35e6ff',azar:'#ff6a14',nyra:'#b24dff',borgan:'#6fb8ff',borgan2:'#3f8dff',zafir:'#3dff86',cela:'#7cc4ff',sidra:'#ff8fa8',dahham:'#2fd0b0',sarmad:'#ff2e63',yazan:'#ffc62e',nawara:'#ff9d3c',layal:'#8f9dff',B:'#4fb0ff',R:'#ff4d4d',heal:'#6dff7a',gold:'#ffd24a',white:'#ffffff'};
+export const HC={aylin:'#35e6ff',azar:'#ff6a14',nyra:'#b24dff',borgan:'#6fb8ff',borgan2:'#3f8dff',zafir:'#3dff86',cela:'#7cc4ff',sidra:'#ff8fa8',dahham:'#2fd0b0',sarmad:'#ff2e63',yazan:'#ffc62e',nawara:'#ff9d3c',layal:'#8f9dff',kairn:'#ff5a2a',orun:'#ffb13e',ziren:'#40d7ff',liora:'#27dcc7',lotara:'#ff3d76',aldren:'#7ab8ff',neris:'#17f68e',B:'#4fb0ff',R:'#ff4d4d',heal:'#6dff7a',gold:'#ffd24a',white:'#ffffff'};
 function atlas(){return cv(512,(g,n)=>{const h=256;const rg=(x,y,st)=>{const q=g.createRadialGradient(x,y,0,x,y,118);st.forEach(([a,b])=>q.addColorStop(a,b));g.fillStyle=q;g.fillRect(x-128,y-128,256,256)};
   rg(128,128,[[0,'rgba(255,255,255,1)'],[.18,'rgba(255,255,255,.75)'],[.5,'rgba(255,255,255,.2)'],[1,'rgba(255,255,255,0)']]);
   g.save();g.translate(384,128);for(const[a,l]of[[0,118],[PI/2,118],[PI/4,52],[-PI/4,52]]){g.save();g.rotate(a);const q=g.createLinearGradient(-l,0,l,0);q.addColorStop(0,'rgba(255,255,255,0)');q.addColorStop(.5,'#fff');q.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=q;g.beginPath();g.moveTo(-l,0);g.quadraticCurveTo(0,-13,l,0);g.quadraticCurveTo(0,13,-l,0);g.fill();g.restore()}g.restore();
