@@ -135,3 +135,4 @@ table{border-collapse:collapse;width:100%;font-size:1.05rem}td,th{padding:.3rem 
 
 .mdf{display:grid;gap:.3rem;margin-top:auto}.mdf small{color:#cfe0ff}.mdf .seg button{flex:1;padding:.2rem .4rem;min-height:2.2rem}
 .mps:has(.mdf){gap:.35rem}.mps:has(.mdf) .mp{height:3.6rem}.mps:has(.mdf) .mp b{font-size:1.05rem;line-height:1.1}.mps:has(.mdf) .mp small{font-size:.82rem;line-height:1.1}
+.dhs.h4{grid-template-columns:repeat(4,1fr);gap:.4rem .1rem}.dhs.h4 img{width:3.55rem;height:3.55rem}.dhs.h4 small{font-size:.82rem}

@@ -15,7 +15,12 @@ export const PAL={
  borgan:[{arm:'#8ea3bf',suit:'#23262f',cloth:'#17337f',gem:'#2f86ff',hair:'#ebe6df',gold:GOLD},{arm:'#5a3b2c',suit:'#241913',cloth:'#8c1f14',gem:'#ff7a1e',hair:'#b5521c',gold:'#e8a83c'},{arm:'#4d5a4a',suit:'#1d241c',cloth:'#2f6b34',gem:'#6dff6a',hair:'#3a2c20',gold:'#d8b45a'}],
  zafir:[{arm:'#1d5a3b',suit:'#2b211b',cloth:'#16603a',gem:'#25e070',hair:'#1c1614',gold:GOLD},{arm:'#2a2a38',suit:'#16151d',cloth:'#2b2f45',gem:'#9fd2ff',hair:'#dfe4ee',gold:'#b9c4d6'},{arm:'#7a4a12',suit:'#2e1d12',cloth:'#b5761a',gem:'#ffc52e',hair:'#120d0a',gold:'#ffd676'}],
  cela:[{arm:'#f1f3fb',suit:'#22407f',cloth:'#2f62d8',gem:'#5ab8ff',hair:'#e6e4ec',gold:'#e6b45a'},{arm:'#3a2f56',suit:'#1d1733',cloth:'#7a3bd0',gem:'#e07bff',hair:'#ffb3d9',gold:'#e8c78a'},{arm:'#fff2d8',suit:'#7a2c18',cloth:'#e0651c',gem:'#ffb02e',hair:'#7a2a16',gold:'#f3c45c'}],
- sidra:[{arm:'#f7ead9',suit:'#5a2f2c',cloth:'#f07a72',gem:'#ff6f9c',hair:'#c9745e',gold:'#e6b45a'},{arm:'#e6f2ff',suit:'#23345c',cloth:'#4aa7d8',gem:'#7fe6ff',hair:'#c9745e',gold:'#d8dfe8'},{arm:'#f3ffe6',suit:'#2c4a26',cloth:'#8a56d8',gem:'#c79bff',hair:'#c9745e',gold:'#f3c45c'}]};
+ sidra:[{arm:'#f7ead9',suit:'#5a2f2c',cloth:'#f07a72',gem:'#ff6f9c',hair:'#c9745e',gold:'#e6b45a'},{arm:'#e6f2ff',suit:'#23345c',cloth:'#4aa7d8',gem:'#7fe6ff',hair:'#c9745e',gold:'#d8dfe8'},{arm:'#f3ffe6',suit:'#2c4a26',cloth:'#8a56d8',gem:'#c79bff',hair:'#c9745e',gold:'#f3c45c'}],
+ dahham:[{arm:'#8a6a3a',suit:'#24303a',cloth:'#4f8f86',gem:'#3df0d8',hair:'#1c1614',gold:'#c9973f'},{arm:'#8a6a3a',suit:'#24303a',cloth:'#9c2f22',gem:'#ff7a3a',hair:'#1c1614',gold:'#c9973f'},{arm:'#8a6a3a',suit:'#24303a',cloth:'#4650b8',gem:'#8fb0ff',hair:'#1c1614',gold:'#c9973f'}],
+ sarmad:[{arm:'#3a2352',suit:'#1d1430',cloth:'#4a2a7a',gem:'#ff2e63',hair:'#17131c',gold:'#d9a548'},{arm:'#3a2352',suit:'#1d1430',cloth:'#1f6a5a',gem:'#4affb0',hair:'#17131c',gold:'#d9a548'},{arm:'#3a2352',suit:'#1d1430',cloth:'#b9b4c8',gem:'#8fd0ff',hair:'#17131c',gold:'#d9a548'}],
+ yazan:[{arm:'#e0a832',suit:'#3a2418',cloth:'#1d6a48',gem:'#ffc62e',hair:'#3a2214',gold:'#e6b045'},{arm:'#e0a832',suit:'#3a2418',cloth:'#7a1f5c',gem:'#ff6ad0',hair:'#3a2214',gold:'#e6b045'},{arm:'#e0a832',suit:'#3a2418',cloth:'#1f4fae',gem:'#5ac0ff',hair:'#3a2214',gold:'#e6b045'}],
+ nawara:[{arm:'#6f8a2a',suit:'#4a5a22',cloth:'#d8691e',gem:'#ff9d3c',hair:'#d8691e',gold:'#d9b040'},{arm:'#6f8a2a',suit:'#4a5a22',cloth:'#dfe6f0',gem:'#8fe0ff',hair:'#dfe6f0',gold:'#d9b040'},{arm:'#6f8a2a',suit:'#4a5a22',cloth:'#5a4a78',gem:'#d08cff',hair:'#5a4a78',gold:'#d9b040'}],
+ layal:[{arm:'#a9b2c4',suit:'#2c3448',cloth:'#4a4a98',gem:'#8f9dff',hair:'#1a1c28',gold:'#c3cbe0'},{arm:'#a9b2c4',suit:'#2c3448',cloth:'#a8324a',gem:'#ff6a7a',hair:'#1a1c28',gold:'#c3cbe0'},{arm:'#a9b2c4',suit:'#2c3448',cloth:'#c9a25a',gem:'#ffd98a',hair:'#1a1c28',gold:'#c3cbe0'}]};
 
 const SHAPE={sidra:{f:1,b:.98},aylin:{f:1,b:1},cela:{f:1,b:.97},nyra:{f:1,b:.98},azar:{f:0,b:1.06},zafir:{f:0,b:.95},borgan:{f:0,b:1.34}};
 const chain=(v,s)=>{for(let i=0;i<s.length-1;i++){const[a,x]=s[i],[b,y]=s[i+1];if((v-x)*(v-y)<=0){const t=(v-x)/(y-x);return[[a,1-t],[b,t]]}}
@@ -39,7 +44,8 @@ function headGeo(fem,wide=1){
     P.setXYZ(i,X,Y,Z);z<-.12?uv.setXY(i,.5,.9):uv.setXY(i,.505+X/F/wide,1-(.40-Y/F));}
   g.computeVertexNormals();return g}
 
-export function buildHero(id,skin=0,wpOnly=false){if(id==='sidra'){if(wpOnly)return{};id='nyra'}
+const NEW5=new Set(['dahham','sarmad','yazan','nawara','layal']);
+export function buildHero(id,skin=0,wpOnly=false){if(id==='sidra'||NEW5.has(id)){if(wpOnly)return{};id={dahham:'borgan',yazan:'azar',layal:'cela'}[id]||'nyra'}
   const p=PAL[id][skin],{f,b}=SHAPE[id],sk=SKIN[id],gold=p.gold;
   const sx=(f?.165:.205)*b,hx=(f?.085:.092)*(b>1.2?1.2:1),top=f?1.47:1.5;
   const EYE=f?1.685:1.735,ex=sx+.035,wx=sx+.06;
@@ -289,7 +295,7 @@ export function buildHero(id,skin=0,wpOnly=false){if(id==='sidra'){if(wpOnly)ret
 
 const cache={},texL=new THREE.TextureLoader(),tex={};
 export function faceTex(id){if(!tex[id]){tex[id]=texL.load(`a/f_${id}.webp`);tex[id].colorSpace=THREE.SRGBColorSpace;tex[id].anisotropy=4}return tex[id]}
-export const STYLE={aylin:'gun',azar:'sword',nyra:'cast',borgan:'tank',zafir:'dual',cela:'bow',sidra:'staff'};
+export const STYLE={aylin:'gun',azar:'sword',nyra:'cast',borgan:'tank',zafir:'dual',cela:'bow',sidra:'staff',dahham:'tank',sarmad:'staff',yazan:'cast',nawara:'cast',layal:'gun'};
 
 /* ---- animation: every state returns target joint angles; joints ease toward them ---- */
 const base={
@@ -363,27 +369,28 @@ export async function loadRig(id,tick){const get=async(u,f)=>{const r=await fetc
   let msk=null;if(id==='sidra'){msk=await texImg('a/x_sidra_m.webp');msk.colorSpace=THREE.NoColorSpace}
   RIG[id]={msk,geo:[mk(I0),mk(I1)],tex:t,names:h.names,par,loc,inv:h.names.map(k=>W[k].clone().invert()),hand:h.tip}}
 const hsl=c=>{const o={};new THREE.Color(c).getHSL(o);return o};
-function rigMaterial(id,skin,o){const u={uRim:{value:new THREE.Color(o.rim)},uFlash:{value:0},uFlashC:{value:new THREE.Color('#fff')},uPulse:{value:1},uRimP:{value:o.rimP??.28},uSkin:{value:skin?1:0},uFrom:{value:SRC[id]},uTol:{value:id==='azar'?new THREE.Vector2(.027,.6):id==='sidra'?new THREE.Vector2(.028,.26):new THREE.Vector2(.062,.32)},uTo:{value:new THREE.Color(PAL[id][skin].cloth)},uArm:{value:new THREE.Color(skin&&(id==='azar'||id==='borgan')?PAL[id][skin].arm:'#fff')}};
+function rigMaterial(id,skin,o){const u={uRim:{value:new THREE.Color(o.rim)},uFlash:{value:0},uFlashC:{value:new THREE.Color('#fff')},uPulse:{value:1},uRimP:{value:o.rimP??.28},uSkin:{value:skin?1:0},uFrom:{value:SRC[id]},uTol:{value:id==='azar'?new THREE.Vector2(.027,.6):id==='sidra'?new THREE.Vector2(.028,.26):TOL[id]?new THREE.Vector2(...TOL[id]):new THREE.Vector2(.062,.32)},uTo:{value:new THREE.Color(PAL[id][skin].cloth)},uArm:{value:new THREE.Color(skin&&(id==='azar'||id==='borgan')?PAL[id][skin].arm:'#fff')}};
   const MK=RIG[id].msk;if(MK)u.uMk={value:MK};const m=new THREE.MeshStandardMaterial({map:RIG[id].tex,side:THREE.DoubleSide,roughness:.72,metalness:0,envMapIntensity:1.1});m.userData.u=u;m.onBeforeCompile=s=>{Object.assign(s.uniforms,u);s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
 uniform vec3 uRim,uFlashC,uTo,uArm;uniform float uFlash,uPulse,uRimP,uSkin,uFrom;uniform vec2 uTol;${MK?'uniform sampler2D uMk;':''}
 vec3 hs(vec3 c){float a=max(c.r,max(c.g,c.b)),b=min(c.r,min(c.g,c.b)),d=a-b,h=0.;if(d>.0001){if(a==c.r)h=mod((c.g-c.b)/d,6.);else if(a==c.g)h=(c.b-c.r)/d+2.;else h=(c.r-c.g)/d+4.;}return vec3(h/6.,d/max(a,.0001),a);}`).replace('#include <map_fragment>',`#include <map_fragment>
 vec3 sg=pow(diffuseColor.rgb,vec3(.4545)),hv=hs(sg);float gold=smoothstep(.075,.1,hv.x)*(1.-smoothstep(.15,.18,hv.x))*smoothstep(.36,.5,hv.y)*smoothstep(.22,.4,hv.z);
 float steel=(1.-smoothstep(.3,.42,hv.y))*smoothstep(.2,.32,hv.z)*(1.-smoothstep(.66,.8,hv.z))*(1.-step(hv.x,.12)*step(.12,hv.y));
 if(uSkin>.5){float hd=abs(fract(hv.x-uFrom+.5)-.5);${MK?'float cm=texture2D(uMk,vMapUv).r*smoothstep(.13,.34,hv.y)*(1.-gold)*(1.-smoothstep(.075,.1,fract(hv.x+.1)-.1));':'float cm=(1.-smoothstep(uTol.x,uTol.x*1.6,hd))*smoothstep(uTol.y,uTol.y+.15,hv.y);'}float l=dot(diffuseColor.rgb,vec3(.3,.55,.15)),lt=max(.04,dot(uTo,vec3(.3,.55,.15)));diffuseColor.rgb=mix(diffuseColor.rgb,${MK?'mix(vec3(l*1.05),uTo*min(3.,l/lt*.8),clamp(hv.y*1.5,0.,1.))':'uTo*min(3.,l/lt*1.05+.12)'},cm);if(uArm.g<.99)diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*uArm*1.9,steel*(1.-cm)*.8);}
-float mt=clamp(gold*.8+steel*.5,0.,.85);`).replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(roughness,.36,mt);').replace('#include <metalnessmap_fragment>','float metalnessFactor=mt;').replace('#include <opaque_fragment>',`float fr=pow(1.-clamp(dot(normalize(vNormal),normalize(vViewPosition)),0.,1.),3.);outgoingLight+=uRim*fr*uRimP;outgoingLight=mix(outgoingLight,uFlashC,uFlash);
+float mt=clamp(gold*.8+steel*.5,0.,.85);`).replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(roughness,.36,mt);').replace('#include <metalnessmap_fragment>','float metalnessFactor=mt;').replace('#include <opaque_fragment>',`float fr=pow(1.-clamp(abs(dot(normalize(vNormal),normalize(vViewPosition))),0.,1.),3.);outgoingLight+=uRim*fr*uRimP;outgoingLight=mix(outgoingLight,uFlashC,uFlash);
 #include <opaque_fragment>`)};m.customProgramCacheKey=()=>MK?'rigm':'rig';return m}
-const SRC={sidra:.985,azar:.99,aylin:.625,borgan:.625,zafir:.4,cela:.59,nyra:.76};
+const TOL={dahham:[.11,.07],sarmad:[.075,.22],yazan:[.08,.09],nawara:[.03,.5],layal:[.09,.12]};
+const SRC={dahham:.4,sarmad:.77,yazan:.38,nawara:.055,layal:.66,sidra:.985,azar:.99,aylin:.625,borgan:.625,zafir:.4,cela:.59,nyra:.76};
 
 // sculpted weapons: [bone, model, length, grip point along the model, turn]
-const WPN={azar:[['wpR','sword',1.42,[0,0,-.375],[0,0,0]]],borgan:[['wpR','hammer',1.12,[0,0,-.2],[0,0,0]],['wpL','shield',1.0,[0,0,-.12],[0,0,0]]],zafir:[['wpR','dagger',.74,[0,0,-.27],[0,0,0]],['wpL','dagger',.74,[0,0,-.27],[0,0,0]]],cela:[['wpL','bow',1.38,[0,.0,0],[0,0,0]]],aylin:[['wpR','cannon',1.02,[0,-.1,-.4],[0,0,0]]],sidra:[['wpR','staff',1.42,[0,0,-.03],[0,0,PI/2]]]};
-function propMaterial(id,skin,o){const u={uRim:{value:new THREE.Color(o.rim)},uFlash:{value:0},uFlashC:{value:new THREE.Color('#fff')},uPulse:{value:1},uTo:{value:new THREE.Color(PAL[id[0]][skin].gem)},uSkin:{value:skin?1:0}};
+const WPN={azar:[['wpR','sword',1.42,[0,0,-.375],[0,0,0]]],borgan:[['wpR','hammer',1.12,[0,0,-.2],[0,0,0]],['wpL','shield',1.0,[0,0,-.12],[0,0,0]]],zafir:[['wpR','dagger',.74,[0,0,-.27],[0,0,0]],['wpL','dagger',.74,[0,0,-.27],[0,0,0]]],cela:[['wpL','bow',1.38,[0,.0,0],[0,0,0]]],aylin:[['wpR','cannon',1.02,[0,-.1,-.4],[0,0,0]]],sidra:[['wpR','staff',1.42,[0,0,-.03],[0,0,PI/2]]],dahham:[['wpR','anchor',1.05,[0,0,-.3],[0,0,0]]],sarmad:[['wpR','scepter',1.2,[0,0,-.12],[0,0,PI/2]]],nawara:[['wpR','boom',.62,[0,.2,0],[0,PI,0]]],layal:[['wpR','rifle',1.42,[0,-.03,-.12],[0,0,0]]],yazan:[['wpR','cards',.5,[0,-.12,0],[0,0,0]]]};
+export function propMaterial(id,skin,o){const u={uRim:{value:new THREE.Color(o.rim)},uFlash:{value:0},uFlashC:{value:new THREE.Color('#fff')},uPulse:{value:1},uTo:{value:new THREE.Color(PAL[id[0]][skin].gem)},uSkin:{value:skin?1:0}};
   const m=new THREE.MeshStandardMaterial({map:PK[id[1]].tex,side:THREE.DoubleSide,roughness:.5,metalness:.1,envMapIntensity:1.25});m.userData.u=u;m.onBeforeCompile=s=>{Object.assign(s.uniforms,u);s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
 uniform vec3 uRim,uFlashC,uTo;uniform float uFlash,uPulse,uSkin;`).replace('#include <map_fragment>',`#include <map_fragment>
 vec3 sg=pow(diffuseColor.rgb,vec3(.4545));float mxc=max(sg.r,max(sg.g,sg.b)),mnc=min(sg.r,min(sg.g,sg.b)),sat=(mxc-mnc)/max(mxc,.001);
 float gold=step(sg.b,sg.g)*step(sg.g,sg.r)*smoothstep(.55,.68,sg.g/max(sg.r,.01))*(1.-smoothstep(.86,.95,sg.g/max(sg.r,.01)))*smoothstep(.35,.5,sat)*smoothstep(.3,.45,mxc);
-float gl=(1.-gold)*smoothstep(.5,.72,sat)*smoothstep(.55,.85,mxc);if(uSkin>.5){float l=dot(diffuseColor.rgb,vec3(.3,.55,.15));diffuseColor.rgb=mix(diffuseColor.rgb,uTo*(l*2.2+.03),(1.-gold)*smoothstep(.45,.62,sat)*smoothstep(.3,.5,mxc)*step(.2,abs(sg.r-sg.b)+step(.6,sat)));}
+float gl=(1.-gold)*smoothstep(.5,.72,sat)*smoothstep(.55,.85,mxc);if(uSkin>.5){float l=dot(diffuseColor.rgb,vec3(.3,.55,.15));diffuseColor.rgb=mix(diffuseColor.rgb,uTo*(l*2.2+.03),${id[1]==='cards'?'(1.-gold)*smoothstep(.2,.4,sat)*step(sg.r,sg.g)':'(1.-gold)*smoothstep(.45,.62,sat)*smoothstep(.3,.5,mxc)*step(.2,abs(sg.r-sg.b)+step(.6,sat))'});}
 float steel=(1.-smoothstep(.25,.4,sat))*smoothstep(.18,.3,mxc);float mt=clamp(gold*.85+steel*.55,0.,.85);`).replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(roughness,.3,mt);').replace('#include <metalnessmap_fragment>','float metalnessFactor=mt;').replace('#include <opaque_fragment>',`float fr=pow(1.-clamp(abs(dot(normalize(vNormal),normalize(vViewPosition))),0.,1.),3.);outgoingLight+=diffuseColor.rgb*gl*(.55+.5*uPulse)+uRim*fr*.22;outgoingLight=mix(outgoingLight,uFlashC,uFlash);
-#include <opaque_fragment>`)};m.customProgramCacheKey=()=>'prop';return m}
+#include <opaque_fragment>`)};m.customProgramCacheKey=()=>'prop'+(id[1]==='cards'?'c':'');return m}
 export class HeroModel{
   constructor(id,skin=0,o={}){
     this.id=id;this.st=STYLE[id];this.group=new THREE.Group();const rim=o.rim||PAL[id][skin].gem;const G=RIG[id];

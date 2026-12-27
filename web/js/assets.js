@@ -1,6 +1,6 @@
 // Sculpted props (weapons, trees, cliffs): compact geometry + texture, two levels of detail each.
 import * as THREE from 'three';
-export const PK={};export const PROPS=['sword','hammer','dagger','bow','cannon','shield','staff','tree','cliff'];
+export const PK={};export const PROPS=['sword','hammer','dagger','bow','cannon','shield','staff','tree','cliff','anchor','scepter','boom','rifle','cards'];
 export async function texImg(url,o={}){const r=await fetch(url);if(!r.ok)throw new Error(url);const b=await createImageBitmap(await r.blob(),{imageOrientation:'none'});const t=new THREE.Texture(b);t.flipY=false;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=o.an||6;t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;if(o.rep)t.wrapS=t.wrapT=THREE.RepeatWrapping;t.needsUpdate=true;return t}
 export async function loadProp(id,tick){const f=async()=>{const r=await fetch(`a/g_${id}.json`);if(!r.ok)throw new Error(id);const j=await r.json();tick?.();return j};const[h,tex]=await Promise.all([f(),texImg(`a/y_${id}.webp`).then(t=>(tick?.(),t))]);
  const s=atob(h.data),by=new Uint8Array(s.length);for(let i=0;i<s.length;i++)by[i]=s.charCodeAt(i);let o=0;const take=(T,n)=>{const a=new T(by.buffer,o,n);o+=Math.ceil(a.byteLength/4)*4;return a},n=h.n;const P=take(Uint16Array,n*4),N=take(Int8Array,n*4),U=take(Uint16Array,n*2),I0=take(Uint16Array,h.i0),I1=take(Uint16Array,h.i1);
