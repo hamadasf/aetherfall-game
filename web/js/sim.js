@@ -3,7 +3,7 @@ import {HEROES,IDS,ITEM,ITEMS,BUILD,MON,MODES,SPELLS,MYSPELL,BASIC,priceOf,emSta
 import {CORE,SPAWN,LANES,TOWERS,CAMPS,OBST,along,laneLen,path,okPos,initNav,CART,outWall,bushAt,wallD,BUSH} from './world.js';
 const D=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),clamp=(v,a=0,b=1)=>v<a?a:v>b?b:v,R=Math.random,foe=t=>t==='B'?'R':'B';
 const LL={top:laneLen(LANES.top),mid:laneLen(LANES.mid),bot:laneLen(LANES.bot)};
-export const NAMES=['سالم','راشد','مهرة','حمدان','ليلى','فارس','نورة','خالد','شمّا','زايد'];
+export const NAMES=['ShadowX','NightFox','Luna','IronKing','Vexa','StormRider','Mira','Blaze','Echo','Titan'];
 export const XPN=l=>80+l*62;
 export class Sim{
  constructor(o,emit){this.emit=emit;this.o=o;this.mode={...(MODES[o.mode]||MODES.classic),...(o.custom||{})};this.ln=this.mode.brawl?['mid']:['top','mid','bot'];this.t=0;this.id=1;this.u=[];this.proj=[];this.zones=[];this.later=[];this.wave=0;this.nextWave=6;this.over=null;this.kills={B:0,R:0};this.first=false;this.dragons={B:0,R:0};this.cobra={B:0,R:0};this.plan={B:null,R:null};this.diff=this.mode.diff??o.diff??1;
