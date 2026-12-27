@@ -13,7 +13,7 @@ export class Sim{
   for(const h of this.heroes){const me=h===this.me,id=me&&o.em?o.em.id:HEROES[h.hid].rk,lv=me&&o.em?o.em.lv:[1,5,10][this.diff]||1;h.em={id,lv,t:me&&o.em?o.em.t:TALDEF[id]};h.tal=lv>=TALLV[2]?TAL[2][h.em.t[2]]?.k:null;h.lastMhp=0;this.stats(h);h.hp=h.mhp;h.mp=h.mmp}
   const k=this.mode.k;for(const w of TOWERS)if(this.ln.includes(w.lane))this.add({kind:'tower',team:w.t,x:w.x,z:w.z,r:1.75,lane:w.lane,tier:w.tier,hp:[3400,4100,4900][w.tier]*k,atk:[175,200,225][w.tier],arm:45,range:9.6,as:.85,ranged:1,ramp:0});
   for(const t of['B','R'])this.core=this.add({kind:'core',team:t,x:CORE[t].x,z:CORE[t].z,r:3.1,hp:7600*k,atk:240,arm:50,range:10.5,as:1,ranged:1,ramp:0});
-  if(!this.mode.brawl)CAMPS.forEach((c,i)=>this.later.push({t:MON[c.k].boss?(c.k==='dragon'?100:210)*Math.max(.6,k):16,f:()=>this.monster(c,i)}))}
+  if(!this.mode.brawl)CAMPS.forEach((c,i)=>this.later.push({t:MON[c.k].boss?(c.k==='dragon'?100:210)*Math.max(.6,k):16,boss:MON[c.k].boss,f:()=>this.monster(c,i)}))}
  add(u){u.id=this.id++;u.mhp=u.hp;u.px=u.x;u.pz=u.z;u.face=u.face??(u.team==='B'?Math.PI*.75:-Math.PI*.25);u.cd=0;u.arm=u.arm||0;u.st={};this.u.push(u);this.emit('spawn',u);return u}
  hero(id,team,i,lane){const h=HEROES[id],s=SPAWN[team],a=i*1.26;const u=this.add({kind:'hero',hid:id,team,x:s.x+Math.cos(a)*2,z:s.z+Math.sin(a)*2,r:.75,hp:h.hp,ranged:h.ranged,range:h.range,lane,idx:i,skin:0,name:NAMES[(team==='B'?0:5)+i],lv:1,xp:0,gold:400,net:400,items:[],sl:[0,0,0],pts:1,scd:[0,0,0],sp:[0,0],mp:400,mmp:400,k:0,d:0,a:0,dmg:0,cs:0,streak:0,multi:0,multiT:-99,hitBy:{},ai:{next:R()*.3,brave:.85+R()*.3},rez:0,skinSet:0,spell:lane==='jungle'?'smite':MYSPELL[id]==='smite'?'execute':MYSPELL[id],pn:0,mk:null});this.heroes.push(u);if(this.mode.brawl||this.mode.may||this.mode.lv4){u.lv=4;u.pts=4;u.gold=1300;u.net=1300}this.stats(u);u.hp=u.mhp;return u}
  monster(c,i){const m=MON[c.k],g=1+this.t/600;return this.add({face:.35*((i%3)-1),kind:'mon',mk:c.k,team:'N',camp:i,x:c.x,z:c.z,hx:c.x,hz:c.z,r:m.r,hp:m.hp*g*(m.boss?this.mode.k:1),atk:m.atk*g,arm:m.boss?40:20,range:m.r+(m.boss?4:1.9),as:.75,spd:5,boss:m.boss,ranged:m.boss})}
@@ -79,7 +79,7 @@ export class Sim{
   if(u.kind==='min'||u.kind==='mon'){let g=u.kind==='min'?u.g:MON[u.mk].g,x=u.kind==='min'?u.xp:MON[u.mk].x;const T=killer?killer.team:u.team==='N'?src?.team:foe(u.team);if(killer){if(u.kind==='min'&&u.lane==='bot'&&killer.lane==='bot')g*=1.25;this.gold(killer,g);killer.cs++;this.emit('gold',{u,h:killer,g:g*this.mode.gold})}const N=this.heroes.filter(h=>!h.dead&&h.team===T&&D(h,u)<13);for(const h of N){this.xp(h,x*(u.kind==='min'&&u.lane==='top'&&h.lane==='top'?1.25:1)/(N.length>1?1.25+.25*(N.length-2):1));if(!killer)this.gold(h,g*.45)}}
   if(u.kind==='mon'){const m=MON[u.mk],T=(killer||src)?.team;if(killer&&m.buff){killer.st[m.buff]=this.t+75;this.emit('buff',{u:killer,b:m.buff})}
    if(m.boss&&T&&T!=='N'){if(u.mk==='dragon'){this.dragons[T]++;for(const h of this.heroes)if(h.team===T){this.gold(h,m.g);this.stats(h)}}else{this.cobra[T]=this.t+90;for(const h of this.heroes)if(h.team===T)this.gold(h,m.g)}this.emit('boss',{T,k:u.mk,by:killer})}
-   this.later.push({t:this.t+(m.boss?150:62)*(this.mode.gold>1.3?.7:1),f:()=>this.monster(CAMPS[u.camp],u.camp)})}
+   this.later.push({t:this.t+(m.boss?150:62)*(this.mode.gold>1.3?.7:1),boss:m.boss,f:()=>this.monster(CAMPS[u.camp],u.camp)})}
   if(u.kind==='tower'){for(const h of this.heroes)if(h.team!==u.team)this.gold(h,h===killer?250:130);this.emit('tower',{u,by:killer})}
   if(u.kind==='core'){this.over=foe(u.team);this.emit('end',{win:this.over})}}
  /* ---- spawn waves ---- */
@@ -182,8 +182,24 @@ export class Sim{
  power(h){return(h.hp+(h.sh||0))*(1+h.lv*.11)*(1+h.items.length*.13)}
  /* how cunning a side plays: 0 plain, 1 normal, 2 hard (o.plain switches one side off for tests) */
  wit(T){return this.o.plain===T?0:this.diff}
+ /* calls from the player: the computer team answers and acts. Returns who agreed and who could not */
+ order(k,by){const T=by.team,t=this.t,L=this.heroes.filter(h=>h.team===T&&h!==by&&!h.human),ok=[],no=[];let g=null;const can=h=>!h.dead&&h.hp>h.mhp*.3&&!(h.ai.m==='flee'&&h.hp<h.mhp*.5);
+  if(k==='lord'){const b=this.u.filter(u=>u.boss&&!u.dead).sort((a,c)=>D(a,by)-D(c,by))[0];if(!b){const n=this.later.filter(l=>l.boss).sort((a,c)=>a.t-c.t)[0];return{ok,no,none:1,wait:n?Math.max(1,Math.ceil(n.t-t)):0}}g={x:b.x,z:b.z};this.plan[T]={k:'boss',u:b,until:t+45,o:1}}
+  else if(k==='push'){const l=[...this.ln].sort((a,c)=>{const f=q=>{const P=along(LANES[q],0);let m=1e9;for(let d=0;d<LL[q];d+=4){const p=along(LANES[q],d);m=Math.min(m,Math.hypot(p.x-by.x,p.z-by.z))}return m};return f(a)-f(c)})[0];this.plan[T]={k:'push',l,until:t+32,o:1};const f=this.front(T,l);g=f?{x:f.x,z:f.z}:{x:by.x,z:by.z}}
+  else if(k==='def'){const c=CORE[T];const w=this.u.filter(q=>!q.dead&&q.team===T&&(q.kind==='tower'||q.kind==='core')&&t-(q.lastHit||-99)<6).sort((a,b)=>b.lastHit-a.lastHit)[0]||c;g={x:w.x,z:w.z}}
+  else g={x:by.x,z:by.z};
+  const near=[...L].sort((a,b)=>D(a,by)-D(b,by));for(const h of near){if(!can(h)){no.push(h);continue}if(k==='help'&&ok.length>=2)continue;ok.push(h);if(h.recall&&k!=='back'){h.recall=0;this.emit('recallStop',h)}h.ai.lk=null;h.ai.next=t+.15+R()*.4;h.ai.ord=k==='push'?null:{k,by,x:g.x,z:g.z,end:t+({lord:45,gather:16,help:11,back:8,def:18}[k]||10)}}
+  return{ok,no,at:g}}
+ /* carry out a call. True when it decided this moment */
+ obey(u,en){const A=u.ai,O=A.ord,T=u.team,S=SPAWN[T];if(!O||O.end<this.t||O.by.dead&&(O.k==='gather'||O.k==='help')){A.ord=null;return false}
+  if(O.k==='lord'){const b=this.plan[T]?.u;if(!b||b.dead){A.ord=null;return false}if(en.length&&D(en[0],u)<9&&this.heroes.filter(h=>h.team===T&&!h.dead&&D(h,u)<12).length>=en.length)return false;if(D(u,b)<15){const w=this.heroes.filter(h=>h.team===T&&!h.dead&&h!==O.by&&h.ai?.ord?.k==='lord'),g=this.heroes.filter(h=>h.team===T&&!h.dead&&D(h,b)<15).length;if(g>=Math.max(2,Math.min(4,w.length))||b.hp<b.mhp*.5||O.end-this.t<26&&g>1){A.m='fight';A.tg=b;if(R()<.6)this.useSkills(u,b,1);this.botSpell(u,'mon',b);if(u.hp<u.mhp*.5)this.spell(u,1);return true}}A.m='go';A.tg=null;A.p={x:b.x+(S.x-b.x)*.09+(u.idx-2)*1.2,z:b.z+(S.z-b.z)*.09};A.stop=1.5;return true}
+  if(O.k==='back'){const w=this.closest(u,200,q=>q.kind==='tower'&&q.team===T&&D(q,S)<D(u,S)+4)||S;A.m='flee';A.tg=null;A.p={x:w.x+(S.x-w.x)*.08+(u.idx-2),z:w.z+(S.z-w.z)*.08};if(D(u,A.p)<3)A.m='go';return true}
+  if(O.k==='gather'||O.k==='help'){O.x=O.by.x;O.z=O.by.z}
+  const d=D(u,O),r=O.k==='def'?11:7;if(O.k==='help'){const e=this.heroes.filter(h=>h.team!==T&&!h.dead&&this.vis(h,T)&&D(h,O)<11).sort((a,b)=>D(a,O)-D(b,O))[0];if(e&&D(u,e)<(u.ranged?14:11)){A.m='fight';A.tg=e;this.useSkills(u,e,1);this.botSpell(u,'fight',e);return true}}
+  if(d<r)return O.k==='gather'&&!en.length&&!this.near(u.x,u.z,u.range+3,T,q=>q.kind!=='mon').length&&(A.m='go',A.tg=null,A.p={x:O.x+Math.cos(u.idx*1.7)*2.6,z:O.z+Math.sin(u.idx*1.7)*2.6},A.stop=1,true);
+  if(en.length&&D(en[0],u)<6&&d<18)return false;A.m='go';A.tg=null;A.p={x:O.x+Math.cos(u.idx*1.7)*2.4,z:O.z+Math.sin(u.idx*1.7)*2.4};A.stop=1.6;return true}
  /* swift reads of the map that cut the current plan short */
- react(T){const w=this.wit(T);if(!w||this.t<(this.rc?.[T]||0))return;(this.rc??={B:0,R:0})[T]=this.t+1;const mine=this.heroes.filter(h=>h.team===T&&!h.dead),his=this.heroes.filter(h=>h.team!==T&&!h.dead),P=this.plan[T];
+ react(T){const w=this.wit(T);if(!w||this.t<(this.rc?.[T]||0))return;(this.rc??={B:0,R:0})[T]=this.t+1;const mine=this.heroes.filter(h=>h.team===T&&!h.dead),his=this.heroes.filter(h=>h.team!==T&&!h.dead),P=this.plan[T];if(P?.o&&P.until>this.t)return;
   const boss=this.u.find(u=>u.boss&&!u.dead&&this.t-(u.lastHit||-9)<2&&u.target?.kind==='hero'&&u.target.team!==T);if(boss&&P?.k!=='boss'&&mine.length>=his.length-(w>1?1:0)&&!(this.ct?.[T]>this.t)){(this.ct??={B:0,R:0})[T]=this.t+40;if(R()<[0,.5,.9][w]){this.plan[T]={k:'boss',u:boss,until:this.t+18};return}}
   if(mine.length-his.length>=2&&this.t>60&&!P?.pp){const b=w>1&&mine.length>=4&&this.u.find(u=>u.boss&&!u.dead),l=[...this.ln].sort((a,b)=>this.gap(T,a)*20-this.gap(T,b)*20+this.far(T,b)-this.far(T,a))[0];this.plan[T]=b&&R()<.5?{k:'boss',u:b,until:this.t+20,pp:1}:{k:'push',l,until:this.t+16,pp:1}}}
  /* how deep our wave stands in a lane, 0..10 */
@@ -222,13 +238,13 @@ export class Sim{
   if(low||lose){A.m='flee';A.tg=null;const near=this.closest(u,200,q=>q.kind==='tower'&&q.team===T&&D(q,S)<D(u,S));A.p=near&&low&&D(near,u)>3&&D(near,u)<30&&en.length?{x:near.x+(S.x-near.x)*.12,z:near.z+(S.z-near.z)*.12}:{x:S.x,z:S.z};
    if(en.length&&D(en[0],u)<8){if(HEROES[u.hid].sk[1].dash)this.cast(u,1,{x:A.p.x-u.x,z:A.p.z-u.z});else if(this.ready(u,1)&&u.hid!=='nyra')this.cast(u,1);else if(u.hid==='nyra')this.cast(u,1);if(hp<.2&&D(en[0],u)<5){this.botSpell(u,'flee')}if(hp<.45)this.spell(u,1)}
    if(low&&!en.length&&!inT&&!home&&t-(u.lastHit||-9)>1.6)this.startRecall(u);return}
-  if(u.recall)return;
+  if(u.recall)return;if(this.obey(u,en))return;
   const w=this.wit(T);if(w&&(u.lane==='jungle'||u.lane==='roam')&&!this.mode.brawl&&this.lurk(u))return;
   const hot=en.map(h=>({h,s:(1-h.hp/h.mhp)*1.6+(w?al.filter(q=>q!==u&&q.ai.tg===h).length*.18*w:0)+(h.ranged?.3:0)-D(h,u)*.06-(h.human&&this.diff===0?.5:0)})).sort((a,b)=>b.s-a.s)[0]?.h;
   if(hot&&(pa*A.brave>pe*.66||hot.hp/hot.mhp<.25)&&!(inT&&mt<2&&hot.hp/hot.mhp>.2)&&(!tow||D(tow,hot)>tow.range||mt>1||hot.hp/hot.mhp<.2)&&D(hot,u)<(u.ranged?14:12)){A.m='fight';A.tg=hot;A.strafe=R()<.4?(R()<.5?1:-1):0;this.useSkills(u,hot,1);this.botSpell(u,'fight',hot);if(hp<.6)this.spell(u,1);return}
   if(hot&&D(hot,u)<9&&R()<[.12,.3,.5][this.diff]&&u.mp>u.mmp*.45)this.useSkills(u,hot,0);
   if(w&&en.length>al.length&&pe>pa*1.5&&D(en[0],u)<11&&!inT){const b=this.closest(u,60,q=>q.team===T&&(q.kind==='tower'||q.kind==='hero'&&q!==u&&D(q,u)>6)&&D(q,S)<D(u,S)+2)||S;A.m='go';A.tg=null;A.p={x:b.x+(S.x-b.x)*.05,z:b.z+(S.z-b.z)*.05};A.stop=1.5;return}
-  if(w&&!en.length){const g=this.guard(u);if(g){A.m='go';A.tg=null;A.p={x:g.x+(S.x-g.x)*.06,z:g.z+(S.z-g.z)*.06};A.stop=2;if(D(u,g)>9)return;const z=this.near(u.x,u.z,u.range+7,T,q=>q.kind==='min').sort((a,b)=>a.hp-b.hp)[0];if(z){A.m='fight';A.tg=z;if(u.mp>u.mmp*.3)this.useSkills(u,z,0,1);return}}}
+  if(w&&!en.length&&!this.plan[T]?.o){const g=this.guard(u);if(g){A.m='go';A.tg=null;A.p={x:g.x+(S.x-g.x)*.06,z:g.z+(S.z-g.z)*.06};A.stop=2;if(D(u,g)>9)return;const z=this.near(u.x,u.z,u.range+7,T,q=>q.kind==='min').sort((a,b)=>a.hp-b.hp)[0];if(z){A.m='fight';A.tg=z;if(u.mp>u.mmp*.3)this.useSkills(u,z,0,1);return}}}
   // jungle route
   const P=this.plan[T];const early=!P?.k;
   if(P?.k==='boss'&&!P.u.dead&&D(u,P.u)<70){const grp=this.heroes.filter(h=>h.team===T&&!h.dead&&D(h,P.u)<13).length;if(D(u,P.u)<11&&(grp>=3||P.u.hp<P.u.mhp*.4)){A.m='fight';A.tg=P.u;if(R()<.5)this.useSkills(u,P.u,1);this.botSpell(u,'mon',P.u)}else{A.m='go';A.tg=null;A.p={x:P.u.x+(S.x-P.u.x)*.09+(u.idx-2)*1.2,z:P.u.z+(S.z-P.u.z)*.09};A.stop=1.5}return}

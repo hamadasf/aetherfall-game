@@ -391,6 +391,8 @@ float gold=step(sg.b,sg.g)*step(sg.g,sg.r)*smoothstep(.55,.68,sg.g/max(sg.r,.01)
 float gl=(1.-gold)*smoothstep(.5,.72,sat)*smoothstep(.55,.85,mxc);if(uSkin>.5){float l=dot(diffuseColor.rgb,vec3(.3,.55,.15));diffuseColor.rgb=mix(diffuseColor.rgb,uTo*(l*2.2+.03),${id[1]==='cards'?'(1.-gold)*smoothstep(.2,.4,sat)*step(sg.r,sg.g)':'(1.-gold)*smoothstep(.45,.62,sat)*smoothstep(.3,.5,mxc)*step(.2,abs(sg.r-sg.b)+step(.6,sat))'});}
 float steel=(1.-smoothstep(.25,.4,sat))*smoothstep(.18,.3,mxc);float mt=clamp(gold*.85+steel*.55,0.,.85);`).replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(roughness,.3,mt);').replace('#include <metalnessmap_fragment>','float metalnessFactor=mt;').replace('#include <opaque_fragment>',`float fr=pow(1.-clamp(abs(dot(normalize(vNormal),normalize(vViewPosition))),0.,1.),3.);outgoingLight+=diffuseColor.rgb*gl*(.55+.5*uPulse)+uRim*fr*.22;outgoingLight=mix(outgoingLight,uFlashC,uFlash);
 #include <opaque_fragment>`)};m.customProgramCacheKey=()=>'prop'+(id[1]==='cards'?'c':'');return m}
+/* body shapes away from the usual: width, height, head size */
+export const BUILDS={yazan:{w:.8,h:.7,head:1.24}};
 export class HeroModel{
   constructor(id,skin=0,o={}){
     this.id=id;this.st=STYLE[id];this.group=new THREE.Group();const rim=o.rim||PAL[id][skin].gem;const G=RIG[id];
@@ -401,7 +403,7 @@ export class HeroModel{
     else{const lo=!o.hq,key=id+skin+lo;let d=cache[key];if(!d){setDetail(lo?.52:1);HD=lo?[32,30]:[56,46];d=cache[key]=buildHero(id,skin);setDetail(1)}
       this.mat=charMaterial({rim,rimP:o.rimP??.28});this.fmat=charMaterial({map:faceTex(id),rim,rimP:(o.rimP??.28)*.5});
       const s=makeSkeleton(d.layout);this.b=s.by;this.mesh=new THREE.SkinnedMesh(d.geo,this.mat);this.mesh.add(s.by.root);this.mesh.bind(s.skeleton,new THREE.Matrix4());this.head=new THREE.Mesh(d.head,this.fmat);this.head.position.fromArray(d.headOff);s.by.head.add(this.head);s.by.head.scale.setScalar(1.13);if(o.hq)this.mesh.receiveShadow=this.head.receiveShadow=true}
-    this.mesh.frustumCulled=false;this.mesh.castShadow=true;this.group.add(this.mesh);this.time=Math.random()*9;this.ph=0;this.anim='idle';this.t=0;this.dur=1;this.spd=0;this.hy=0}
+    this.mesh.frustumCulled=false;this.mesh.castShadow=true;const B=BUILDS[id];if(B&&this.rig){this.mesh.scale.set(B.w,B.h,B.w);this.b.head.scale.setScalar(B.head)}this.group.add(this.mesh);this.time=Math.random()*9;this.ph=0;this.anim='idle';this.t=0;this.dur=1;this.spd=0;this.hy=0}
   play(a,dur=.5){this.anim=a;this.t=0;this.dur=dur}
   update(dt,spd=0,loco='idle'){
     this.time+=dt;this.spd=spd;this.ph+=dt*spd*1.55;const u=this.mat.userData.u;u.uPulse.value=.85+.25*sin(this.time*3);if(u.uFlash.value>0){u.uFlash.value=Math.max(0,u.uFlash.value-dt*4)}this.fmat.userData.u.uFlash.value=u.uFlash.value*.6;if(this.wm)for(const m of this.wm){m.userData.u.uFlash.value=u.uFlash.value*.5;m.userData.u.uPulse.value=u.uPulse.value}
