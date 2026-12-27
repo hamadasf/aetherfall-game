@@ -1,0 +1,142 @@
+package com.aetherfall.game;
+
+import android.app.Activity;
+import android.graphics.Color;
+import android.os.Build;
+import android.os.Bundle;
+import android.view.KeyEvent;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.Window;
+import android.view.WindowManager;
+import android.webkit.RenderProcessGoneDetail;
+import android.webkit.ValueCallback;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.Toast;
+import java.io.ByteArrayInputStream;
+import java.io.InputStream;
+import java.util.HashMap;
+import java.util.Map;
+
+/** Runs the game from the files packed in the app. Nothing is loaded from the internet. */
+public class MainActivity extends Activity {
+  private static final String HOST = "aetherfall.local";
+  private static final String HOME = "https://" + HOST + "/index.html";
+  private WebView web;
+  private long lastBack;
+
+  @Override protected void onCreate(Bundle state) {
+    super.onCreate(state);
+    Window w = getWindow();
+    w.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+    if (Build.VERSION.SDK_INT >= 28) {
+      // LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES: draw beside the camera hole
+      try {
+        WindowManager.LayoutParams p = w.getAttributes();
+        WindowManager.LayoutParams.class.getField("layoutInDisplayCutoutMode").setInt(p, 1);
+        w.setAttributes(p);
+      } catch (Exception ignored) { }
+    }
+    start();
+  }
+
+  private void start() {
+    web = new WebView(this);
+    web.setBackgroundColor(Color.rgb(10, 16, 38));
+    web.setOverScrollMode(View.OVER_SCROLL_NEVER);
+    web.setHapticFeedbackEnabled(false);
+    web.setLongClickable(true);
+    web.setOnLongClickListener(new View.OnLongClickListener() {
+      @Override public boolean onLongClick(View v) { return true; }
+    });
+    WebSettings s = web.getSettings();
+    s.setJavaScriptEnabled(true);
+    s.setDomStorageEnabled(true);
+    s.setMediaPlaybackRequiresUserGesture(false);
+    s.setAllowFileAccess(false);
+    s.setAllowContentAccess(false);
+    s.setTextZoom(100);
+    s.setSupportZoom(false);
+    s.setUserAgentString(s.getUserAgentString() + " AetherfallApp");
+    web.setWebViewClient(new Files());
+    setContentView(web, new ViewGroup.LayoutParams(-1, -1));
+    hideBars();
+    web.loadUrl(HOME);
+  }
+
+  private class Files extends WebViewClient {
+    @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
+      String path = r.getUrl().getPath();
+      if (!HOST.equals(r.getUrl().getHost()) || path == null) return missing();
+      try {
+        InputStream in = getAssets().open("web" + ("/".equals(path) ? "/index.html" : path));
+        Map<String, String> h = new HashMap<String, String>();
+        h.put("Cache-Control", "no-cache");
+        return new WebResourceResponse(type(path), text(path) ? "utf-8" : null, 200, "OK", h, in);
+      } catch (Exception e) {
+        return missing();
+      }
+    }
+
+    public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+      return !HOST.equals(r.getUrl().getHost());
+    }
+
+    /** Android can stop the page to free memory: start it again instead of crashing. */
+    public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
+      ((ViewGroup) v.getParent()).removeView(v);
+      v.destroy();
+      start();
+      return true;
+    }
+  }
+
+  private static WebResourceResponse missing() {
+    return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", new HashMap<String, String>(), new ByteArrayInputStream(new byte[0]));
+  }
+
+  private static boolean text(String p) {
+    return p.endsWith("/") || p.endsWith(".html") || p.endsWith(".js") || p.endsWith(".css") || p.endsWith(".json");
+  }
+
+  private static String type(String p) {
+    if (p.endsWith(".js")) return "text/javascript";
+    if (p.endsWith(".css")) return "text/css";
+    if (p.endsWith(".json")) return "application/json";
+    if (p.endsWith(".webp")) return "image/webp";
+    if (p.endsWith("/") || p.endsWith(".html")) return "text/html";
+    return "application/octet-stream";
+  }
+
+  private void hideBars() {
+    getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN
+        | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+        | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+  }
+
+  @Override public void onWindowFocusChanged(boolean focus) {
+    super.onWindowFocusChanged(focus);
+    if (focus) hideBars();
+  }
+
+  @Override protected void onPause() { super.onPause(); web.onPause(); web.pauseTimers(); }
+
+  @Override protected void onResume() { super.onResume(); web.resumeTimers(); web.onResume(); hideBars(); }
+
+  @Override protected void onDestroy() { web.destroy(); super.onDestroy(); }
+
+  @Override public void onBackPressed() {
+    web.evaluateJavascript("window.afBack?afBack():0", new ValueCallback<String>() {
+      @Override public void onReceiveValue(String v) {
+        if ("1".equals(v)) return;
+        long now = System.currentTimeMillis();
+        if (now - lastBack < 2000) finish();
+        else { lastBack = now; Toast.makeText(MainActivity.this, "دوس رجوع تاني للخروج", Toast.LENGTH_SHORT).show(); }
+      }
+    });
+  }
+}
