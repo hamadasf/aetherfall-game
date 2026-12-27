@@ -1,33 +1,25 @@
-// All sound is synthesised in the browser: effects, stingers and two looping scores.
-let C=null,out,fxG,muG,noise,rev;export const vol={fx:.8,mu:.45};
-export function unlock(){if(C){if(C.state==='suspended')C.resume();return}try{C=new(window.AudioContext||window.webkitAudioContext)()}catch{return}
-  out=C.createDynamicsCompressor();out.threshold.value=-14;out.ratio.value=5;out.connect(C.destination);fxG=C.createGain();muG=C.createGain();fxG.gain.value=vol.fx;muG.gain.value=vol.mu;fxG.connect(out);muG.connect(out);
-  const n=C.sampleRate*2;noise=C.createBuffer(1,n,C.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;
-  const L=C.sampleRate*1.8,ir=C.createBuffer(2,L,C.sampleRate);for(let c=0;c<2;c++){const q=ir.getChannelData(c);for(let i=0;i<L;i++)q[i]=(Math.random()*2-1)*Math.pow(1-i/L,2.8)}rev=C.createConvolver();rev.buffer=ir;const rg=C.createGain();rg.gain.value=.35;rev.connect(rg);rg.connect(muG);if(want)music(want)}
-export function setVol(k,v){vol[k]=v;if(C)(k==='fx'?fxG:muG).gain.setTargetAtTime(v,C.currentTime,.05)}
-function tone(f0,f1,d,g=.2,type='sine',t=0,dst){const o=C.createOscillator(),a=C.createGain(),T=C.currentTime+t;o.type=type;o.frequency.setValueAtTime(f0,T);o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),T+d);a.gain.setValueAtTime(0,T);a.gain.linearRampToValueAtTime(g,T+.006);a.gain.exponentialRampToValueAtTime(.0008,T+d);o.connect(a);a.connect(dst||fxG);o.start(T);o.stop(T+d+.02)}
-function hiss(f0,f1,d,g=.2,q=1,type='bandpass',t=0,dst){const s=C.createBufferSource(),b=C.createBiquadFilter(),a=C.createGain(),T=C.currentTime+t;s.buffer=noise;s.loop=true;b.type=type;b.Q.value=q;b.frequency.setValueAtTime(f0,T);b.frequency.exponentialRampToValueAtTime(Math.max(30,f1),T+d);a.gain.setValueAtTime(0,T);a.gain.linearRampToValueAtTime(g,T+.008);a.gain.exponentialRampToValueAtTime(.0008,T+d);s.connect(b);b.connect(a);a.connect(dst||fxG);s.start(T,Math.random()*1.5);s.stop(T+d+.02)}
-const FX={
- click:v=>{tone(900,1400,.07,.09*v,'triangle')},open:v=>{tone(420,840,.16,.09*v,'triangle');tone(630,1260,.2,.06*v,'sine',.05)},back:v=>tone(700,380,.12,.09*v,'triangle'),deny:v=>{tone(200,150,.16,.14*v,'square')},
- gun:v=>{tone(620,110,.2,.2*v,'sawtooth');hiss(2600,500,.14,.16*v)},bow:v=>{hiss(3800,1200,.11,.13*v,2);tone(900,420,.09,.08*v,'triangle')},magic:v=>{tone(520,1150,.18,.11*v,'sine');tone(780,1720,.2,.06*v,'triangle')},
- swing:v=>hiss(600,2400,.16,.2*v,1.4),dag:v=>hiss(1800,5200,.09,.15*v,2),heavy:v=>{hiss(300,1100,.24,.24*v,1);tone(130,70,.2,.16*v)},mini:v=>hiss(1500,700,.05,.035*v,1),
- hit:v=>{hiss(1800,400,.08,.16*v,.8);tone(180,80,.09,.13*v)},crit:v=>{hiss(3000,500,.15,.22*v,.8);tone(320,70,.2,.24*v,'square')},
- boom:v=>{hiss(900,70,.55,.42*v,.5,'lowpass');tone(150,34,.5,.36*v)},fire:v=>{hiss(500,1600,.4,.26*v,.6);tone(120,60,.35,.16*v,'sawtooth')},ice:v=>{for(let i=0;i<5;i++)tone(1500+Math.random()*2200,900,.2,.055*v,'triangle',i*.025);hiss(4200,1500,.25,.13*v,2);tone(110,45,.35,.26*v)},
- void:v=>{tone(90,300,.6,.22*v,'sawtooth');tone(700,160,.7,.12*v);hiss(300,1400,.6,.12*v,3)},beam:v=>{tone(1500,170,.75,.2*v,'sawtooth');tone(750,85,.8,.22*v,'square');hiss(5200,380,.75,.3*v,.6)},charge:v=>{tone(200,1500,.5,.13*v,'sawtooth');hiss(500,5000,.5,.1*v,3)},
- dash:v=>hiss(700,3600,.22,.2*v,1.2),stealth:v=>{tone(1200,260,.5,.1*v);hiss(3200,400,.5,.09*v,4)},shield:v=>{tone(330,660,.3,.13*v,'triangle');tone(495,990,.4,.09*v,'sine',.04)},heal:v=>[523,659,784,1047].forEach((f,i)=>tone(f,f,.32,.08*v,'sine',i*.06)),flash:v=>{tone(1800,300,.22,.14*v);hiss(6000,900,.2,.14*v)},
- tower:v=>{tone(980,240,.28,.17*v,'sawtooth');hiss(3200,900,.2,.12*v)},towerFall:v=>{hiss(700,45,1.5,.6*v,.4,'lowpass');tone(110,28,1.3,.4*v);for(let i=0;i<6;i++)hiss(1300,220,.16,.2*v,1,'bandpass',.1+i*.14)},
- gold:v=>{tone(1560,1560,.07,.05*v,'square');tone(2090,2090,.16,.05*v,'square',.05)},buy:v=>{[880,1175,1760].forEach((f,i)=>tone(f,f,.16,.08*v,'triangle',i*.05))},level:v=>[392,523,659,784].forEach((f,i)=>tone(f,f*1.005,.45,.09*v,'triangle',i*.07)),
- kill:v=>{[196,294,392,587].forEach((f,i)=>tone(f,f,.75,.13*v,'sawtooth',i*.05));hiss(400,3000,.4,.14*v)},multi:v=>{[262,330,392,523,784].forEach((f,i)=>tone(f,f,1,.12*v,'sawtooth',i*.07));tone(65,40,1,.35*v)},dead:v=>{[330,262,208,165].forEach((f,i)=>tone(f,f*.98,.6,.12*v,'sawtooth',i*.13))},
- warn:v=>{tone(660,660,.12,.12*v,'square');tone(660,660,.12,.12*v,'square',.18)},horn:v=>{[147,220,294].forEach(f=>{tone(f,f,1.3,.13*v,'sawtooth');});},roar:v=>{tone(120,48,1.1,.42*v,'sawtooth');hiss(260,120,1.1,.4*v,.8)},
- win:v=>[392,523,659,784,1047,1319].forEach((f,i)=>{tone(f,f,1.5,.13*v,'triangle',i*.13);tone(f/2,f/2,1.4,.09*v,'sawtooth',i*.13)}),lose:v=>[392,349,311,262,196].forEach((f,i)=>tone(f,f*.99,1.2,.13*v,'triangle',i*.24))};
-const last={};export function sfx(n,v=1){if(!C||C.state!=='running'||v<.04)return;const t=C.currentTime;if(t-(last[n]||0)<.045)return;last[n]=t;FX[n]?.(v)}
-/* ---- score ---- */
-let want=null,timer=null,step=0,nt=0;const hz=m=>440*2**((m-69)/12);
-const CH={lobby:[[50,57,62,65,69],[46,53,58,62,65],[53,60,65,69,72],[48,55,60,64,67]],battle:[[50,57,62,65,69],[48,55,60,64,67],[46,53,58,62,65],[45,52,57,61,64]]};
-export function music(k){want=k;if(!C)return;clearInterval(timer);step=0;nt=C.currentTime+.1;if(!k)return;timer=setInterval(()=>{if(C.state!=='running'||document.hidden){nt=Math.max(nt,C.currentTime+.05);return}while(nt<C.currentTime+.35){play(k,step++,nt-C.currentTime);nt+=k==='battle'?60/132/2:60/76/2}},90)}
-function pad(f,d,g,t){const o=C.createOscillator(),o2=C.createOscillator(),b=C.createBiquadFilter(),a=C.createGain(),T=C.currentTime+t;o.type=o2.type='sawtooth';o.frequency.value=f;o2.frequency.value=f*1.006;b.type='lowpass';b.frequency.setValueAtTime(320,T);b.frequency.linearRampToValueAtTime(1100,T+d*.5);b.frequency.linearRampToValueAtTime(300,T+d);a.gain.setValueAtTime(0,T);a.gain.linearRampToValueAtTime(g,T+d*.25);a.gain.linearRampToValueAtTime(.0001,T+d*1.1);o.connect(b);o2.connect(b);b.connect(a);a.connect(muG);a.connect(rev);for(const x of[o,o2]){x.start(T);x.stop(T+d*1.12)}}
-function play(k,s,t){const bar=Math.floor(s/16)%4,c=CH[k][bar],b=s%16;
-  if(k==='lobby'){if(b===0){for(let i=0;i<4;i++)pad(hz(c[i]),6.6,.035,t);tone(hz(c[0]-12),hz(c[0]-12),3,.13,'sine',t,muG)}const ar=[0,2,3,4,3,2,4,1];if(s%2===0){const m=c[ar[(s/2)%8]]+12;tone(hz(m),hz(m),1.3,.055,'triangle',t,muG);tone(hz(m),hz(m),1.3,.04,'sine',t,rev)}if((s>>5)%2&&[0,3,6,10,12].includes(b)){const m=[74,77,76,72,69][[0,3,6,10,12].indexOf(b)]+(bar===3?-2:0);tone(hz(m),hz(m),1.6,.05,'sine',t,rev);tone(hz(m),hz(m),1.2,.035,'triangle',t,muG)}}
-  else{if(b===0)for(let i=0;i<3;i++)pad(hz(c[i]),3.8,.034,t);if(b%4===0)tone(125,42,.2,.36,'sine',t,muG);if(b%8===4){hiss(1900,900,.15,.14,.7,'bandpass',t,muG)}if(b%2)hiss(7000,6000,.035,.035,1,'highpass',t,muG);if([14,15].includes(b)&&bar===3)tone(180,80,.16,.22,'sine',t,muG);const ba=c[0]-12;if(b%2===0)tone(hz(ba+(b===12?7:0)),hz(ba),.17,.13,'sawtooth',t,muG);
-    if((s>>6)%2&&[0,3,6,8,11,14].includes(b)){const m=c[[4,3,2,4,3,1][[0,3,6,8,11,14].indexOf(b)]]+12;tone(hz(m),hz(m),.42,.05,'sawtooth',t,rev);tone(hz(m),hz(m),.3,.03,'square',t,muG)}}}
+// Recorded effects, voices and music. Everything is fetched early and decoded on the first touch.
+import {SFX,VOX,LOOP} from './snd.js';
+let C=null,out,fxG,muG,voG,amG,rev,duck,B={},want=null,cur=null,amb=null;export const vol={fx:.8,mu:.45,vo:.9};
+const raw={};const get=n=>raw[n]||(raw[n]=fetch(`a/${n}.mp3`).then(r=>{if(!r.ok)throw Error(n);return r.arrayBuffer()}).catch(()=>{raw[n]=null;return null}));
+const buf=n=>B[n]||(B[n]=get(n).then(a=>a?C.decodeAudioData(a.slice(0)):null).catch(()=>null).then(b=>{if(!b)delete B[n];else B[n].v=b;return b}));
+get('sfx');get('vox');get('m_lobby');
+export function unlock(){if(C){if(C.state==='suspended'&&!document.hidden)C.resume();return}try{C=new(window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'})}catch{return}
+  out=C.createDynamicsCompressor();out.threshold.value=-10;out.ratio.value=4;out.attack.value=.004;out.release.value=.16;out.connect(C.destination);
+  const g=(v,d)=>{const q=C.createGain();q.gain.value=v;q.connect(d);return q};duck=g(1,out);fxG=g(vol.fx,out);voG=g(vol.vo,out);muG=g(vol.mu,duck);amG=g(vol.fx,duck);
+  const L=C.sampleRate*1.3|0,ir=C.createBuffer(2,L,C.sampleRate);for(let c=0;c<2;c++){const q=ir.getChannelData(c);for(let i=0;i<L;i++)q[i]=(Math.random()*2-1)*Math.pow(1-i/L,3.4)}rev=C.createConvolver();rev.buffer=ir;rev.connect(g(.16,out));
+  buf('sfx');buf('vox');if(want)music(want)}
+export function setVol(k,v){vol[k]=v;if(!C)return;const t=C.currentTime;if(k==='fx'){fxG.gain.setTargetAtTime(v,t,.05);amG.gain.setTargetAtTime(v,t,.05)}else(k==='mu'?muG:voG).gain.setTargetAtTime(v,t,.05)}
+/* per-sound level, and the shortest gap before the same sound may play again */
+const LV={mini:.5,hit:.6,gold:.7,click:.8,open:.7,heal:.7,crit:.85,tower:.7,horn:.75,roar:.9,multi:.95},GAP={hit:.07,mini:.14,gold:.12,heal:.7,shield:.3,crit:.09,boom:.12,tower:.12,towerFall:.5,back:.05};
+const ALIAS={back:'open',beam:'aylin_3'},last={};let live=0;
+export function sfx(n,v=1,pan=0){n=ALIAS[n]||n;const L=SFX[n],b=B.sfx?.v;if(!L||!b||!C||C.state!=='running'||v<.05)return;const t=C.currentTime;if(t-(last[n]||0)<(GAP[n]||.05)||live>22&&v<.6)return;last[n]=t;
+  const[o,d]=L[Math.random()*L.length|0],s=C.createBufferSource(),g=C.createGain();s.buffer=b;s.playbackRate.value=n==='win'||n==='lose'||n==='horn'||n==='multi'?1:.95+Math.random()*.1;g.gain.value=v*(LV[n]??1);s.connect(g);let e=g;if(pan&&C.createStereoPanner){const p=C.createStereoPanner();p.pan.value=Math.max(-.8,Math.min(.8,pan));g.connect(p);e=p}e.connect(fxG);if(d>.9)e.connect(rev);live++;s.onended=()=>live--;s.start(t,o,d)}
+/* voices: one at a time, the important line wins, one line may wait */
+let vs=null,vp=0,vend=0,wait_=null;
+export function voice(n,p=1){const L=VOX[n],b=B.vox?.v;if(!L||!b||!C||C.state!=='running'||vol.vo<.02)return false;const t=C.currentTime;if(t<vend-.08){if(p>vp){try{vs.stop()}catch{}}else{if(p>=2)wait_=[n,p,t];return false}}
+  const[o,d]=L[0],s=C.createBufferSource();s.buffer=b;s.connect(voG);s.connect(rev);s.start(t,o,d);vs=s;vp=p;vend=t+d;duck.gain.cancelScheduledValues(t);duck.gain.setTargetAtTime(.42,t,.06);duck.gain.setTargetAtTime(1,t+d,.35);s.onended=()=>{if(vs===s){vs=null;vp=0;const w=wait_;wait_=null;if(w&&C.currentTime-w[2]<2.5)voice(w[0],w[1])}};return true}
+function loop(b,k,g,fade){const s=C.createBufferSource(),q=C.createGain(),t=C.currentTime;s.buffer=b;s.loop=true;[s.loopStart,s.loopEnd]=LOOP[k];q.gain.setValueAtTime(0,t);q.gain.linearRampToValueAtTime(1,t+fade);s.connect(q);q.connect(g);s.start(t,LOOP[k][0]);return{s,q,k}}
+const stop=(m,f)=>{if(!m)return;const t=C.currentTime;m.q.gain.cancelScheduledValues(t);m.q.gain.setTargetAtTime(0,t,f/3);m.s.stop(t+f+.1)};
+export async function music(k){want=k;if(!C)return;if(cur?.k===k)return;stop(cur,.9);cur=null;stop(amb,.9);amb=null;if(!k)return;const n='m_'+k,b=await buf(n);if(want!==k||cur)return;for(const q of['m_lobby','m_battle'])if(q!==n&&B[q])delete B[q];if(b)cur=loop(b,k,muG,1.2);if(k==='battle'){const a=await buf('m_amb');if(want===k&&a&&!amb)amb=loop(a,'amb',amG,2)}}
 document.addEventListener('visibilitychange',()=>{if(C)document.hidden?C.suspend():C.resume()});

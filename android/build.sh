@@ -7,7 +7,7 @@ cd "$(dirname "$0")"
 : "${KEYSTORE:?}" "${KEYSTORE_PASS:?}"; export KEYSTORE_PASS
 V=${VERSION:-1.0.0}; C=${CODE:-1}; SDK=/usr/lib/android-sdk/platforms/android-${PLATFORM:-23}/android.jar
 B=build; rm -rf $B; mkdir -p $B/gen $B/cls $B/assets ../dist; cp -r ../web $B/assets/web
-aapt package -f -m -J $B/gen -M AndroidManifest.xml -S res -A $B/assets -I "$SDK" -0 webp \
+aapt package -f -m -J $B/gen -M AndroidManifest.xml -S res -A $B/assets -I "$SDK" -0 webp -0 mp3 \
   --min-sdk-version 24 --target-sdk-version 34 --version-code "$C" --version-name "$V" -F $B/base.apk
 javac -nowarn -source 8 -target 8 -encoding UTF-8 -bootclasspath "$SDK" -d $B/cls $B/gen/com/aetherfall/game/R.java stubs/android/webkit/*.java src/com/aetherfall/game/*.java
 rm -rf $B/cls/android   # compile-only stubs, the phone has the real classes
