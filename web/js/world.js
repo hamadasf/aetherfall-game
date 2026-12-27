@@ -57,12 +57,7 @@ function maskTex(){const N=512,SP=200,d=new Uint8Array(N*N*4);for(let j=0;j<N;j+
   d[o]=e(Math.min(lm,ls)-3.45);d[o+1]=e(riverD(x,z)-RW(x,z));d[o+2]=e(tr-.7);d[o+3]=clamp(-wallD(x,z)/6)*255}
   const t=new THREE.DataTexture(d,N,N);t.minFilter=t.magFilter=THREE.LinearFilter;t.needsUpdate=true;return t}
 
-export const sprites={};const TL=new THREE.TextureLoader();
-export function spriteTex(n){if(!sprites[n]){const t=TL.load(`a/${n}.webp`);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;t.generateMipmaps=true;sprites[n]=t}return sprites[n]}
-export const RATIO={towerB:294/538,towerR:294/535,coreB:587/668,coreR:589/667,m_wolf:392/365,m_toad:400/348,m_golem:400/373,m_bird:400/377,m_treant:400/374,m_crystal:400/388,m_cobra:325/400,m_dragon:388/400,m_cart:368/400};
-const quad=new THREE.PlaneGeometry(1,1);
 /* painted sprite standing in the 3D world, always parallel to the camera; base = share of the picture below the ground point */
-export function makeSprite(n,h,base=.12){const m=new THREE.Mesh(quad.clone(),new THREE.MeshBasicMaterial({map:spriteTex(n),transparent:true,alphaTest:.35,toneMapped:false}));m.geometry.translate(0,.5-base,0);m.scale.set(h*RATIO[n],h,1);m.userData.h=h;return m}
 
 const vc=(g,fn)=>{g=g.index?g.toNonIndexed():g;for(const k of Object.keys(g.attributes))if(k!=='position'&&k!=='normal')g.deleteAttribute(k);const p=g.attributes.position,q=g.attributes.normal,c=new Float32Array(p.count*3),C=new THREE.Color();for(let i=0;i<p.count;i++){fn(C,p.getX(i),p.getY(i),p.getZ(i),q.getY(i));C.toArray(c,i*3)}g.setAttribute('color',new THREE.BufferAttribute(c,3));return g};
 const col=(g,c)=>vc(g,C=>C.set(c));

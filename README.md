@@ -3,7 +3,7 @@
 لعبة MOBA ثلاثية الأبعاد ضد الكمبيوتر، لأندرويد 7 أو أحدث. بتشتغل من غير إنترنت.
 
 ## التنزيل
-**[نزّل Aetherfall.apk](https://github.com/hamadasf/aetherfall-game/raw/main/download/Aetherfall.apk)** (إصدار 1.1.2) وافتحه على الموبايل.
+**[نزّل Aetherfall.apk](https://github.com/hamadasf/aetherfall-game/raw/main/download/Aetherfall.apk)** (إصدار 1.2.0) وافتحه على الموبايل.
 
 ## الملفات
 - `web/` اللعبة نفسها: الكود والرسومات والمجسمات

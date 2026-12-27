@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {HeroModel,PAL,loadRig} from './heroes.js';
 import {PROPS,GROUND,loadProp,loadGround,loadTrees} from './assets.js';
+import {BEASTS,loadBeast,beastFiles} from './beasts.js';
 import {Match} from './match.js';
 import {HEROES,IDS,ITEMS,ITEM,BUILD,CATS,STAT,MODES,DIFF,SPELLS,MYSPELL,LANE,LANED,ROLE,RANKS,rankOf,priceOf,MAPS,FREE,HPRICE,EMB,EMAX,TALLV,TAL,TALDEF,emStats,emCost} from './data.js';
 import {CORE,px} from './world.js';
@@ -320,8 +321,8 @@ let lt=0,slow=0,frames=0,fpsN=0,fpsT=0;function loop(t){requestAnimationFrame(lo
 let cs=0;setInterval(()=>{if(screen!=='lobby'||match)return;for(const i of[0,1]){const e=$('.c'+i);if(e)e.textContent=fmt(left(i))}if(++cs%7===0){tip++;const e=$('.tick span');if(e)e.textContent=TIPS[tip%TIPS.length]}},1000);
 addEventListener('pointerdown',()=>{unlock()},{once:true});
 layout();music('lobby');for(const h of IDS){new Image().src=`a/p_${h}.webp`}
-(async()=>{const bi=$('#boot i'),bp=$('#boot p');let done=0;const tick=()=>{done++;bi.style.width=8+done/(IDS.length*2+PROPS.length*2+GROUND.length+1)*92+'%'};
- const retry=f=>f().catch(()=>new Promise(r=>setTimeout(r,700)).then(f));await Promise.all([...IDS.map(h=>retry(()=>loadRig(h,tick)).catch(e=>console.warn('model',h,e.message))),...PROPS.map(h=>retry(()=>loadProp(h,tick)).catch(e=>console.warn('prop',h,e.message))),...GROUND.map(h=>retry(()=>loadGround(h,tick))),retry(()=>loadTrees(tick))]);bp.textContent='أهلًا بيك في الساحة';await new Promise(r=>setTimeout(r,60));lobby();requestAnimationFrame(loop);setTimeout(()=>{$('#boot').style.opacity=0;setTimeout(()=>$('#boot').remove(),500)},350)})();
+(async()=>{const bi=$('#boot i'),bp=$('#boot p');let done=0;const tick=()=>{done++;bi.style.width=8+done/(IDS.length*2+PROPS.length*2+GROUND.length+1+beastFiles)*92+'%'};
+ const retry=f=>f().catch(()=>new Promise(r=>setTimeout(r,700)).then(f));await Promise.all([...IDS.map(h=>retry(()=>loadRig(h,tick)).catch(e=>console.warn('model',h,e.message))),...BEASTS.map(h=>retry(()=>loadBeast(h,tick))),...PROPS.map(h=>retry(()=>loadProp(h,tick)).catch(e=>console.warn('prop',h,e.message))),...GROUND.map(h=>retry(()=>loadGround(h,tick))),retry(()=>loadTrees(tick))]);bp.textContent='أهلًا بيك في الساحة';await new Promise(r=>setTimeout(r,60));lobby();requestAnimationFrame(loop);setTimeout(()=>{$('#boot').style.opacity=0;setTimeout(()=>$('#boot').remove(),500)},350)})();
 window.__af={get m(){return match},L,S,R,HUD,ACT,frame:(dt)=>match.frame(dt,octx,W,H),stage,lobbyFrame};
 
 /* Android app: the back button. Returns 1 when the game handled it. */
