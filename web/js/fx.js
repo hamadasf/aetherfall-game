@@ -33,7 +33,9 @@ export class FX{
  mark(tex,c,o){const m=new THREE.Mesh(o.geo||this.plane,new THREE.MeshBasicMaterial({map:TX[tex],color:c,transparent:true,depthWrite:false,depthTest:true,blending:o.nb?THREE.NormalBlending:THREE.AdditiveBlending,side:2,opacity:o.a??1,toneMapped:false}));m.position.set(o.x,o.y??.06,o.z);if(o.s!==undefined)Array.isArray(o.s)?m.scale.set(...o.s):m.scale.setScalar(o.s);m.renderOrder=o.ro??-5;m.rotation.y=o.r||0;this.s.add(m);const e={m,t:0,l:o.l||1,up:o.up,a:o.a??1,own:o.geo&&!o.keep};this.o.push(e);return e}
  obj(m,l,up,own=1){this.s.add(m);const e={m,t:0,l,up,own};this.o.push(e);return e}
  kill(e){e.dead=1}
- update(dt){const cam=this.cam;for(const e of this.o){e.t+=dt;const k=e.t/e.l;if(k>=1||e.dead){e.dead=1;this.s.remove(e.m);if(!e.keep)e.m.traverse?.(q=>{q.material?.dispose?.();if(e.own)q.geometry?.dispose?.()});continue}e.up?.(e.m,k,e,dt)}this.o=this.o.filter(e=>!e.dead);
+ update(dt){const cam=this.cam;for(const e of this.o){e.t+=dt;const k=e.t/e.l;if(k<1&&e.t<20&&!e.dead)e.up?.(e.m,k,e,dt);else e.dead=1;
+  // an effect can also end itself inside up(): it has to leave the scene here, not only the list
+  if(e.dead){this.s.remove(e.m);if(!e.keep)e.m.traverse?.(q=>{q.material?.dispose?.();if(e.own)q.geometry?.dispose?.()})}}this.o=this.o.filter(e=>!e.dead);
   let n=0;const P=this.aP.array,Q=this.aC.array,X=this.aX.array;this.p=this.p.filter(p=>(p.t+=dt)<p.l);for(const p of this.p){const k=p.t/p.l,d=Math.exp(-p.dr*dt);p.vx*=d;p.vz*=d;p.vy=p.vy*d-p.g*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;if(p.y<.05){p.y=.05;p.vy*=-.3}p.f?.(p,dt);p.r+=p.vr*dt;P.set([p.x,p.y,p.z,lerp(p.s,p.s1,k)],n*4);const a=p.a*(k<.15?k/.15:1-(k-.15)/.85);Q.set([p.cr,p.cg,p.cb,a],n*4);X.set([p.r,p.k,p.ad],n*3);n++}
   this.g.instanceCount=n;for(const a of[this.aP,this.aC,this.aX]){a.clearUpdateRanges();a.addUpdateRange(0,n*a.itemSize);a.needsUpdate=true}this.shake=Math.max(0,this.shake-dt*2.2)}
  /* ---- composed effects ---- */
