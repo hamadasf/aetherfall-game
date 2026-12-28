@@ -201,6 +201,8 @@ export const blocked=(x,z,r=.55)=>{if(Math.abs(x)>62.6||Math.abs(z)>62.6||wallD(
 const inside=(x,z)=>{const p=60.6;if(Math.abs(x)<p&&Math.abs(z)<p)return true;return baseD(x,z)<11};
 export function initNav(){for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x=i+.5-HALF,z=j+.5-HALF;grid[j*N+i]=(!inside(x,z)||blocked(x,z,.6)||Math.hypot(x-CORE.B.x,z-CORE.B.z)<3.4||Math.hypot(x-CORE.R.x,z-CORE.R.z)<3.4)?1:0}}
 export const okPos=(x,z)=>inside(x,z);
+/* a push or a dash may carry a unit over the edge, where every step is refused: the nearest place inside the map */
+export const keepIn=(x,z)=>{if(inside(x,z))return null;const c=60.5,q={x:Math.max(-c,Math.min(c,x)),z:Math.max(-c,Math.min(c,z))};let d=Math.hypot(q.x-x,q.z-z);for(const t of['B','R']){const b=BASE[t],l=Math.hypot(x-b.x,z-b.z)||1,e=l-10.9;if(e<d){d=e;q.x=b.x+(x-b.x)/l*10.9;q.z=b.z+(z-b.z)/l*10.9}}return q};
 const G=new Float32Array(N*N),F=new Int32Array(N*N),ST=new Int32Array(N*N);let stamp=0;
 const los=(a,b)=>{const d=Math.hypot(b.x-a.x,b.z-a.z),n=Math.ceil(d/.5);for(let i=1;i<n;i++){const t=i/n;const x=Math.floor(lerp(a.x,b.x,t)+HALF),z=Math.floor(lerp(a.z,b.z,t)+HALF);if(grid[z*N+x])return false}return true};
 function free(p){let i=clamp(Math.floor(p.x+HALF),0,N-1),j=clamp(Math.floor(p.z+HALF),0,N-1);if(!grid[j*N+i])return j*N+i;for(let r=1;r<9;r++)for(let a=-r;a<=r;a++)for(let b=-r;b<=r;b++){if(Math.max(Math.abs(a),Math.abs(b))!==r)continue;const x=i+a,y=j+b;if(x>=0&&y>=0&&x<N&&y<N&&!grid[y*N+x])return y*N+x}return j*N+i}

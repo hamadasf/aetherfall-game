@@ -1,6 +1,6 @@
 // Match simulation (no graphics). Fixed 30 Hz step; talks to the outside through emit().
 import {HEROES,IDS,ITEM,ITEMS,BUILD,MON,MODES,SPELLS,MYSPELL,BASIC,priceOf,emStats,TAL,TALLV,TALDEF} from './data.js';
-import {CORE,SPAWN,LANES,TOWERS,CAMPS,OBST,along,laneLen,path,okPos,initNav,CART,outWall,bushAt,wallD,BUSH} from './world.js';
+import {CORE,SPAWN,LANES,TOWERS,CAMPS,OBST,along,laneLen,path,okPos,keepIn,initNav,CART,outWall,bushAt,wallD,BUSH} from './world.js';
 const D=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),clamp=(v,a=0,b=1)=>v<a?a:v>b?b:v,foe=t=>t==='B'?'R':'B';
 /* the fight has its own random stream: effects on screen cannot change it, and a seed plays the same match again */
 let rs=0;const R=()=>{rs=rs+0x6D2B79F5|0;let t=Math.imul(rs^rs>>>15,1|rs);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
@@ -144,7 +144,7 @@ export class Sim{
  step(u,dx,dz,dt,s){const L=Math.hypot(dx,dz);if(L<1e-4)return;dx/=L;dz/=L;const v=(s??this.speed(u))*dt;let x=u.x+dx*v,z=u.z+dz*v;u.face=Math.atan2(dx,dz);u.moving=2;this.place(u,x,z)}
  place(u,x,z){if(!okPos(x,z)){if(okPos(x,u.z))z=u.z;else if(okPos(u.x,z))x=u.x;else{x=u.x;z=u.z}}
   const push=(ox,oz,r)=>{const a=x-ox,b=z-oz,q=a*a+b*b,m=r+u.r*.75;if(q<m*m&&q>1e-6){const d=Math.sqrt(q);x=ox+a/d*m;z=oz+b/d*m}};
-  if(u.kind!=='min'){for(const o of OBST)push(o.x,o.z,o.r);const q=outWall({x,z},u.r*.8);x=q.x;z=q.z}for(const t of this.solid)push(t.x,t.z,t.r);u.x=x;u.z=z}
+  if(u.kind!=='min'){for(const o of OBST)push(o.x,o.z,o.r);const q=outWall({x,z},u.r*.8);x=q.x;z=q.z}for(const t of this.solid)push(t.x,t.z,t.r);const k=keepIn(x,z);u.x=k?k.x:x;u.z=k?k.z:z}
  /* walking but not getting anywhere for half a second: slide off the wall for a moment and look for the way again */
  free(u,p,dt){const t=this.t;if(!(t-(u.gL||-9)<.1)){u.gx=u.x;u.gz=u.z;u.gT=t+.5;u.sg=0}u.gL=t;if(u.sg>t){this.step(u,u.sx,u.sz,dt);return true}if(t<u.gT)return false;const m=Math.hypot(u.x-u.gx,u.z-u.gz);u.gx=u.x;u.gz=u.z;u.gT=t+.5;if(m>.35||this.speed(u)<2)return false;const e=.6,w=wallD(u.x,u.z);let ax=wallD(u.x-e,u.z)-wallD(u.x+e,u.z),az=wallD(u.x,u.z-e)-wallD(u.x,u.z+e);u.sS=-(u.sS||1);const l=Math.hypot(p.x-u.x,p.z-u.z)||1;if(w<-3||Math.hypot(ax,az)<.05){ax=0;az=0}const n=Math.hypot(ax,az)||1;u.sx=ax/n*1.2-(p.z-u.z)/l*u.sS;u.sz=az/n*1.2+(p.x-u.x)/l*u.sS;u.sg=t+.4;u.way=null;return true}
  goTo(u,p,dt,stop=.4){const d=D(u,p);if(d<stop)return true;if(this.free(u,p,dt))return false;if(!u.way||u.wayT<this.t||Math.hypot(u.wx-p.x,u.wz-p.z)>2.2){u.way=path(u,p);u.wx=p.x;u.wz=p.z;u.wayT=this.t+1.6+R()*.6}
@@ -203,7 +203,7 @@ export class Sim{
  tick(dt){this.t+=dt;const t=this.t;if(this.over)return;this.waves();
   const L=this.later;for(let i=L.length-1;i>=0;i--)if(L[i].t<=t){const f=L[i].f;L.splice(i,1);f()}
   this.solid=this.u.filter(u=>!u.dead&&(u.kind==='tower'||u.kind==='core'));
-  for(const u of this.u){u.px=u.x;u.pz=u.z;if(u.moving)u.moving--;if(u.dead){if(u.kind==='hero'&&t>=u.respawn){const s=SPAWN[u.team];u.dead=false;u.x=u.px=s.x+R()*2-1;u.z=u.pz=s.z+R()*2-1;u.hp=u.mhp;u.mp=u.mmp;u.way=null;this.emit('respawn',u)}continue}
+  for(const u of this.u){if(u.kind!=='tower'&&u.kind!=='core'){const k=keepIn(u.x,u.z);if(k){u.x=k.x;u.z=k.z;u.way=null}}u.px=u.x;u.pz=u.z;if(u.moving)u.moving--;if(u.dead){if(u.kind==='hero'&&t>=u.respawn){const s=SPAWN[u.team];u.dead=false;u.x=u.px=s.x+R()*2-1;u.z=u.pz=s.z+R()*2-1;u.hp=u.mhp;u.mp=u.mmp;u.way=null;this.emit('respawn',u)}continue}
    if(u.sh>0&&u.shT<t){u.sh=0;this.emit('shieldEnd',u)}if(u.st.burn>t&&t>=u.burnN){u.burnN+=.5;this.hurt(u.burnS,u,u.burnV,{type:'mag'});if(u.dead)continue}
    if(u.kind==='hero')this.heroTick(u,dt);else if(u.kind==='min')this.minTick(u,dt);else if(u.kind==='mon')this.monTick(u,dt);else this.towTick(u);
    u.vx=(u.x-u.px)/dt;u.vz=(u.z-u.pz)/dt}

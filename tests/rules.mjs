@@ -1,6 +1,6 @@
 // Rules of play: sight, locked hero, extra attack buttons, taps, early skills, bots that lose their target, seeds.
 import './env.mjs';import {web} from './env.mjs';import test from 'node:test';import assert from 'node:assert/strict';
-const {Sim,SIGHT}=await web('sim.js'),{HEROES,IDS}=await web('data.js'),{setLayout}=await web('world.js');setLayout('full');
+const {Sim,SIGHT}=await web('sim.js'),{HEROES,IDS}=await web('data.js'),{setLayout,okPos}=await web('world.js');setLayout('full');
 const D=1/30,mk=(b,r,o={},on=()=>{})=>{const s=new Sim({mode:'classic',map:'forest',diff:1,blue:b,red:r,seed:7,...o},on);s.nextWave=1e9;s.later=[];s.ctl={mx:0,mz:0};return s};
 const at=(u,x,z)=>{u.x=u.px=x;u.z=u.pz=z;return u};
 const full=(s,u)=>{u.lv=8;u.sl=[3,3,2];s.stats(u);u.hp=u.mhp;u.mp=u.mmp;return u};
@@ -16,4 +16,5 @@ test('an early skill is dropped by death and by a target that is no longer the o
 test('a bot goes to where it last saw a hero, not to where the hero is',()=>{const s=mk(['azar'],['zafir']);const u=s.heroes[1],h=s.me;at(u,0,0);at(h,6,0);u.ai.m='fight';u.ai.tg=h;u.ai.next=1e9;s.tick(D);assert.equal(u.ai.tg,h);const lx=u.ai.lx;h.st.stealth=s.t+9;at(h,-30,20);s.tick(D);assert.equal(u.ai.tg,null);assert.ok(Math.abs(u.ai.p.x-lx)<.5);assert.ok(Math.hypot(u.ai.p.x-h.x,u.ai.p.z-h.z)>20)});
 test('the same seed plays the same match',()=>{const run=seed=>{const s=new Sim({mode:'arcade',map:'forest',demo:true,diff:1,blue:IDS.slice(0,5),red:IDS.slice(5,10),seed},()=>{});while(!s.over&&s.t<240){Math.random();s.tick(D)}return s.heroes.map(h=>[h.k,h.d,h.x.toFixed(4),h.hp.toFixed(2)].join()).join('|')};const a=run(11);assert.equal(run(11),a);assert.notEqual(run(12),a)});
 test('every bot match ends with sound numbers in all six modes',()=>{for(const[j,mode]of['classic','brawl','rank','arcade','train','custom'].entries()){setLayout(mode==='brawl'?'brawl':'full');const t=Array.from({length:10},(_,i)=>IDS[(j*10+i)%IDS.length]);const s=new Sim({mode,map:'forest',demo:true,diff:1,blue:t.slice(0,5),red:t.slice(5),seed:100+j},()=>{});for(let i=0;i<30*1500&&!s.over;i++){s.tick(D);if(i%30===0)for(const u of s.u)assert.ok([u.x,u.z,u.hp].every(Number.isFinite))}assert.ok(s.over,mode)}setLayout('full')});
+test('a hero pushed over the edge of the map comes back in and can walk',()=>{for(const[x,z]of[[60.6,61],[64,-10],[-61,60.9],[-66,64],[10,-70]]){const s=mk(['liora'],['borgan']);const u=full(s,at(s.me,x,z));at(still(s.heroes[1]),0,0);s.tick(D);assert.ok(okPos(u.x,u.z),`${x},${z}`);const x0=u.x,z0=u.z;s.ctl.mx=-Math.sign(x)*.7;s.ctl.mz=-Math.sign(z)*.7;for(let i=0;i<45;i++)s.tick(D);assert.ok(Math.hypot(u.x-x0,u.z-z0)>2,`${x},${z} walks`)}});
 void HEROES;
