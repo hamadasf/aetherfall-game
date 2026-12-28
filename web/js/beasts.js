@@ -5,7 +5,7 @@ import {texImg} from './assets.js';
 const PI=Math.PI,sin=Math.sin,cl=(v,a=0,b=1)=>v<a?a:v>b?b:v,sm=x=>x*x*(3-2*x);
 export const BK={};
 /* world size of the longest side */
-const SZ={wolf:4.3,toad:3.5,golem:4.4,bird:4.7,treant:5.7,crystal:5.5,cobra:7.6,dragon:10,cart:4.6,tower:7.8,core:12};
+const SZ={wolf:4.3,toad:3.5,golem:4.4,bird:4.7,treant:5.7,crystal:5.5,cobra:7.6,dragon:10,cart:4.6,tower:6.5,core:7.4};
 export const BEASTS=['wolf','toad','golem','bird','treant','crystal','cobra','dragon','cart','tower','core'];const TEAM=new Set(['cart','tower','core']);
 export const beastFiles=BEASTS.length*2+3;
 export async function loadBeast(id,tick){const T=n=>texImg(`a/u_${n}.webp`).then(t=>(tick?.(),t));const[h,...tx]=await Promise.all([fetch(`a/u_${id}.json`).then(r=>{if(!r.ok)throw new Error(id);return r.json()}).then(j=>(tick?.(),j)),...(TEAM.has(id)?[T(id+'B'),T(id+'R')]:[T(id)])]);
