@@ -13,6 +13,8 @@ import {Beast,Building} from './beasts.js';
 import {V,M,Builder,loft,surf,strand,gemGeo,ball,cyl,box,ring,blade,charMaterial,lerp,clamp,setDetail} from './kit.js';
 const PI=Math.PI,R=Math.random;
 const BIG=h=>h==='borgan'||h==='dahham'||h==='orun'||h==='aldren';
+/* what each close skill really hits: wedges by half-angle cosine and reach, Borgan's hammer as the circle it lands in */
+const SHAPE={azar0:{cos:.35,l:4.9},kairn0:{cos:.2,l:4.9},ziren0:{cos:.25,l:4.7},lotara1:{cos:.45},layal1:{cos:.5},aldren1:{cos:.88,l:11.5},borgan0:{d:2.6,r:3.6}};
 const TC={B:'#4fb0ff',R:'#ff4a4a',N:'#ffb03a'},ME='#5dff7a';
 /* ---- soldiers ---- */
 const mcache={};
@@ -38,7 +40,9 @@ export class Match{
   const T=tex();for(const t of['B','R']){const e=this.fx.mark('magic',TC[t],{x:SPAWN[t].x,z:SPAWN[t].z,s:9,l:1e9,a:.55,up:(m,k,e)=>{m.rotation.y=e.t*.3}})}
   const mm=(q,c,a)=>{const m=new THREE.Mesh(this.fx.plane,new THREE.MeshBasicMaterial({map:T[q],color:c,transparent:true,opacity:a,depthWrite:false,toneMapped:false,blending:THREE.AdditiveBlending}));m.renderOrder=-4;m.visible=false;s.add(m);return m};
   this.aRange=mm('ring','#7fe0ff',.5);this.aLine=mm('line','#6fe4ff',.95);this.aCirc=mm('magic','#6fe4ff',.95);this.aTgt=mm('ring','#ff5a4a',.95);this.aGo=mm('ring',ME,0);
-  {const g=surf((u,v)=>{const a=lerp(-1.1,1.1,u);return V(Math.sin(a)*v,0,Math.cos(a)*v)},18,3);this.aCone=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:'#4fc8ff',transparent:true,opacity:.35,depthWrite:false,side:2,blending:THREE.AdditiveBlending,toneMapped:false}));this.aCone.renderOrder=-4;this.aCone.visible=false;s.add(this.aCone)}
+  {const g=this.fan(.45);this.aCone=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:'#4fc8ff',transparent:true,opacity:.35,depthWrite:false,side:2,blending:THREE.AdditiveBlending,toneMapped:false}));this.aCone.renderOrder=-4;this.aCone.visible=false;s.add(this.aCone);
+   // arrows running along a shot that leaves the screen
+   const cv=new THREE.Shape();cv.moveTo(0,.9);cv.lineTo(1,-.35);cv.lineTo(1,-.9);cv.lineTo(0,.35);cv.lineTo(-1,-.9);cv.lineTo(-1,-.35);const cg=new THREE.ShapeGeometry(cv).rotateX(PI/2),cm=new THREE.MeshBasicMaterial({color:'#6fe4ff',transparent:true,opacity:.75,depthWrite:false,side:2,blending:THREE.AdditiveBlending,toneMapped:false});this.aFar=new THREE.Group();this.aFar.material=cm;for(let i=0;i<6;i++){const q=new THREE.Mesh(cg,cm);q.renderOrder=-3;this.aFar.add(q)}this.aFar.visible=false;s.add(this.aFar)}
   this.tr=new Map();this.beam=new THREE.Mesh(new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2).translate(0,0,.5),new THREE.MeshBasicMaterial({color:'#ff4a3a',transparent:true,opacity:.8,depthWrite:false,side:2,toneMapped:false,blending:THREE.AdditiveBlending}));this.beam.renderOrder=16;this.beam.visible=false;s.add(this.beam);this.pings=[];
   this.sim=new Sim(this.o,(t,d)=>{this.on(t,d)});this.me=this.sim.me||this.sim.heroes[0];this.foc={x:this.me.x,z:this.me.z};for(const u of this.sim.u)if(!this.views.has(u.id))this.view(u)}
  setQuat(){const a=52*PI/180;this.cam.position.set(0,Math.sin(a),Math.cos(a));this.cam.lookAt(0,0,0);this.cq=this.cam.quaternion.clone()}
@@ -54,6 +58,10 @@ export class Match{
   v.r=v.r0?u.face:0;this.views.set(u.id,v);return v}
  drop(id){const v=this.views.get(id);if(!v)return;const bd=v.u.kind==='tower'||v.u.kind==='core';if(bd&&!this.dead)v.m.ruin();else this.scene.remove(v.g);for(const k of['ring','bl','gl','bub'])if(v[k])this.scene.remove(v[k]);v.h?.dispose();v.fb?.dispose();if(!bd||this.dead)v.m?.dispose();this.views.delete(id)}
  glow(){return this.glowT||(this.glowT=(()=>{const k=document.createElement('canvas');k.width=k.height=64;const g=k.getContext('2d'),q=g.createRadialGradient(32,32,0,32,32,32);q.addColorStop(0,'#fff');q.addColorStop(.25,'rgba(255,255,255,.8)');q.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=q;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(k)})())}
+ /* a flat wedge as wide as the hit test it stands for (cosine of the half angle) */
+ fan(cos){const F=this.fans||(this.fans={});return F[cos]||(F[cos]=surf((u,v)=>{const w=Math.acos(cos),a=lerp(-w,w,u);return V(Math.sin(a)*v,0,Math.cos(a)*v)},18,3))}
+ /* does a long shot pass through the part of the map on screen? */
+ crosses(x,z,dx,dz,len){for(let s=0;s<=len;s+=4)if(this.near(x+dx*s,z+dz*s)>0)return true;return this.near(x+dx*len,z+dz*len)>0}
  near(x,z){const d=Math.hypot(x-this.foc.x,(z-this.foc.z)*1.2);return d<17?1:d<34?1-(d-17)/17:0}
  snd(n,u,v=1){const k=this.near(u.x,u.z);if(k>.05)sfx(n,k*v,(u.x-this.foc.x)/24)}
  num(u,t,c,s=1){if(this.set.num===0)return;if(this.set.mrg){const q=this.nums.find(n=>n.u===u&&n.c===c&&n.a<.45);if(q){const v=Math.abs(+q.t)+Math.abs(+t);q.t=String(t)[0]==='-'?'-'+v:String(t)[0]==='+'?'+'+v:v;q.a=Math.min(q.a,.12);q.s=Math.max(q.s,s);return}}this.nums.push({x:u.x+(R()-.5)*1.4,y:(this.views.get(u.id)?.y||3)*.8,z:u.z,u,t,c,s,a:0,vx:(R()-.5)*1.6})}
@@ -169,8 +177,17 @@ export class Match{
   {const hp=this._hv||(this._hv=V(0,0,0));hp.set(me.rx??me.x,1.6,me.rz??me.z).applyMatrix4(this.cam.matrixWorldInverse);this.world.update(this.time,hp);if(pd)this.weather(pd);if(me.bush>=0&&!this.bt){this.bt=1;this.ui.toast('أنت مختبئ في العشب: الأعداء لا يرونك')}this.world.bushes.forEach((m,i)=>{const T=me.bush===i&&!me.dead?.42:1;m.opacity+=(T-m.opacity)*Math.min(1,dt*9);m.depthWrite=m.opacity>.7})}f.update(pd);
   this.reach(dt);
   // aiming marks
-  const A=this.aim;this.aRange.visible=!!A;this.aLine.visible=this.aCirc.visible=this.aCone.visible=false;if(A&&!me.dead){const k=HEROES[me.hid].sk[A.i],mx=me.rx,mz=me.rz,L=Math.hypot(A.x,A.z)||1,dx=A.x/L,dz=A.z/L,rg=Math.min(k.rng||3,24);this.aRange.position.set(mx,.08,mz);this.aRange.scale.setScalar(rg*2.1);const bad=A.cancel?'#ff4a4a':'#6fe4ff';for(const m of[this.aLine,this.aCirc,this.aCone])m.material.color.set(bad);if(k.cone){this.aCone.visible=true;this.aCone.position.set(mx,.08,mz);this.aCone.scale.setScalar(rg);this.aCone.rotation.y=Math.atan2(dx,dz)}else if(k.aim==='dir'){this.aLine.visible=true;this.aLine.position.set(mx+dx*rg/2,.09,mz+dz*rg/2);this.aLine.scale.set(Math.max(1.2,k.w||1.5),1,rg);this.aLine.rotation.y=Math.atan2(dx,dz)+PI}else if(k.aim==='point'){const l=Math.min(L,k.rng);this.aCirc.visible=true;this.aCirc.position.set(mx+dx*l,.09,mz+dz*l);this.aCirc.scale.setScalar(k.r*2)}else{this.aCirc.visible=true;this.aCirc.position.set(mx,.09,mz);this.aCirc.scale.setScalar((k.rng||2)*2)}}
-  this.tgtT=(this.tgtT||0)-dt;const T=this.tgtT>0&&this.tgt&&!this.tgt.dead?this.tgt:null;this.aTgt.visible=!!T;if(T){this.aTgt.position.set(T.rx,.07,T.rz);this.aTgt.scale.setScalar((T.r+.7)*2.2)}
+  const A=this.aim;this.aRange.visible=!!A;this.aLine.visible=this.aFar.visible=this.aCirc.visible=this.aCone.visible=false;let lock=null;
+  if(A&&!me.dead){const k=HEROES[me.hid].sk[A.i],mx=me.rx,mz=me.rz,L=Math.hypot(A.x,A.z)||1,dx=A.x/L,dz=A.z/L,far=k.aim==='dir'&&k.rng>30,rg=far?34:k.rng||3,sh=SHAPE[me.hid+A.i];
+   this.aRange.visible=!far;this.aRange.position.set(mx,.08,mz);this.aRange.scale.setScalar(rg*2.1);const bad=A.cancel?'#ff4a4a':'#6fe4ff';for(const m of[this.aLine,this.aFar,this.aCirc,this.aCone])m.material.color.set(bad);
+   if(sh?.r){this.aCirc.visible=true;this.aCirc.position.set(mx+dx*sh.d,.09,mz+dz*sh.d);this.aCirc.scale.setScalar(sh.r*2)}
+   else if(k.cone){this.aCone.geometry=this.fan(sh?.cos??.45);this.aCone.visible=true;this.aCone.position.set(mx,.08,mz);this.aCone.scale.setScalar(sh?.l||rg);this.aCone.rotation.y=Math.atan2(dx,dz)}
+   else if(k.aim==='dir'){this.aLine.visible=true;this.aLine.position.set(mx+dx*rg/2,.09,mz+dz*rg/2);this.aLine.scale.set(Math.max(1.2,k.w||1.5),1,rg);this.aLine.rotation.y=Math.atan2(dx,dz)+PI;
+    if(far){this.aFar.visible=true;this.aFar.rotation.y=Math.atan2(dx,dz);const T=this.time*9%5;this.aFar.children.forEach((c,i)=>{c.position.z=4+i*5+T});this.aFar.position.set(mx,.1,mz)}}
+   else if(k.aim==='point'){const l=Math.min(L,k.rng);this.aCirc.visible=true;this.aCirc.position.set(mx+dx*l,.09,mz+dz*l);this.aCirc.scale.setScalar(k.r*2)}
+   else if(k.aim==='unit'){if(!A.cancel)lock=S.lockOf(me,A.i,A.auto?null:A)}
+   else{this.aCirc.visible=true;this.aCirc.position.set(mx,.09,mz);this.aCirc.scale.setScalar((k.rng||2)*2)}}
+  this.tgtT=(this.tgtT||0)-dt;const T=lock||(this.tgtT>0&&this.tgt&&!this.tgt.dead?this.tgt:null);this.aTgt.visible=!!T;if(T){this.aTgt.position.set(T.rx??T.x,.07,T.rz??T.z);this.aTgt.scale.setScalar((T.r+.7)*(lock?2.9+.25*Math.sin(this.time*9):2.2))}
   this.goA=Math.max(0,(this.goA||0)-dt*2.4);this.aGo.visible=this.goA>0;this.aGo.material.opacity=this.goA;this.aGo.scale.setScalar(.6+this.goA*1.5);
   this.r.render(this.scene,this.cam);this.bars(ov,W,H,dt)}
  weather(dt=1/60){
