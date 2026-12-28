@@ -13,11 +13,12 @@ export function setVol(k,v){vol[k]=v;if(!C)return;const t=C.currentTime;if(k==='
 /* per-sound level, and the shortest gap before the same sound may play again */
 const LV={mini:.5,hit:.6,gold:.7,click:.8,open:.7,heal:.7,crit:.85,tower:.7,horn:.75,roar:.9,multi:.95},GAP={hit:.07,mini:.14,gold:.12,heal:.7,shield:.3,crit:.09,boom:.12,tower:.12,towerFall:.5,back:.05};
 const ALIAS={back:'open',beam:'aylin_3'},last={};let live=0;
-export function sfx(n,v=1,pan=0){n=ALIAS[n]||n;const L=SFX[n],b=B.sfx?.v;if(!L||!b||!C||C.state!=='running'||v<.05)return;const t=C.currentTime;if(t-(last[n]||0)<(GAP[n]||.05)||live>22&&v<.6)return;last[n]=t;
+let quiet=0;export const hush=v=>{quiet=v};
+export function sfx(n,v=1,pan=0){if(quiet)return;n=ALIAS[n]||n;const L=SFX[n],b=B.sfx?.v;if(!L||!b||!C||C.state!=='running'||v<.05)return;const t=C.currentTime;if(t-(last[n]||0)<(GAP[n]||.05)||live>22&&v<.6)return;last[n]=t;
   const[o,d]=L[Math.random()*L.length|0],s=C.createBufferSource(),g=C.createGain();s.buffer=b;s.playbackRate.value=n==='win'||n==='lose'||n==='horn'||n==='multi'?1:.95+Math.random()*.1;g.gain.value=v*(LV[n]??1);s.connect(g);let e=g;if(pan&&C.createStereoPanner){const p=C.createStereoPanner();p.pan.value=Math.max(-.8,Math.min(.8,pan));g.connect(p);e=p}e.connect(fxG);if(d>.9)e.connect(rev);live++;s.onended=()=>live--;s.start(t,o,d)}
 /* voices: one at a time, the important line wins, one line may wait */
 let vs=null,vp=0,vend=0,wait_=null;
-export function voice(n,p=1){const L=VOX[n],b=B.vox?.v;if(!L||!b||!C||C.state!=='running'||vol.vo<.02)return false;const t=C.currentTime;if(t<vend-.08){if(p>vp){try{vs.stop()}catch{}}else{if(p>=2)wait_=[n,p,t];return false}}
+export function voice(n,p=1){if(quiet)return false;const L=VOX[n],b=B.vox?.v;if(!L||!b||!C||C.state!=='running'||vol.vo<.02)return false;const t=C.currentTime;if(t<vend-.08){if(p>vp){try{vs.stop()}catch{}}else{if(p>=2)wait_=[n,p,t];return false}}
   const[o,d]=L[0],s=C.createBufferSource();s.buffer=b;s.connect(voG);s.connect(rev);s.start(t,o,d);vs=s;vp=p;vend=t+d;duck.gain.cancelScheduledValues(t);duck.gain.setTargetAtTime(.42,t,.06);duck.gain.setTargetAtTime(1,t+d,.35);s.onended=()=>{if(vs===s){vs=null;vp=0;const w=wait_;wait_=null;if(w&&C.currentTime-w[2]<2.5)voice(w[0],w[1])}};return true}
 function loop(b,k,g,fade){const s=C.createBufferSource(),q=C.createGain(),t=C.currentTime;s.buffer=b;s.loop=true;[s.loopStart,s.loopEnd]=LOOP[k];q.gain.setValueAtTime(0,t);q.gain.linearRampToValueAtTime(1,t+fade);s.connect(q);q.connect(g);s.start(t,LOOP[k][0]);return{s,q,k}}
 const stop=(m,f)=>{if(!m)return;const t=C.currentTime;m.q.gain.cancelScheduledValues(t);m.q.gain.setTargetAtTime(0,t,f/3);m.s.stop(t+f+.1)};

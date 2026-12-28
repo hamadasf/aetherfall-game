@@ -165,3 +165,5 @@ html[lang=en]{--dr:ltr;--ta:left}html[lang=en] .sheet>header .x[data-a=back]{tra
 #hud .focusKey{width:calc(3.5rem*var(--fk,1));height:calc(3.5rem*var(--fk,1));right:calc(.22rem - (var(--fk,1) - 1)*1.7rem);padding:calc(.62rem*var(--fk,1));display:grid;place-items:center;background:radial-gradient(circle at 36% 22%,#31537a,#142442 66%);color:#fff2c5;border:.13rem solid #e0ba70;touch-action:none}
 #hud .focusKey svg{fill:currentColor;width:100%;height:100%;pointer-events:none}#hud .focusKey.dn{background:#78602e;color:#fff;transform:scale(.93)}
 #hud .towerKey{bottom:10.45rem}#hud .minKey{bottom:calc(.38rem - (var(--fk,1) - 1)*2.3rem)}#hud.fkin .minKey{right:17.8rem;bottom:7.6rem}#hud.fkin .towerKey{right:22.2rem;bottom:7.6rem}#hud.nofk .focusKey{display:none}
+
+.dgb{display:flex;gap:.6rem;margin:.4rem 0 .6rem}.dgt{width:100%;border-collapse:collapse;font-size:.85rem}.dgt th,.dgt td{padding:.28rem .4rem;text-align:start;border-bottom:1px solid #ffffff1c}.dgt th{color:#9fb3dd;font-weight:600}.dge{display:grid;gap:.25rem;font-size:.8rem}.dge b{color:#ffcf6b}.dge bdi{word-break:break-word}

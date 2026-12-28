@@ -76,6 +76,9 @@ export const THEME={
  ice:{g:[3.5,3.85,4.3,.93],d:[1.7,1.95,2.3,.75],s:[1.0,1.08,1.2],w1:[1.25,1.35,1.5],tr:[2.1,2.35,2.6,.72],cl:'#e2eefc',sun:['#eaf2ff',2.3],hem:['#dcebff','#8ea6c4',1.35],bg:'#1a2c44',spr:[.97,1,1.05]},
  night:{g:[.5,.78,1.25,.5],d:[.62,.62,.95,.45],s:[.6,.68,.98],w1:[.55,.6,1.25],tr:[.42,.72,1.2,.55],cl:'#8f9fcf',sun:['#a9c2ff',1.75],hem:['#7f9cff','#2c3358',1.15],bg:'#070b20',spr:[.8,.86,1.08]}};
 export const this_n={};
+/* one large mesh cut into squares that share its points: only the squares on screen are drawn */
+function tiles(scene,mesh,cell){const g=mesh.geometry,P=g.attributes.position,I=g.index?.array,n=I?I.length:P.count,by=new Map();for(let i=0;i<n;i+=3){const a=I?I[i]:i,b=I?I[i+1]:i+1,c=I?I[i+2]:i+2,k=Math.floor((P.getX(a)+P.getX(b)+P.getX(c))/3/cell+.5)+'_'+Math.floor((P.getZ(a)+P.getZ(b)+P.getZ(c))/3/cell+.5);let L=by.get(k);if(!L)by.set(k,L=[]);L.push(a,b,c)}
+ for(const L of by.values()){const q=new THREE.BufferGeometry();for(const k in g.attributes)q.setAttribute(k,g.attributes[k]);q.setIndex(P.count>65535?new THREE.Uint32BufferAttribute(L,1):new THREE.Uint16BufferAttribute(L,1));const bx=new THREE.Box3(),v=new THREE.Vector3();for(const i of L)bx.expandByPoint(v.fromBufferAttribute(P,i));q.boundingBox=bx;q.boundingSphere=bx.getBoundingSphere(new THREE.Sphere());const m=new THREE.Mesh(q,mesh.material);m.castShadow=mesh.castShadow;m.receiveShadow=mesh.receiveShadow;m.renderOrder=mesh.renderOrder;scene.add(m)}}
 export function buildWorld(scene,q={}){
   seed=7;const TH=THEME[q.theme]||THEME.forest,v4=a=>new THREE.Vector4(...a);const U={uGT:{value:v4(TH.g)},uDT:{value:v4(TH.d)},uST:{value:c3(...TH.s)},uWT:{value:c3(...TH.w1)},uTT:{value:v4(TH.tr)},uT:{value:0},uMask:{value:maskTex()},uGrass:{value:GT.grass},uStone:{value:GT.stone},uDirt:{value:GT.dirt},uHero:{value:new THREE.Vector3(0,0,1e3)},uB:{value:new THREE.Vector4(BASE.B.x,BASE.B.z,BASE.R.x,BASE.R.z)}};
   const g=new THREE.PlaneGeometry(200,200,q.low?160:240,q.low?160:240);g.rotateX(-PI/2);{const p=g.attributes.position;for(let i=0;i<p.count;i++)p.setY(i,height(p.getX(i),p.getZ(i)));g.computeVertexNormals()}
@@ -110,7 +113,7 @@ if(bd<11.5){vec2 bc=distance(p,uB.xy)<12.?uB.xy:uB.zw;float a=atan(p.y-bc.y,p.x-
  float q8=abs(fract(a*1.27324+.5)-.5)/1.27324*bd;r+=smoothstep((9.9-bd)*.16,(9.9-bd)*.16-.05,q8)*step(7.3,bd)*step(bd,9.9);f=mix(f,go,clamp(r,0.,1.)*.9);f*=uST;c=mix(f,c,smoothstep(10.75,10.95,bd));}
 float edge=max(abs(p.x),abs(p.y));c*=mix(1.,.34,smoothstep(63.,84.,edge));
 diffuseColor.rgb=c;`)};
-  const ground=new THREE.Mesh(g,gm);ground.receiveShadow=true;ground.renderOrder=-10;scene.add(ground);
+  const ground=new THREE.Mesh(g,gm);ground.receiveShadow=true;ground.renderOrder=-10;tiles(scene,ground,34);
   // water
   const wm=new THREE.ShaderMaterial({uniforms:U,transparent:true,depthWrite:false,vertexShader:'varying vec3 vW;void main(){vW=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.);}',
    fragmentShader:`varying vec3 vW;uniform sampler2D uMask;uniform float uT;uniform vec3 uWT;
@@ -150,7 +153,10 @@ vec3 wp0=(instanceMatrix*vec4(0.,0.,0.,1.)).xyz;transformed.xz+=vec2(sin(uT*1.7+
    // sculpted cliff blocks along the rim
    const CL=[],used=new Set(),B=PK.cliff,bw=1.9;const key=(x,z)=>Math.round(x/1.0)+'_'+Math.round(z/1.0);const grid={};for(const[a,b]of E){const x=(a.x+b.x)/2,z=(a.z+b.z)/2;if(Math.max(Math.abs(x),Math.abs(z))>66)continue;const kx=Math.floor(x/2),kz=Math.floor(z/2);let ok=true;for(let i=-1;i<=1&&ok;i++)for(let j=-1;j<=1&&ok;j++)for(const o of grid[(kx+i)+'_'+(kz+j)]||[])if(Math.hypot(o[0]-x,o[1]-z)<bw){ok=false;break}if(!ok)continue;(grid[kx+'_'+kz]||=[]).push([x,z]);const[nx,nz]=nm({x,z}),h=WH(x,z);const sy=(h+.22)/.71*(.92+rnd()*.16),sw=2.5+rnd()*.5;const f=rnd()<.5?PI:0;
      CL.push({x:x-nx*.5,z:z-nz*.5,y:sy*.36-.12,a:Math.atan2(nx,nz)+PI/2+f+(rnd()-.5)*.35,s:[sw*.95,sy,sw],c:new THREE.Color().setHSL(.12+rnd()*.12,.12,.8+rnd()*.2)})}
-   inst(B.geo[q.low?1:0],CL,nat({map:B.tex,side:2,color:TH.cl}));this_n.cliffs=CL.length}
+   const c0=chunks.length;inst(B.geo[q.low?1:0],CL,nat({map:B.tex,side:2,color:TH.cl}));
+   /* the shadow of a cliff needs half its triangles: same points, shorter list */
+   if(!q.low){const I0=B.geo[0].index,I1=B.geo[1].index;for(let i=c0;i<chunks.length;i++){const m=chunks[i];m.onBeforeShadow=()=>{m.geometry.index=I1};m.onAfterShadow=()=>{m.geometry.index=I0}}}
+   this_n.cliffs=CL.length}
   // trees on the high ground; none where their crown would hang over a path behind them
   const TT=[],GR=[],FL=[],SH=[];const far=(L,x,z,d)=>!L.some(o=>Math.abs(o.x-x)<d&&Math.abs(o.z-z)<d&&Math.hypot(o.x-x,o.z-z)<d);
   for(let i=0;i<9000;i++){const ou=i>5200,x=(rnd()-.5)*(ou?168:126),z=(rnd()-.5)*(ou?160:126);const inn=Math.max(Math.abs(x),Math.abs(z))<61;if(ou===inn)continue;const d=wallD(x,z);if(d<(inn?1.25:1.7))continue;if(inn&&(wallD(x,z-2.6)<-.2||wallD(x,z-4.2)<-1.6))continue;if(!inn&&z>58&&z<64&&rnd()<.6)continue;const s=(inn?4.6:5.4)+rnd()*1.7;if(!far(TT,x,z,inn?2.5:2.9))continue;const u=rnd();TT.push({x,z,y:WH(x,z)+s*.5-.12,s,c:u<.07?new THREE.Color(1.75,1.12,.5):u<.45?new THREE.Color(.82,1,1.05):u<.75?new THREE.Color(1,1,1):new THREE.Color(1.22,1.12,.8)})}
@@ -190,7 +196,7 @@ vec3 wp0=(instanceMatrix*vec4(0.,0.,0.,1.)).xyz;transformed.xz+=vec2(sin(uT*1.7+
   // lane star inlays
   const star=(x,z,s=1,ry=0)=>{const pts=[];for(let i=0;i<8;i++){const a=i/8*2*PI,r=i%2?.26:1.05;pts.push(V(Math.sin(a)*r,0,Math.cos(a)*r))}const p=[];for(let i=0;i<8;i++){const a=pts[i],b=pts[(i+1)%8];p.push(0,.1,0,a.x,0,a.z,b.x,0,b.z)}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.computeVertexNormals();st.push(A(col(g,GOLD),M(x,.03,z,0,ry,0,s)))};
   for(const k of lanesOn()){const L=laneLen(LANES[k]);for(let d=13;d<L-8;d+=16.5){const p=along(LANES[k],d);star(p.x,p.z,.72,k==='mid'?PI/4:0)}}
-  const SM=new THREE.Mesh(mergeGeometries(st.map(g=>g.index?g.toNonIndexed():g)),stoneMat(U));SM.castShadow=SM.receiveShadow=!q.low;scene.add(SM);
+  const SM=new THREE.Mesh(mergeGeometries(st.map(g=>g.index?g.toNonIndexed():g)),stoneMat(U));SM.castShadow=SM.receiveShadow=!q.low;tiles(scene,SM,22);
   for(const t of['B','R']){const g=mergeGeometries(gems.filter(q=>q[3]===t).map(q=>A(gemGeo(.3,.62,.3),M(q[0],q[1],q[2]))));scene.add(new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:t==='B'?'#2f8dff':'#ff3b3b',emissive:t==='B'?'#0a55d8':'#c01414',emissiveIntensity:.9,roughness:.15,flatShading:true})))}
   scene.add(new THREE.Mesh(mergeGeometries(flags),new THREE.MeshLambertMaterial({vertexColors:true,side:2})));
   return{bushes,own:[U.uMask.value],update(t,hero){U.uT.value=t;if(hero)U.uHero.value.copy(hero)}}

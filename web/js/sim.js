@@ -73,16 +73,16 @@ export class Sim{
   return null;
  }
  near(x,z,r,team,f){const o=[];for(const u of this.u)if(!u.dead&&u.team!==team&&(u.x-x)**2+(u.z-z)**2<(r+u.r)**2&&(!f||f(u)))o.push(u);return o}
- closest(p,r,f){let b=null,d=r;for(const u of this.u){if(u.dead||!f(u))continue;const q=D(u,p)-u.r;if(q<d){d=q;b=u}}return b}
+ closest(p,r,f){let b=null,d=r;for(const u of this.u){if(u.dead)continue;const q=D(u,p)-u.r;if(q<d&&f(u)){d=q;b=u}}return b}
  canHit(u){if(u.dead)return false;if(u.kind==='tower')return u.tier===0||!this.u.some(t=>t.kind==='tower'&&!t.dead&&t.team===u.team&&t.lane===u.lane&&t.tier<u.tier);
   if(u.kind==='core'){for(const l of this.ln)if(!this.u.some(t=>t.kind==='tower'&&!t.dead&&t.team===u.team&&t.lane===l))return true;return false}return true}
  /* ---- damage ---- */
- hurt(src,u,v,o={}){if(!u||u.dead||this.over||u.st.fox>this.t||!this.canHit(u))return 0;const S=src?.s;let arm=Math.max(0,u.arm-(u.shT4>this.t?u.shN*3:0))*(1-Math.min(.7,(S?.pen||0)+(src?.st?.insp>this.t?.5:0)));if(o.type==='true')arm=0;if(o.type==='mag')arm=(u.arm*.55+12)*(1-(S?.mpen||0));v*=100/(100+arm);if((u.kind==='tower'||u.kind==='core')&&src)v*=1+Math.max(0,this.t-(this.mode.brawl?420:780))/90;
-  const st=u.kind==='tower'||u.kind==='core';if(st&&src){if(src.kind==='hero'){v*=o.basic?1:.35;if(!this.u.some(m=>m.kind==='min'&&!m.dead&&m.team===src.team&&D(m,u)<11))v*=.35}}
+ hurt(src,u,v,o={}){if(!u||u.dead||this.over||u.st.fox>this.t||!this.canHit(u))return 0;const S=src?.s;let arm=Math.max(0,u.arm-(u.shT4>this.t?u.shN*3:0))*(1-Math.min(.7,(S?.pen||0)+(src?.st?.insp>this.t?.5:0)));if(o.type==='true')arm=0;if(o.type==='mag')arm=(u.arm*.55+12)*(1-(S?.mpen||0));v*=100/(100+arm);if((u.kind==='tower'||u.kind==='core')&&src)v*=1+Math.max(0,this.t-(this.mode.late||(this.mode.brawl?420:780)))/90;
+  const st=u.kind==='tower'||u.kind==='core';if(st&&src){/* the outer towers are stronger in the first minutes, so one early kill does not open a lane */if(this.mode.plate&&u.tier===0)v*=this.t<this.mode.plate?.55:1;if(src.kind==='hero'){v*=o.basic?1:.35;if(!this.u.some(m=>m.kind==='min'&&!m.dead&&m.team===src.team&&D(m,u)<11))v*=.35}}
   if(src?.kind==='hero'&&u.kind==='mon')v*=(src.spell==='smite'?1.35:.8)*(1+S.jg);
   if(src?.kind==='hero'){v*=this.pasDmg(src,u,o);if(S.exe&&u.hp<u.mhp*.5&&!st)v*=1.25;if(src.st.roamA>this.t)v*=1.08}
   if(u.kind==='hero'){if(u.s.wings&&u.hp<u.mhp*.4)v*=.7;if(u.st.veng>this.t){v*=.65;if(src?.kind==='hero'&&!o.refl)this.hurt(u,src,v*.45,{type:'mag',refl:1})}}
-  if(src?.kind==='hero'&&!src.human&&u.human)v*=[.55,.82,1.05][this.diff];if(src?.human&&u.kind==='hero')v*=[1.2,1.05,1][this.diff];
+  if(!this.mode.fair&&src?.kind==='hero'&&!src.human&&u.human)v*=[.55,.82,1.05][this.diff];if(!this.mode.fair&&src?.human&&u.kind==='hero')v*=[1.2,1.05,1][this.diff];
   if(this.mode.brawl&&src?.kind==='hero'&&u.kind==='hero'){const d=this.kills[u.team]-this.kills[src.team];v*=1+Math.max(-.3,Math.min(.45,d*.035))}
   if(u.kind==='hero'&&src&&v>0){if(u.wall?.end>this.t&&(src.x-u.x)*u.wall.dx+(src.z-u.z)*u.wall.dz>0)v*=.6;
    if(u.hid==='aldren'&&src.kind==='hero'&&!o.pas&&!o.refl){u.gd=(u.gd||0)+1;if(u.gd>=5){u.gd=0;v*=.2;this.emit('block',{u,g:1})}}
@@ -119,12 +119,12 @@ export class Sim{
  slow(u,k,t){if(u.st.free>this.t||u.kind==='tower'||u.kind==='core')return;u.st.slow=this.t+t;u.st.slowK=k}
  burn(src,u,v,t){if(u.kind==='tower'||u.kind==='core')return;u.st.burn=this.t+t;u.burnV=v;u.burnS=src;u.burnN=this.t+.5}
  gold(h,g){g*=this.mode.gold;h.gold+=g;h.net+=g}
- xp(h,x){if(h.lv>=15)return;h.xp+=x*(this.mode.gold>1.3?2.1:1.55);while(h.lv<15&&h.xp>=XPN(h.lv)){h.xp-=XPN(h.lv);h.lv++;h.pts++;this.stats(h);this.emit('level',h)}}
+ xp(h,x){if(h.lv>=15)return;h.xp+=x*(this.mode.xp||(this.mode.gold>1.3?2.1:1.55));while(h.lv<15&&h.xp>=XPN(h.lv)){h.xp-=XPN(h.lv);h.lv++;h.pts++;this.stats(h);this.emit('level',h)}}
  die(u,src){u.hp=0;u.dead=true;u.deadT=this.t;let killer=src?.kind==='hero'?src:null;
   if(u.kind==='hero'){
    if(u.s.rez&&!(u.rezT>this.t)){u.rezT=this.t+180;u.dead=false;u.hp=u.mhp*.45;u.st={stun:this.t+1.2};this.emit('rez',u);return}
    const as=Object.entries(u.hitBy).filter(([i,t])=>this.t-t<10).map(([i])=>this.heroes.find(h=>h.id==i)).filter(h=>h&&h.team!==u.team);if(!killer&&as.length)killer=as.sort((a,b)=>u.hitBy[b.id]-u.hitBy[a.id])[0];
-   u.d++;const bounty=200+Math.min(300,u.streak*60)+u.lv*8;const sd=u.streak;u.streak=0;u.st={};u.want=null;u.sh=0;u.recall=0;u.dash=null;u.chan=null;u.respawn=this.t+(5+u.lv*1.5+this.t/60)*(this.mode.gold>1.3?.7:1);u.hitBy={};
+   u.d++;const net=T=>this.heroes.reduce((s,h)=>s+(h.team===T?h.net:0),0),nU=net(u.team),nF=net(foe(u.team)),lead=(nU-nF)/(nU+nF||1);const bounty=(200+Math.min(420,u.streak*70)+u.lv*8)*(1+clamp(lead*3.5,-.25,.6))*(u.d-u.k>4&&u.streak<2?.8:1);const sd=u.streak;u.streak=0;u.st={};u.want=null;u.sh=0;u.recall=0;u.dash=null;u.chan=null;u.respawn=this.t+(5+u.lv*1.5+this.t/60)*(this.mode.gold>1.3?.7:1);u.hitBy={};
    if(killer){killer.k++;killer.streak++;this.kills[killer.team]++;this.gold(killer,bounty);this.xp(killer,110+u.lv*32);killer.multi=this.t-killer.multiT<11?killer.multi+1:1;killer.multiT=this.t;const A=as.filter(h=>h!==killer);for(const a of A){a.a++;this.gold(a,bounty*.4);this.xp(a,60+u.lv*18)}for(const f of[killer,...A])if(f.tal==='feast'&&!f.dead){this.heal(f,f.mhp*.14);f.mp=Math.min(f.mmp,f.mp+f.mmp*.14)}if(killer.hid==='zafir'){killer.scd[0]=0;this.heal(killer,killer.mhp*.15)}if(killer.exT>this.t)killer.sp[0]-=SPELLS.execute.cd*.4;this.emit('kill',{u,killer,as:A,first:!this.first,shut:sd>=3});this.first=true}else{this.kills[foe(u.team)]++;this.emit('kill',{u,killer:null,as:[]})}
    return}
   this.emit('die',{u,killer});
@@ -203,13 +203,15 @@ export class Sim{
  tick(dt){this.t+=dt;const t=this.t;if(this.over)return;this.waves();
   const L=this.later;for(let i=L.length-1;i>=0;i--)if(L[i].t<=t){const f=L[i].f;L.splice(i,1);f()}
   this.solid=this.u.filter(u=>!u.dead&&(u.kind==='tower'||u.kind==='core'));
-  for(const u of this.u){if(u.kind!=='tower'&&u.kind!=='core'){const k=keepIn(u.x,u.z);if(k){u.x=k.x;u.z=k.z;u.way=null}}u.px=u.x;u.pz=u.z;if(u.moving)u.moving--;if(u.dead){if(u.kind==='hero'&&t>=u.respawn){const s=SPAWN[u.team];u.dead=false;u.x=u.px=s.x+R()*2-1;u.z=u.pz=s.z+R()*2-1;u.hp=u.mhp;u.mp=u.mmp;u.way=null;this.emit('respawn',u)}continue}
+  /* the order turns round every step, so neither side always strikes first */
+  this.turn=!this.turn;const Q=this.u,n0=Q.length;for(let i=0;i<n0;i++){const u=Q[this.turn?i:n0-1-i];if(u.kind!=='tower'&&u.kind!=='core'){const k=keepIn(u.x,u.z);if(k){u.x=k.x;u.z=k.z;u.way=null}}u.px=u.x;u.pz=u.z;if(u.moving)u.moving--;if(u.dead){if(u.kind==='hero'&&t>=u.respawn){const s=SPAWN[u.team];u.dead=false;u.x=u.px=s.x+R()*2-1;u.z=u.pz=s.z+R()*2-1;u.hp=u.mhp;u.mp=u.mmp;u.way=null;this.emit('respawn',u)}continue}
    if(u.sh>0&&u.shT<t){u.sh=0;this.emit('shieldEnd',u)}if(u.st.burn>t&&t>=u.burnN){u.burnN+=.5;this.hurt(u.burnS,u,u.burnV,{type:'mag'});if(u.dead)continue}
    if(u.kind==='hero')this.heroTick(u,dt);else if(u.kind==='min')this.minTick(u,dt);else if(u.kind==='mon')this.monTick(u,dt);else this.towTick(u);
    u.vx=(u.x-u.px)/dt;u.vz=(u.z-u.pz)/dt}
   this.hide();if(this.me?.focusHero)this.pinned(this.me);
   this.sep(dt);this.projs(dt);this.zoneTick();this.u=this.u.filter(u=>!u.dead||u.kind==='hero'||t-u.deadT<1.6||(this.emit('remove',u),false))}
- sep(){const m=this.u.filter(u=>!u.dead&&(u.kind==='min'||u.kind==='hero'));for(let i=0;i<m.length;i++)for(let j=i+1;j<m.length;j++){const a=m[i],b=m[j],dx=b.x-a.x,dz=b.z-a.z,r=(a.r+b.r)*.85,q=dx*dx+dz*dz;if(q<r*r&&q>1e-6){const d=Math.sqrt(q),p=(r-d)*.25/d;const ka=a.kind==='hero'&&b.kind==='min'?.25:1,kb=b.kind==='hero'&&a.kind==='min'?.25:1;if(!a.dash){a.x-=dx*p*ka;a.z-=dz*p*ka}if(!b.dash){b.x+=dx*p*kb;b.z+=dz*p*kb}}}}
+ sep(){const m=this.u.filter(u=>!u.dead&&(u.kind==='min'||u.kind==='hero'));for(let i=0;i<m.length;i++)for(let j=i+1;j<m.length;j++){const a=m[i],b=m[j],dx=b.x-a.x,dz=b.z-a.z,r=(a.r+b.r)*.85,q=dx*dx+dz*dz;if(q<r*r&&q>1e-6){const d=Math.sqrt(q),p=(r-d)*.25/d;const ka=a.kind==='hero'&&b.kind==='min'?.25:1,kb=b.kind==='hero'&&a.kind==='min'?.25:1;if(!a.dash){a.x-=dx*p*ka;a.z-=dz*p*ka}if(!b.dash){b.x+=dx*p*kb;b.z+=dz*p*kb}}}
+  for(const u of this.heroes)if(!u.dead&&wallD(u.x,u.z)+u.r*.8>0){const q=outWall({x:u.x,z:u.z},u.r*.8);if(okPos(q.x,q.z)){u.x=q.x;u.z=q.z}}}
  /* tall grass: a hero inside is seen only by foes in the same bush, right beside it, or for a moment after striking */
  hide(){for(const u of this.heroes){u.bush=u.dead?-1:bushAt(u.x,u.z);u.seen=null;if(u.bush>=0)for(const o of this.u)if(!o.dead&&o.team!==u.team&&o.team!=='N'&&(o.kind==='hero'?D(o,u)<2.4||o.bush===u.bush:o.kind==='tower'?D(o,u)<6:D(o,u)<1.8)){u.seen={[o.team]:1};break}}}
  towTick(u){let T=u.tg&&!u.tg.dead&&D(u,u.tg)-u.tg.r<u.range&&this.vis(u.tg,u.team)?u.tg:null;const ag=this.closest(u,u.range,q=>q.kind==='hero'&&q.team!==u.team&&this.vis(q,u.team)&&t_(q,this.t)&&q.aggroOn?.team===u.team&&D(q.aggroOn,u)<u.range+2);if(ag)T=ag;
@@ -220,7 +222,7 @@ export class Sim{
   const x=p.x-p.dz*u.off,z=p.z+p.dx*u.off;this.step(u,x-u.x+p.dx*s*1.5,z-u.z+p.dz*s*1.5,dt)}
  monTick(u,dt){const home={x:u.hx,z:u.hz};if(u.st.stun>this.t)return;let T=u.target;if(T&&(T.dead||D(T,home)>(u.boss?12:9)||!this.vis(T,'N'))){T=u.target=this.near(u.hx,u.hz,7,'N',q=>q.kind==='hero')[0]&&this.t-(u.lastHit||0)<3?this.near(u.hx,u.hz,7,'N',q=>q.kind==='hero')[0]:null}
   if(T){if(D(u,T)-T.r<=u.range)this.attack(u,T);else if(!u.boss)this.step(u,T.x-u.x,T.z-u.z,dt)}else{if(D(u,home)>.5)this.step(u,home.x-u.x,home.z-u.z,dt,7);if(this.t-(u.lastHit||-9)>3)u.hp=Math.min(u.mhp,u.hp+u.mhp*.12*dt)}}
- heroTick(u,dt){const t=this.t,sp=SPAWN[u.team];if(u.hid==='layal'){if(!u.sil&&t-(u.cd-1/u.s.as)>5&&!(u.silT>t))u.sil=1;u.range=HEROES.layal.range+(u.sil?2.4:0)}if(u.hid==='dahham'&&t-(u.lastHit||-9)>4){u.st.haste=Math.max(u.st.haste||0,t+.2);if(!(u.st.hasteK>.14))u.st.hasteK=.14;u.hp=Math.min(u.mhp,u.hp+u.mhp*.008*dt)}if(u.hid==='liora'){const s=u.moving||u.dash?0:t-(u.stT||t);if(u.moving||u.dash||!u.stT)u.stT=t;u.still=s>.8?1:0;u.range=HEROES.liora.range+(u.still?1.6:0)}if(u.hat&&(t>u.hat.end||u.dead)){u.scd[1]=u.hat.cd;this.emit('hatEnd',u);u.hat=null}if(u.pull){const P=u.pull;if(P.by.dead||t>P.end){u.pull=null}else{const d=D(u,P.by);if(d<1.9)u.pull=null;else{const k=Math.min(1,30*dt/d);u.x+=(P.by.x-u.x)*k;u.z+=(P.by.z-u.z)*k;u.moving=2}}}u.hp=Math.min(u.mhp,u.hp+u.s.reg*dt);u.mp=Math.min(u.mmp,u.mp+(6+u.lv*.7+(u.st.blue>t?14:0))*dt);const inB=D(u,sp)<8.5;if(inB){u.hp=Math.min(u.mhp,u.hp+u.mhp*.2*dt);u.mp=Math.min(u.mmp,u.mp+u.mmp*.25*dt)}if(D(u,SPAWN[foe(u.team)])<8.5)this.hurt(null,u,900*dt,{type:'true'});
+ heroTick(u,dt){const t=this.t,sp=SPAWN[u.team];if(u.hid==='layal'){if(!u.sil&&t-(u.cd-1/u.s.as)>5&&!(u.silT>t))u.sil=1;u.range=HEROES.layal.range+(u.sil?2.4:0)}if(u.hid==='dahham'&&t-(u.lastHit||-9)>4){u.st.haste=Math.max(u.st.haste||0,t+.2);if(!(u.st.hasteK>.14))u.st.hasteK=.14;u.hp=Math.min(u.mhp,u.hp+u.mhp*.008*dt)}if(u.hid==='liora'){const s=u.moving||u.dash?0:t-(u.stT||t);if(u.moving||u.dash||!u.stT)u.stT=t;u.still=s>.8?1:0;u.range=HEROES.liora.range+(u.still?1.6:0)}if(u.hat&&(t>u.hat.end||u.dead)){u.scd[1]=u.hat.cd;this.emit('hatEnd',u);u.hat=null}if(u.pull){const P=u.pull;if(P.by.dead||t>P.end){u.pull=null}else{const d=D(u,P.by);if(d<1.9)u.pull=null;else{const k=Math.min(1,30*dt/d);this.place(u,u.x+(P.by.x-u.x)*k,u.z+(P.by.z-u.z)*k);u.moving=2}}}u.hp=Math.min(u.mhp,u.hp+u.s.reg*dt);u.mp=Math.min(u.mmp,u.mp+(6+u.lv*.7+(u.st.blue>t?14:0))*dt);const inB=D(u,sp)<8.5;if(inB){u.hp=Math.min(u.mhp,u.hp+u.mhp*.2*dt);u.mp=Math.min(u.mmp,u.mp+u.mmp*.25*dt)}if(D(u,SPAWN[foe(u.team)])<8.5)this.hurt(null,u,900*dt,{type:'true'});
   if(t>10||this.mode.gold>1.3)this.gold(u,2.1*dt);if(u.dead)return;
   if(u.lane==='roam'&&u.s.roam)this.gold(u,1.9*dt);if(u.st.reg>t){u.hp=Math.min(u.mhp,u.hp+u.mhp*.05*(1+u.s.healk)*dt);u.mp=Math.min(u.mmp,u.mp+u.mmp*.04*dt)}if(u.st.noslow>t)u.st.slow=0;
   if((u.s.aura||u.s.roam)&&!(u.auT>t)){u.auT=t+.5;if(u.s.aura)this.near(u.x,u.z,6,u.team).forEach(q=>{if(q.kind!=='core')q.st.chill=t+.7});if(u.s.roam)for(const h of this.heroes)if(h.team===u.team&&!h.dead&&D(h,u)<8)h.st.roamA=t+.7}

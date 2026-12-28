@@ -136,7 +136,7 @@ public class MainActivity extends Activity {
         if ("1".equals(v)) return;
         long now = System.currentTimeMillis();
         if (now - lastBack < 2000) finish();
-        else { lastBack = now; Toast.makeText(MainActivity.this, "دوس رجوع تاني للخروج", Toast.LENGTH_SHORT).show(); }
+        else { lastBack = now; Toast.makeText(MainActivity.this, "اضغط رجوع مرة أخرى للخروج", Toast.LENGTH_SHORT).show(); }
       }
     });
   }
