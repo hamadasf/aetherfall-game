@@ -1,5 +1,6 @@
 // The six heroes: every body, costume and weapon is modelled here in code; faces come from the painted portraits.
 import * as THREE from 'three';
+import {SMOOTH,stride,runLegs,runBody,plant,cut,shot,Blend} from './motion.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {V,M,Builder,setDetail,loft,surf,strand,tube,gemGeo,ball,cyl,box,ring,blade,lerp,clamp,smooth,makeSkeleton,charMaterial} from './kit.js';
 import {PK,texImg} from './assets.js';
@@ -402,6 +403,9 @@ float gold=step(sg.b,sg.g)*step(sg.g,sg.r)*smoothstep(.55,.68,sg.g/max(sg.r,.01)
 float gl=(1.-gold)*smoothstep(.5,.72,sat)*smoothstep(.55,.85,mxc);if(uSkin>.5){float l=dot(diffuseColor.rgb,vec3(.3,.55,.15));diffuseColor.rgb=mix(diffuseColor.rgb,uTo*(l*2.2+.03),${id[1]==='cards'?'(1.-gold)*smoothstep(.2,.4,sat)*step(sg.r,sg.g)':'(1.-gold)*smoothstep(.45,.62,sat)*smoothstep(.3,.5,mxc)*step(.2,abs(sg.r-sg.b)+step(.6,sat))'});}
 float steel=(1.-smoothstep(.25,.4,sat))*smoothstep(.18,.3,mxc);float mt=clamp(gold*.85+steel*.55,0.,.85);`).replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(roughness,.3,mt);').replace('#include <metalnessmap_fragment>','float metalnessFactor=mt;').replace('#include <opaque_fragment>',`float fr=pow(1.-clamp(abs(dot(normalize(vNormal),normalize(vViewPosition))),0.,1.),3.);outgoingLight+=diffuseColor.rgb*gl*(.55+.5*uPulse)+uRim*fr*.22;outgoingLight=mix(outgoingLight,uFlashC,uFlash);
 #include <opaque_fragment>`)};m.customProgramCacheKey=()=>'prop'+(id[1]==='cards'||id[1]==='fan'?'c'+id[1]:'');return m}
+const Z3=[0,0,0],UP=['hips','spine','chest','neck','head','shL','elL','haL','shR','elR','haR','wpL','wpR'],LEGS=['hipL','knL','anL','hipR','knR','anR'];
+/* leg lengths and joint heights of a sculpted model, read from its own skeleton */
+function legSize(id){const l=RIG[id].loc,len=k=>Math.hypot(...l[k]);const hipY=1+l.hipL[1];return{l1:len('knL'),l2:len('anL'),hipY,anY:hipY-len('knL')-len('anL')}}
 /* body shapes away from the usual: width, height, head size */
 export const BUILDS={yazan:{w:.8,h:.7,head:1.24}};
 export class HeroModel{
@@ -415,20 +419,34 @@ export class HeroModel{
       this.mat=charMaterial({rim,rimP:o.rimP??.28});this.fmat=charMaterial({map:faceTex(id),rim,rimP:(o.rimP??.28)*.5});
       const s=makeSkeleton(d.layout);this.b=s.by;this.mesh=new THREE.SkinnedMesh(d.geo,this.mat);this.mesh.add(s.by.root);this.mesh.bind(s.skeleton,new THREE.Matrix4());this.head=new THREE.Mesh(d.head,this.fmat);this.head.position.fromArray(d.headOff);s.by.head.add(this.head);s.by.head.scale.setScalar(1.13);if(o.hq)this.mesh.receiveShadow=this.head.receiveShadow=true}
     this.mesh.frustumCulled=false;this.mesh.castShadow=true;const B=BUILDS[id];if(B&&this.rig){this.mesh.scale.set(B.w,B.h,B.w);this.b.head.scale.setScalar(B.head)}this.group.add(this.mesh);this.time=Math.random()*9;this.ph=0;this.anim='idle';this.t=0;this.dur=1;this.spd=0;this.hy=0}
-  play(a,dur=.5){this.anim=a;this.t=0;this.dur=dur}
+  play(a,dur=.5,hit=.34){if(a==='atk'){this.hit=hit;this.sw=!this.sw}this.anim=a;this.t=0;this.dur=dur;this.n=(this.n||0)+1}
   update(dt,spd=0,loco='idle'){
-    this.time+=dt;this.spd=spd;this.ph+=dt*spd*1.55;const u=this.mat.userData.u;u.uPulse.value=.85+.25*sin(this.time*3);if(u.uFlash.value>0){u.uFlash.value=Math.max(0,u.uFlash.value-dt*4)}this.fmat.userData.u.uFlash.value=u.uFlash.value*.6;if(this.wm)for(const m of this.wm){m.userData.u.uFlash.value=u.uFlash.value*.5;m.userData.u.uPulse.value=u.uPulse.value}
+    const SM=this.rig&&SMOOTH[this.id];this.time+=dt;this.spd=spd;this.ph+=dt*spd*(SM?2*PI/stride(spd):1.55);const u=this.mat.userData.u;u.uPulse.value=.85+.25*sin(this.time*3);if(u.uFlash.value>0){u.uFlash.value=Math.max(0,u.uFlash.value-dt*4)}this.fmat.userData.u.uFlash.value=u.uFlash.value*.6;if(this.wm)for(const m of this.wm){m.userData.u.uFlash.value=u.uFlash.value*.5;m.userData.u.uPulse.value=u.uPulse.value}
     let a=loco,t=0;if(this.dur){this.t+=dt/this.dur;if(this.t<1||this.anim==='die')t=Math.min(this.t,1);else this.dur=0;if(this.dur)a=this.anim}
-    let P=poseFor(this.st,a==='run'?'run':a,t,this.ph,spd,this.time);
-    if(a!=='run'&&spd>.5&&a!=='die'&&a!=='spin'){const R=poseFor(this.st,'run',0,this.ph,spd,this.time);for(const k of['hipL','hipR','knL','knR','anL','anR'])P[k]=R[k];P.hy=R.hy}
-    const k=1-Math.exp(-dt*(a==='run'||a==='idle'?13:26));
-    for(const n in this.b){if(n==='root'||n==='c1'||n==='c2'||n==='c3'||n[0]==='h'&&n[1]>='1'&&n[1]<='3')continue;const q=P[n]||[0,0,0],r=this.b[n].rotation;if(n==='hips')continue;r.x+=(q[0]-r.x)*k;r.y+=(q[1]-r.y)*k;r.z+=(q[2]-r.z)*k}
-    const h=this.b.hips,hr=h.rotation;hr.x+=(P.hr[0]-hr.x)*k;if(a==='spin'||(a==='recall'&&this.st==='dual'))hr.y=P.hr[1]%(PI*2);else hr.y+=(P.hr[1]-hr.y)*k;hr.z+=(P.hr[2]-hr.z)*k;this.hy+=(P.hy-this.hy)*k;h.position.y=1+this.hy;
+    if(SM)this.smooth(dt,spd,a,t,SM);else this.ease(dt,spd,a,t);
     const fl=clamp(spd/7),T=this.time,wv=.05+.09*fl;
     const cp=(n,x,z)=>{const r=this.b[n].rotation;r.x+=(x-r.x)*Math.min(1,dt*7);r.z+=(z-r.z)*Math.min(1,dt*7)};
     cp('c1',.1+.62*fl+wv*sin(T*3.1),wv*.5*sin(T*1.7));cp('c2',.06+.22*fl+wv*1.4*sin(T*3.1-.9),wv*sin(T*1.7-.6));cp('c3',.04+.1*fl+wv*2*sin(T*3.1-1.8),wv*1.3*sin(T*1.7-1.2));
     cp('h1',.04+.4*fl+wv*.6*sin(T*2.6),wv*.5*sin(T*1.9));cp('h2',.03+.25*fl+wv*1.2*sin(T*2.6-.8),wv*sin(T*1.9-.7));cp('h3',.03+.15*fl+wv*1.6*sin(T*2.6-1.6),wv*1.4*sin(T*1.9-1.4));
   }
+  ease(dt,spd,a,t){let P=poseFor(this.st,a==='run'?'run':a,t,this.ph,spd,this.time);
+    if(a!=='run'&&spd>.5&&a!=='die'&&a!=='spin'){const R=poseFor(this.st,'run',0,this.ph,spd,this.time);for(const k of['hipL','hipR','knL','knR','anL','anR'])P[k]=R[k];P.hy=R.hy}
+    const k=1-Math.exp(-dt*(a==='run'||a==='idle'?13:26));
+    for(const n in this.b){if(n==='root'||n==='c1'||n==='c2'||n==='c3'||n[0]==='h'&&n[1]>='1'&&n[1]<='3')continue;const q=P[n]||[0,0,0],r=this.b[n].rotation;if(n==='hips')continue;r.x+=(q[0]-r.x)*k;r.y+=(q[1]-r.y)*k;r.z+=(q[2]-r.z)*k}
+    const h=this.b.hips,hr=h.rotation;hr.x+=(P.hr[0]-hr.x)*k;if(a==='spin'||(a==='recall'&&this.st==='dual'))hr.y=P.hr[1]%(PI*2);else hr.y+=(P.hr[1]-hr.y)*k;hr.z+=(P.hr[2]-hr.z)*k;this.hy+=(P.hy-this.hy)*k;h.position.y=1+this.hy;
+  }
+  /* legs and upper body blend on their own, so a hero can cut while the feet keep running */
+  smooth(dt,spd,a,t,SM){const G=this.G||(this.G=legSize(this.id)),b=this.b,mv=spd>.5&&a!=='die'&&a!=='spin'&&a!=='recall';this.cutting=false;let P;
+    if(a==='run'){P=poseFor(this.st,'idle',0,0,0,this.time);runBody(P,this.id,SM,this.ph,spd)}
+    else if(a==='atk'&&this.id==='azar'){P=poseFor(this.st,'idle',0,0,0,this.time);const R={shR:P.shR,elR:P.elR,haR:P.haR,shL:P.shL,elL:P.elL,chest:P.chest,spine:[0,0,0],head:P.head,hr:[0,0,0],f:[.05,-.05,-.012]};this.cutting=cut(P,G,this.sw?0:1,t,this.hit,R)}
+    else if(this.id==='cela'&&(a==='atk'||a==='c1'||a==='c3')){P=poseFor(this.st,'idle',0,0,0,this.time);shot(P,G,RIG[this.id].loc,t,a==='atk'?this.hit:a==='c1'?.33:.49,{...P},a==='c3'?.3:0)}
+    else P=poseFor(this.st,a,t,this.ph,spd,this.time);
+    if(mv){if(a!=='run')P.hr[0]+=.1;runLegs(P,G,SM,this.ph,spd,P.hr[0])}
+    const U=this.bu||(this.bu=new Blend()),L=this.bl||(this.bl=new Blend()),up=UP.filter(n=>b[n]);
+    const act=a!=='run'&&a!=='idle';U.start(a+(act?this.n:''),b,up,act?(a==='atk'?.05:.09):.17);L.start(mv?'run':a+(act?this.n:''),b,LEGS,mv||!act?.15:.08,this.hy);U.step(dt);L.step(dt);
+    for(const n of up)if(n!=='hips')U.put(b,n,P[n]||Z3);U.put(b,'hips',P.hr);for(const n of LEGS)L.put(b,n,P[n]||Z3);this.hy=L.val(P.hy);b.hips.position.y=1+this.hy}
+  /* where the cutting edge is now, from guard to point, in world space */
+  edge(a,b){this.group.updateWorldMatrix(true,true);this.b.wpR.localToWorld(a.set(0,0,.38));this.b.wpR.localToWorld(b.set(0,0,1.22))}
   flash(c='#fff',v=.55){const u=this.mat.userData.u;u.uFlash.value=v;u.uFlashC.value.set(c)}
   opacity(o){for(const m of[this.mat,this.fmat,...(this.wm||[])]){const tr=o<1;if(m.transparent!==tr){m.transparent=tr;m.needsUpdate=true}m.opacity=o}this.mesh.castShadow=o>.6}
   dispose(){this.mat.dispose();this.wm?.forEach(m=>m.dispose());this.fmat.dispose();this.mesh.skeleton.dispose()}

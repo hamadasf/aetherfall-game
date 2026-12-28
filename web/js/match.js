@@ -4,6 +4,7 @@ import {Sim,XPN} from './sim.js';
 import {HEROES,MON,ITEM,MODES} from './data.js';
 import {buildWorld,setLayout,THEME,CORE,SPAWN,CART,height,px} from './world.js';
 import {HeroModel} from './heroes.js';
+import {Ribbon} from './motion.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {tex} from './vfx.js';
 import {HFX as FX,HC} from './vfx3.js';
@@ -14,7 +15,7 @@ import {V,M,Builder,loft,surf,strand,gemGeo,ball,cyl,box,ring,blade,charMaterial
 const PI=Math.PI,R=Math.random;
 const BIG=h=>h==='borgan'||h==='dahham'||h==='orun'||h==='aldren';
 /* what each close skill really hits: wedges by half-angle cosine and reach, Borgan's hammer as the circle it lands in */
-const SHAPE={azar0:{cos:.35,l:4.9},kairn0:{cos:.2,l:4.9},ziren0:{cos:.25,l:4.7},lotara1:{cos:.45},layal1:{cos:.5},aldren1:{cos:.88,l:11.5},borgan0:{d:2.6,r:3.6}};
+const SHAPE={azar0:{cos:.35,l:4.9},kairn0:{cos:.2,l:4.9},ziren0:{cos:.25,l:4.7},lotara1:{cos:.45},layal1:{cos:.5},aldren2:{cos:.88,l:11.5},borgan0:{d:2.6,r:3.6}};
 const TC={B:'#4fb0ff',R:'#ff4a4a',N:'#ffb03a'},ME='#5dff7a';
 /* ---- soldiers ---- */
 const mcache={};
@@ -56,7 +57,7 @@ export class Match{
    if(u.kind!=='mon'){v.gl=new THREE.Sprite(new THREE.SpriteMaterial({map:this.glow(),color:TC[u.team],transparent:true,opacity:.0,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false}));this.scene.add(v.gl)}
    if(u.kind==='mon'&&u.boss){this.fx.burst(u.x,1,u.z,u.mk==='dragon'?'#ff8a2a':'#d04aff',30,{v:10,s:1})}}
   v.r=v.r0?u.face:0;this.views.set(u.id,v);return v}
- drop(id){const v=this.views.get(id);if(!v)return;const bd=v.u.kind==='tower'||v.u.kind==='core';if(bd&&!this.dead)v.m.ruin();else this.scene.remove(v.g);for(const k of['ring','bl','gl','bub'])if(v[k])this.scene.remove(v[k]);v.h?.dispose();v.fb?.dispose();if(!bd||this.dead)v.m?.dispose();this.views.delete(id)}
+ drop(id){const v=this.views.get(id);if(!v)return;const bd=v.u.kind==='tower'||v.u.kind==='core';if(bd&&!this.dead)v.m.ruin();else this.scene.remove(v.g);for(const k of['ring','bl','gl','bub'])if(v[k])this.scene.remove(v[k]);if(v.rib){this.scene.remove(v.rib.m);v.rib.dispose()}v.h?.dispose();v.fb?.dispose();if(!bd||this.dead)v.m?.dispose();this.views.delete(id)}
  glow(){return this.glowT||(this.glowT=(()=>{const k=document.createElement('canvas');k.width=k.height=64;const g=k.getContext('2d'),q=g.createRadialGradient(32,32,0,32,32,32);q.addColorStop(0,'#fff');q.addColorStop(.25,'rgba(255,255,255,.8)');q.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=q;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(k)})())}
  /* a flat wedge as wide as the hit test it stands for (cosine of the half angle) */
  fan(cos){const F=this.fans||(this.fans={});return F[cos]||(F[cos]=surf((u,v)=>{const w=Math.acos(cos),a=lerp(-w,w,u);return V(Math.sin(a)*v,0,Math.cos(a)*v)},18,3))}
@@ -79,7 +80,7 @@ export class Match{
    case'front':if(see(d))f.front(d);break;
    case'spawn':if(this.me)this.view(d);break;
    case'remove':this.drop(d.id);break;
-   case'atk':{const v=this.views.get(d.u.id);if(d.u.kind==='hero'){v?.h.play(d.u.spin>this.sim.t?'spin':'atk',d.dur);const st=v?.h.st;if(st==='sword'||st==='dual'||st==='tank'){this.snd(d.u.hid+'_a',d.u,d.u===me?.75:.4);v.lu=.22}else if(v)v.lu=-.16;if(!d.t&&(st==='sword'||st==='tank'||st==='dual'))f.after(120,()=>{if(!d.u.dead&&see(d.u)&&!this.dead)this.arc(d.u)});
+   case'atk':{const v=this.views.get(d.u.id);if(d.u.kind==='hero'){v?.h.play(d.u.spin>this.sim.t?'spin':'atk',d.dur,d.wind/d.dur);const st=v?.h.st;if(st==='sword'||st==='dual'||st==='tank'){this.snd(d.u.hid+'_a',d.u,d.u===me?.75:.4);v.lu=.22}else if(v)v.lu=-.16;if(!d.t&&(st==='sword'||st==='tank'||st==='dual'))f.after(120,()=>{if(!d.u.dead&&see(d.u)&&!this.dead)this.arc(d.u)});
      // the blow draws its own arc when it lands; if the target fell first the swing still needs one
      else if(d.t&&v&&(st==='sword'||st==='tank'||st==='dual')){const k=v.owe=v.swn=(v.swn||0)+1;f.after(330,()=>{if(v.owe===k){v.owe=0;if(!d.u.dead&&see(d.u)&&!this.dead)this.arc(d.u)}})}}else if(v){v.at=.3;v.m?.atk?.();if(d.u.kind==='min'&&!d.u.ranged)this.snd('mini',d.u)}break}
    case'proj':this.mkProj(d);break;
@@ -134,7 +135,8 @@ export class Match{
    case'aimAt':this.tgt=d;this.tgtT=.25;break;
    case'end':this.ended=0;break}}
  unbub(u){const v=this.views.get(u.id);if(v?.bub){this.scene.remove(v.bub);v.bub.geometry.dispose();v.bub.material.dispose();v.bub=null}}
- arc(u){const f=this.fx,x=u.rx??u.x,z=u.rz??u.z,h=u.hid,r=(u.range+.6)*1.02;u.sw=!u.sw;f.cres(h,x,BIG(h)?1.3:1.5,z,r,u.face,{l:.28,tilt:(u.sw?1:-1)*(h==='zafir'||h==='neris'||h==='ziren'?.7:.28),flip:u.sw,in:BIG(h)?.45:.58});if(BIG(h))f.sparks(x+Math.sin(u.face)*r*.8,.5,z+Math.cos(u.face)*r*.8,h,5,{v:5,k:h==='borgan'?3:0,s:.28})}
+ ribbon(a,b){const q=new Ribbon(a,b);this.scene.add(q.m);return q}
+ arc(u){const vh=this.views.get(u.id)?.h;if(vh?.sw!==undefined&&u.hid==='azar')u.sw=vh.sw;const f=this.fx,x=u.rx??u.x,z=u.rz??u.z,h=u.hid,r=(u.range+.6)*1.02;u.sw=!u.sw;f.cres(h,x,BIG(h)?1.3:1.5,z,r,u.face,{l:.28,tilt:(u.sw?1:-1)*(h==='zafir'||h==='neris'||h==='ziren'?.7:.28),flip:u.sw,in:BIG(h)?.45:.58});if(BIG(h))f.sparks(x+Math.sin(u.face)*r*.8,.5,z+Math.cos(u.face)*r*.8,h,5,{v:5,k:h==='borgan'?3:0,s:.28})}
  mkProj(p){const f=this.fx,G=new THREE.Group();let c=HC[p.fx]||TC[p.fx]||'#ffb050',s=.9;const spr=(col,z)=>{const m=new THREE.Sprite(new THREE.SpriteMaterial({map:this.glow(),color:col,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false}));m.scale.setScalar(z);G.add(m)};
   const shard=(col,w,h)=>{const m=new THREE.Mesh(this['g'+w+h]||(this['g'+w+h]=gemGeo(w,w,h)),new THREE.MeshBasicMaterial({color:col,toneMapped:false}));G.add(m)};const k=p.fx;
   if(k==='dahham1'){const v=this.views.get(p.from.id);p.from._hk=f.hook(p.from,v?.h,()=>this.pv.has(p.id)?G.position:null)}if(k==='layal3'){const v=this.views.get(p.from.id);if(v)v.lu=-.16}if(f.shell(k,G,p)){const big={aylin1:2.6,cela3:3.6,yazan3:3.2,layal3:1.6,sarmad3:1.5,kairn2:1.4,ziren3:1.3,liora1:1.9,lotara1:2.2,neris1:1.4}[k];c=HC[p.from.hid];if(big)spr(c,big);else spr(c,k==='nyra1'||k==='nyra'?1.1:.8);s={aylin1:1.1,cela3:1.7,cela1:.55,nyra1:.65,layal3:.75,yazan3:.9,nawara1:.6,dahham1:.01,kairn2:.75,ziren3:.5,liora1:.85,liora2:.55,lotara1:.7,neris1:.55}[k]||.42}else if(p.from?.kind==='tower'||p.from?.kind==='core'){spr(c,3.4);spr('#fff',1.6);s=1.5;this.snd('tower',p.from)}else if(k==='cobra'){c='#c04aff';spr(c,4);spr('#fff',1.5);s=1.8}else if(k==='flame'){c='#ff7a1e';spr(c,3);spr('#ffe0a0',1.4);s=1.5}else if(k==='dragon'){c='#ff7a1e';spr(c,4);spr('#ffe0a0',2);s=1.8}else{spr(c,1.2);s=.45}
@@ -156,7 +158,8 @@ export class Match{
    if(v.lp>0){v.lp-=pd;y+=Math.sin(clamp(v.lp/v.lp0)*PI)*2.4}if(v.up>0){v.up-=pd;y+=Math.sin(clamp(v.up/.6)*PI)*2.2}v.wy=y;
    let da=u.face-v.r;da=Math.atan2(Math.sin(da),Math.cos(da));v.r+=da*Math.min(1,pd*16);
    if(v.h){const stl=u.st.stealth>S.t,hid=u.team!==me.team&&!S.vis(u,me.team);v.g.visible=!hid&&!(u.dead&&S.t-u.deadT>2.6)&&!far;v.ring.visible=v.g.visible&&!u.dead;const vis=v.g.visible;{let ox=0,oz=0;if(v.lu>0){v.lu=Math.max(0,v.lu-pd);const q=Math.sin(v.lu/.22*PI)*.42;ox+=Math.sin(v.r)*q;oz+=Math.cos(v.r)*q}else if(v.lu<0){v.lu=Math.min(0,v.lu+pd);const q=Math.sin(v.lu/.16*PI)*.16;ox+=Math.sin(v.r)*q;oz+=Math.cos(v.r)*q}if(v.rc){ox+=v.rc.x;oz+=v.rc.z;const k=Math.exp(-pd*13);v.rc.x*=k;v.rc.z*=k;if(Math.abs(v.rc.x)+Math.abs(v.rc.z)<.01)v.rc=null}const sp=u.moving&&!u.dead&&!(u.spin>S.t)?1:0;v.ln=(v.ln||0)+((sp?clamp(-da*.5,-.2,.2):0)-(v.ln||0))*Math.min(1,pd*9);v.g.position.set(x+ox,y-(u.dead?Math.max(0,S.t-u.deadT-1.4)*1.2:0),z+oz);v.g.rotation.set(0,v.r,v.ln,'YXZ')}v.ring.position.set(x,y+.05,z);if(v.bl){v.bl.visible=vis;v.bl.position.set(x,.03,z)}
-     if(vis){v.h.opacity(stl?.38:u.bush>=0?.72:1);const sp=u.moving&&!u.dead?Math.hypot(u.vx||0,u.vz||0):0;const lo=u.spin>S.t?'spin':u.recall?'recall':S.over&&S.over===u.team?'win':sp>.6?'run':'idle';if(u.spin>S.t)v.h.dur=0;v.h.update(pd,Math.min(sp,11),lo)}
+     if(vis){v.h.opacity(stl?.38:u.bush>=0?.72:1);const sp=u.moving&&!u.dead?Math.hypot(u.vx||0,u.vz||0):0;const lo=u.spin>S.t?'spin':u.recall?'recall':S.over&&S.over===u.team?'win':sp>.6?'run':'idle';if(u.spin>S.t)v.h.dur=0;v.h.update(pd,Math.min(sp,11),lo);
+       if(u.hid==='azar'){const q=v.rib||(v.rib=this.ribbon('#ffb050','#ff4a08')),A=this._ea||(this._ea=V(0,0,0)),B=this._eb||(this._eb=V(0,0,0));if(v.h.cutting&&pd)v.h.edge(A,B);if(pd)q.update(pd,v.h.cutting,A,B,x,z)}}else v.rib?.clear()
      const fm=u.st.fox>S.t?'wolf':u.st.poly>S.t?'toad':'';if(fm!==(v.fm||'')&&!u.dead||v.fm&&u.dead){if(v.fb){v.g.remove(v.fb.group);v.fb.dispose();v.fb=null;if(vis)f.wave(x,z,2,'nawara',.35)}v.fm=u.dead?'':fm;v.h.mesh.visible=!v.fm;if(v.h.head)v.h.head.visible=!v.fm;if(v.fm){const b=v.fb=new Beast(fm,this.low);b.group.scale.setScalar((fm==='toad'?.46:.62)/2.02);if(fm==='wolf'){b.mat.color.set('#ffb066');b.mat.emissive.set('#ff9a3c');b.mat.emissiveIntensity=1}v.g.add(b.group)}}
      if(v.fb&&vis){v.fb.update(pd,{mv:u.moving>0,at:0});if(fm==='wolf')for(let j=0;j<bursts;j++)f.part({x:x+(R()-.5)*1.4,y:.3+R()*1.6,z:z+(R()-.5)*1.4,vy:2,c:R()<.5?'#ffb04a':'#ff7a2a',s:.55,l:.4,g:-1})}
      if(v.trail>0){v.trail-=pd;for(let i=0;i<2*bursts;i++)f.part({x:x+(R()-.5)*.8,y:.6+R()*2.6,z:z+(R()-.5)*.8,c:HC[u.hid],s:1.1,l:.35,dr:0})}
