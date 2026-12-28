@@ -72,8 +72,8 @@ export class Match{
   }catch(e){note('rehearse',e)}finally{O3.add=add}
   this.pin(r);
   // everything of the scratch fight leaves before the real one is made
-  this.dead=1;for(const id of[...this.views.keys()])this.drop(id);delete this.dead;for(const v of this.pv.values())this.scene.remove(v.m);this.pv.clear();for(let i=n0;i<this.fx.o.length;i++)this.fx.o[i].dead=1;this.fx.p.length=0;this.fx.update(0);this.fx.shake=0;this.beam.visible=false;this.tr.clear();
-  Object.assign(this,{r,ui,ev:[],nums:[],pings:[],acc:0,time:0,kick:0,stop:0,slow:0,sp:1,bz:0,bt:0,tgtT:0,tgt:null,goA:0,ended:undefined,done:undefined,_ambientCredit:0});delete this.bars;void bars;hush(0);return need.length}
+  this.dead=1;for(const id of[...this.views.keys()])this.drop(id);delete this.dead;for(const v of this.pv.values())this.scene.remove(v.m);this.pv.clear();for(let i=n0;i<this.fx.o.length;i++)this.fx.o[i].dead=1;this.fx.p.length=0;this.fx.update(0);this.fx.shake=0;this.beam.visible=false;for(const q of this.tr.values())this.scene.remove(q);this.tr.clear();
+  Object.assign(this,{r,ui,ev:[],nums:[],pings:[],acc:0,time:0,kick:0,stop:0,slow:0,sp:1,bz:0,bt:0,tgtT:0,tgt:null,goA:0,ended:undefined,done:undefined,_ambientCredit:0});delete this.bars;void bars;delete this.sim;delete this.me;hush(0);return need.length}
  /* three.js throws a program away with the last effect that used it and builds it again for the next one. Keep them */
  pin(r=this.r){for(const p of r.info.programs||[])if(!p.kept){p.kept=1;p.usedTimes++}}
  /* ---- views ---- */
@@ -87,7 +87,7 @@ export class Match{
  /* soldiers of one kind and side are drawn together: their body in one call, their weapon in another */
  batch(k,g,w,mt){const B=this.bat||(this.bat=new Map());if(B.has(k))return;const L=[g,w].map((q,i)=>{const m=new THREE.InstancedMesh(q,mt,80);m.count=0;m.frustumCulled=false;m.castShadow=!this.low&&i===0;m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);this.scene.add(m);return m});B.set(k,L)}
  soldiers(){if(!this.bat)return;for(const L of this.bat.values())L[0].count=L[1].count=0;for(const v of this.views.values()){if(!v.key||!v.g.visible)continue;const[b,w]=this.bat.get(v.key),n=b.count;if(n>=80)continue;v.g.updateMatrixWorld(true);b.setMatrixAt(n,v.b.matrixWorld);w.setMatrixAt(n,v.w.matrixWorld);b.count=w.count=n+1}for(const L of this.bat.values())for(const m of L){m.visible=m.count>0;m.instanceMatrix.needsUpdate=true}}
- drop(id){const v=this.views.get(id);if(!v)return;const bd=v.u.kind==='tower'||v.u.kind==='core';if(bd&&!this.dead)v.m.ruin();else this.scene.remove(v.g);for(const k of['ring','bl','gl','bub'])if(v[k])this.scene.remove(v[k]);if(v.rib){this.scene.remove(v.rib.m);v.rib.dispose()}v.h?.dispose();v.fb?.dispose();if(!bd||this.dead)v.m?.dispose();this.views.delete(id)}
+ drop(id){const v=this.views.get(id);if(!v)return;const bd=v.u.kind==='tower'||v.u.kind==='core';if(bd&&!this.dead)v.m.ruin();else this.scene.remove(v.g);for(const k of['ring','bl','gl','bub'])if(v[k])this.scene.remove(v[k]);if(v.bub){v.bub.geometry.dispose();v.bub.material.dispose()}if(v.rib){this.scene.remove(v.rib.m);v.rib.dispose()}v.h?.dispose();v.fb?.dispose();if(!bd||this.dead)v.m?.dispose();this.views.delete(id)}
  glow(){return this.glowT||(this.glowT=(()=>{const k=document.createElement('canvas');k.width=k.height=64;const g=k.getContext('2d'),q=g.createRadialGradient(32,32,0,32,32,32);q.addColorStop(0,'#fff');q.addColorStop(.25,'rgba(255,255,255,.8)');q.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=q;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(k)})())}
  /* a flat wedge as wide as the hit test it stands for (cosine of the half angle) */
  fan(cos){const F=this.fans||(this.fans={});return F[cos]||(F[cos]=surf((u,v)=>{const w=Math.acos(cos),a=lerp(-w,w,u);return V(Math.sin(a)*v,0,Math.cos(a)*v)},18,3))}
@@ -188,7 +188,7 @@ export class Match{
     this.cam.aspect=W/H;this.cam.updateProjectionMatrix();
     this.r.render(this.scene,this.cam);this.bars(ov,W,H,0);return;
   }
-  dt=Math.min(dt,.1);if(!this.paused){if(this.kick>0)this.kick=Math.max(0,this.kick-dt*3.2);let sp=this.ended!==undefined?.35:1;if(this.stop>0){this.stop-=dt;sp=.04}else if(this.slow>0){this.slow-=dt;sp*=.45}this.sp=sp;this.time+=dt;this.acc+=dt*sp;let n=0;while(this.acc>=1/30&&n++<4){this.sim.ctl=this.ctl;this.sim.tick(1/30);this.acc-=1/30}if(n>4)this.acc=0;if(this.ended!==undefined){this.ended+=dt;if(this.ended>3.4&&!this.done){this.done=1;this.ui.end(this.sim)}}}
+  dt=Math.min(dt,.1);if(!this.paused){if(this.kick>0)this.kick=Math.max(0,this.kick-dt*3.2);let sp=this.ended!==undefined?.35:1;if(this.stop>0){this.stop-=dt;sp=.04}else if(this.slow>0){this.slow-=dt;sp*=.45}this.sp=sp;this.time+=dt;this.acc+=dt*sp;let n=0;while(this.acc>=1/30&&n++<4){this.sim.ctl=this.ctl;this.sim.tick(1/30);this.acc-=1/30}if(n>4)this.acc=0;if(this.ended!==undefined){this.ended+=dt;if(this.ended>3.4&&!this.done){this.done=1;this.ui.end(this.sim);if(this.dead)return}}} // the match is gone: drawing it once more would bring its shapes back to the graphics chip
   const a=clamp(this.acc*30),S=this.sim,me=this.me,f=this.fx,pd=this.paused?0:dt*(this.ended!==undefined?1:this.sp??1);
   // Keep the 60 Hz art direction for continuous emitters. Gameplay stays at 30 Hz.
   const credit=(this._ambientCredit||0)+pd*60;
