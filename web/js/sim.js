@@ -242,7 +242,7 @@ export class Sim{
   const pin=this.pinned(u);
   if(atk&&(kind==='min'||kind==='tower')){const T=this.focusBasic(u,kind);if(T){this.emit('aimAt',T);if(D(u,T)-T.r<=u.range)strike(T);else if(!mv&&!(u.lock>t))this.goTo(u,T,dt)}else if(!c.nof||c.nof<t){c.nof=t+1.2;this.emit('noTarget',{u,k:kind})}return}
   if(atk||u.chase){const f=q=>q.team!==u.team&&this.vis(q,u.team)&&this.canHit(q);let T=u.chase;if(atk&&pin&&D(u,pin)-pin.r<=u.range+5)T=pin;if(atk&&!T){if(this.o.set?.tp==='low')T=this.near(u.x,u.z,u.range+.8,u.team,q=>f(q)&&q.kind==='hero').sort((a,b)=>a.hp-b.hp)[0];if(!T)T=this.closest(u,u.range+.6,q=>f(q)&&q.kind==='hero')||this.closest(u,u.range+.6,f)||this.closest(u,u.range+5,q=>f(q)&&q.kind!=='tower')||this.closest(u,u.range+5,f)}
-    if(T){this.emit('aimAt',T);if(D(u,T)-T.r<=u.range){strike(T);if(!mv)return}else if(!mv&&!(u.lock>t)){this.goTo(u,T,dt);return}}else{u.chase=null;if(atk&&u.cd<t){u.cd=t+.7;c.tap=null;this.emit('atk',{u,t:null,dur:.5})}}}
+    if(T){this.emit('aimAt',T);if(D(u,T)-T.r<=u.range){strike(T);if(!mv)return}else if(!mv&&!(u.lock>t)){this.goTo(u,T,dt);return}}else{u.chase=null;if(atk&&u.cd<t){u.cd=t+.7;c.tap=null;this.emit('atk',{u,t:null,dur:.5,wind:.16})}}}
   if(!mv&&u.go&&!(u.lock>t)){if(this.goTo(u,u.go,dt,.5))u.go=null}
   else if(!mv&&!atk&&!u.go&&!u.chase&&this.o.auto!==false){const T=pin&&D(u,pin)-pin.r<=u.range+.3?pin:this.closest(u,u.range+.3,q=>q.team!==u.team&&q.team!=='N'&&this.vis(q,u.team)&&this.canHit(q));if(T&&!(u.st.stealth>t))this.attack(u,T)}}
  /* one skill pressed a hair too early waits up to .12 s for its cooldown, a stun or a channel to end. A new order,

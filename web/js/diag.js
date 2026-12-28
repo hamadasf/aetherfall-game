@@ -10,8 +10,8 @@ export function note(kind,e,where=''){
  const o=L.err.find(q=>q.m===m&&q.w===where&&q.k===kind);let c='';try{c=ctx()}catch{}
  if(o){o.n++;o.t=Date.now();if(o.n>50&&o.n%50)return;save();return}
  L.err.unshift({k:kind,m,w:where,at,c,n:1,t:Date.now()});if(L.err.length>MAX)L.err.length=MAX;save()}
-addEventListener('error',e=>{if(e.error||e.message)note('error',e.error||e.message,e.filename?e.filename.split('/').pop()+':'+e.lineno:'')});
-addEventListener('unhandledrejection',e=>note('promise',e.reason));
+globalThis.addEventListener?.('error',e=>{if(e.error||e.message)note('error',e.error||e.message,e.filename?e.filename.split('/').pop()+':'+e.lineno:'')});
+globalThis.addEventListener?.('unhandledrejection',e=>note('promise',e.reason));
 for(const k of['error','warn']){const f=console[k].bind(console);console[k]=(...a)=>{f(...a);const s=a.map(x=>x instanceof Error?x.message:typeof x==='string'?x:'').join(' ').trim();if(s&&!/deprecat/i.test(s))note('console.'+k,a.find(x=>x instanceof Error)||s,a.some(x=>x instanceof Error)?s.slice(0,60):'')}}
 /* frame times of one match: 1 ms steps up to 200 ms, so a long match costs no memory */
 const H=new Uint32Array(201);let n=0,sum=0,max=0,calls=0,tris=0,parts=0;

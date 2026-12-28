@@ -1,4 +1,5 @@
 // The six heroes: every body, costume and weapon is modelled here in code; faces come from the painted portraits.
+import {note} from './diag.js';
 import * as THREE from 'three';
 import {smoothOf,beat,stride,runLegs,runBody,plant,cut,hasCut,cutHand,shot,snipe,Blend} from './motion.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -427,7 +428,7 @@ export class HeroModel{
       this.mat=charMaterial({rim,rimP:o.rimP??.28});this.fmat=charMaterial({map:faceTex(id),rim,rimP:(o.rimP??.28)*.5});
       const s=makeSkeleton(d.layout);this.b=s.by;this.mesh=new THREE.SkinnedMesh(d.geo,this.mat);this.mesh.add(s.by.root);this.mesh.bind(s.skeleton,new THREE.Matrix4());this.head=new THREE.Mesh(d.head,this.fmat);this.head.position.fromArray(d.headOff);s.by.head.add(this.head);s.by.head.scale.setScalar(1.13);if(o.hq)this.mesh.receiveShadow=this.head.receiveShadow=true}
     this.mesh.frustumCulled=false;this.mesh.castShadow=true;const B=BUILDS[id];if(B&&this.rig){this.mesh.scale.set(B.w,B.h,B.w);this.b.head.scale.setScalar(B.head)}this.group.add(this.mesh);this.time=Math.random()*9;this.ph=0;this.anim='idle';this.t=0;this.dur=1;this.spd=0;this.hy=0}
-  play(a,dur=.5,hit=.34){if(a==='atk'){this.hit=hit;this.sw=!this.sw}this.anim=a;this.t=0;this.dur=dur;this.n=(this.n||0)+1}
+  play(a,dur=.5,hit=.34){if(!(dur>0))dur=.5;if(!(hit>0&&hit<1))hit=.34;if(a==='atk'){this.hit=hit;this.sw=!this.sw}this.anim=a;this.t=0;this.dur=dur;this.n=(this.n||0)+1}
   update(dt,spd=0,loco='idle'){
     const SM=this.rig&&(this.sm||(this.sm=smoothOf(this.id,this.st)));this.time+=dt;this.spd=spd;this.ph+=dt*spd*(SM?2*PI/stride(spd,BUILDS[this.id]?.h||1):1.55);const u=this.mat.userData.u;u.uPulse.value=.85+.25*sin(this.time*3);if(u.uFlash.value>0){u.uFlash.value=Math.max(0,u.uFlash.value-dt*4)}this.fmat.userData.u.uFlash.value=u.uFlash.value*.6;if(this.wm)for(const m of this.wm){m.userData.u.uFlash.value=u.uFlash.value*.5;m.userData.u.uPulse.value=u.uPulse.value}
     let a=loco,t=0;if(this.dur){this.t+=dt/this.dur;if(this.t<1||this.anim==='die')t=Math.min(this.t,1);else this.dur=0;if(this.dur)a=this.anim}
@@ -436,7 +437,11 @@ export class HeroModel{
     const cp=(n,x,z)=>{const r=this.b[n].rotation;r.x+=(x-r.x)*Math.min(1,dt*7);r.z+=(z-r.z)*Math.min(1,dt*7)};
     cp('c1',.1+.62*fl+wv*sin(T*3.1),wv*.5*sin(T*1.7));cp('c2',.06+.22*fl+wv*1.4*sin(T*3.1-.9),wv*sin(T*1.7-.6));cp('c3',.04+.1*fl+wv*2*sin(T*3.1-1.8),wv*1.3*sin(T*1.7-1.2));
     cp('h1',.04+.4*fl+wv*.6*sin(T*2.6),wv*.5*sin(T*1.9));cp('h2',.03+.25*fl+wv*1.2*sin(T*2.6-.8),wv*sin(T*1.9-.7));cp('h3',.03+.15*fl+wv*1.6*sin(T*2.6-1.6),wv*1.4*sin(T*1.9-1.4));
+    if(!this.whole())this.mend();
   }
+  /* one bad number in a joint would hide the whole hero for good: every joint goes back to rest and the hero stays on screen */
+  whole(){const h=this.b.hips;let q=h.position.y+h.rotation.x+h.rotation.y+h.rotation.z+this.ph+this.hy;for(const n in this.b){const r=this.b[n].rotation;q+=r.x+r.y+r.z}return Number.isFinite(q)}
+  mend(){note('model','joint out of range',this.id+' '+this.anim);for(const n in this.b)this.b[n].rotation.set(0,0,0);this.b.hips.position.y=1;this.hy=this.ph=this.fl=this.bank=this.turn=this.dur=0;this.anim='idle';this.bu=this.bl=null}
   ease(dt,spd,a,t){let P=poseFor(this.st,a==='run'?'run':a,t,this.ph,spd,this.time);
     if(a!=='run'&&spd>.5&&a!=='die'&&a!=='spin'){const R=poseFor(this.st,'run',0,this.ph,spd,this.time);for(const k of['hipL','hipR','knL','knR','anL','anR'])P[k]=R[k];P.hy=R.hy}
     const k=1-Math.exp(-dt*(a==='run'||a==='idle'?13:26));
