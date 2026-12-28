@@ -272,7 +272,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
 ACT.start=async()=>{if(match||loading)return;if(!D)draft();clearInterval(draft.i);if(D.k==='dice')ACT.lock();if(!D.b[0].h)D.b[0].h=vh;D.b.forEach((p,i)=>p.h||botPick('b',i));D.r.forEach((p,i)=>p.h||botPick('r',i));loading=true;if(can(vh)&&own(vh))S.hero=vh;if(has(vh,vs))S.skin[vh]=vs;else if(S.it.tr>0)S.it.tr--;else vs=0;save();const cu=S.mode==='custom',blue=D.b.map(p=>p.h),red=D.r.map(p=>p.h),cst=cu?{brawl:S.cus.lay===1?1:0,gold:S.cus.gold===2?2.2:1.15,lv4:S.cus.lv}:{};mapImg.src=`a/map_${S.map}${MODES[S.mode].brawl||cst.brawl?1:''}.webp`;
  const card=(h,m)=>`<div class="c ${m?'me':''}" style="${bgp(h)}"><b>${HEROES[h].n}${m?' · '+esc(S.name):''}<small>${HEROES[h].role}</small></b></div>`;screen='load';sfx('horn',.7);ui.innerHTML=`<div class="vs"><div class="t">${blue.map((h,i)=>card(h,!i)).join('')}</div><div class="ld" style="justify-self:center"><i></i></div><div class="t r">${red.map(h=>card(h)).join('')}</div></div>`;const bar=$('.vs .ld i');await wait(120);bar.style.width='22%';await wait(350);
  try{await Promise.all([...new Set([...blue,...red])].map(h=>needRig(h).catch(e=>console.warn('model',h,e.message))));trimRigs([...blue,...red],10);bar.style.width='45%';await wait(30);const m=new Match(R,{mode:S.mode,custom:cst,map:S.map,set:S,lane:lnOf(vh),spell:spOf(vh),em:{id:emHero(vh),...emOf(emHero(vh))},diff:S.mode==='rank'?[0,0,1,1,1,2,2,2][rankOf(S.stars).t]:S.diff,blue,red,name:S.name,skin:vs,autoLv:S.lv&&!tutOn,low:low(),zoom:S.zoom},HUD);m.build(env);bar.style.width='70%';await wait(260);m.dpr=ov._d;m.ctl={mx:0,mz:0};m.frame(.001,octx,W,H);bar.style.width='100%';await wait(500);match=m}catch(e){console.error(e);loading=false;toast('حدث خطأ في التحميل');lobby();return}
- loading=false;ui.innerHTML='';$('#bg').style.backgroundImage='none';slow=0;frames=0;hudBuild();music('battle');HUD.ann(match.sim.mode.brawl?'مشاجرة! حطّم قلب العدو':'مسارك: '+LANE[m0().lane]);sfx('horn');setTimeout(()=>{if(match)voice('welcome',3)},700);if(tutOn)tutStart()};
+ loading=false;ui.innerHTML='';$('#bg').style.backgroundImage='none';qReset();Q.wait=8;Q.hold=0;Q.lock=180;hudBuild();music('battle');HUD.ann(match.sim.mode.brawl?'مشاجرة! حطّم قلب العدو':'مسارك: '+LANE[m0().lane]);sfx('horn');setTimeout(()=>{if(match)voice('welcome',3)},700);if(tutOn)tutStart()};
 let loading=false;const m0=()=>match.me;
 /* ---------- match HUD ---------- */
 let tutOn=false,tutM=false,TU=null;const TUT=[
@@ -404,14 +404,14 @@ function quality(dt){
 // Draws land on a time grid, so 60 on a 90 Hz screen really is 60 on average.
 function loop(t){
   requestAnimationFrame(loop);
-  const cap=S.fr||0;
-  if(cap!==capWas||t-lt>250||t<lt){nextDraw=t;capWas=cap;fpsT=t;fpsN=0;ft.length=0;qReset()}
+  const cap=S.fr||0,gap=t-lt>250;
+  if(cap!==capWas||gap||t<lt){nextDraw=t;capWas=cap;fpsT=t;fpsN=0;ft.length=0;qReset()}
   if(cap){
     const period=1000/cap,slack=.1;
     if(t+slack<nextDraw)return;
     nextDraw+=period*(1+Math.floor(Math.max(0,t+slack-nextDraw)/period));
   }
-  const dt=lt>0&&t>=lt&&t-lt<=250?Math.min(.1,(t-lt)/1000):0;
+  const dt=lt>0&&t>=lt?Math.min(.1,(t-lt)/1000):0; // a long gap counts as one short step, never as a stop
   lt=t;
   if(match){
     input();match.frame(dt,octx,W,H);
@@ -424,7 +424,7 @@ function loop(t){
         H$.fps.textContent=Math.round(fpsN*1000/(t-fpsT))+' FPS · '+p.toFixed(0)+' ms · '+Math.round(qk*100)+'%';fpsT=t;fpsN=0;
       }
     }else{fpsN=0;fpsT=t}
-    if(!match||match.paused||document.hidden||!S.fpsa||!dt||cap===30)qReset();else quality(dt);
+    if(!match||match.paused||document.hidden||!S.fpsa||!dt||cap===30||gap)qReset();else quality(dt);
   }else if(!loading&&L.on&&screen!=='res')lobbyFrame(dt);
   else if(!loading)R.clear();
 }
