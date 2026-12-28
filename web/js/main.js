@@ -335,8 +335,9 @@ for(const n of['pointerup','pointercancel','lostpointercapture'])gl.addEventList
 gl.addEventListener('pointermove',e=>{if(match&&!touch){mp_=pt(e);if(rb&&!match.me.chase)match.me.go=match.ground(mp_.x,mp_.y,W,H)}});gl.addEventListener('pointerdown',e=>{if(match&&!match.paused&&!touch){unlock();mp_=pt(e);rb=true;order(mp_)}});addEventListener('pointerup',()=>rb=false);addEventListener('contextmenu',e=>e.preventDefault());
 const mo=()=>{if(mp_&&match)mouse=match.ground(mp_.x,mp_.y,W,H);return mouse};let ka=-1;
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;unlock();if(!match||e.repeat&&e.code!=='Space')return;const k=e.code;if(k==='Escape'){if(modal.innerHTML)ACT.resume();else{match.paused=true;settings()}return}if(k==='Tab'){e.preventDefault();return modal.innerHTML?ACT.resume():board()}if(k==='KeyP')return modal.innerHTML?ACT.resume():shop();if(match.paused)return;keys[k]=1;if(k==='Space')e.preventDefault();const i={KeyQ:0,KeyE:1,KeyR:2}[k];if(i!==undefined&&match.sim.ready(match.me,i))ka=i;if(k==='KeyF'){mo();spell(0)}if(k==='KeyG')spell(1);if(k==='KeyB')match.sim.startRecall(match.me);const d={Digit1:0,Digit2:1,Digit3:2}[k];if(d!==undefined&&match.sim.levelSkill(match.me,d)){dirt=true;sfx('level',.7)}});
-addEventListener('keyup',e=>{keys[e.code]=0;const i={KeyQ:0,KeyE:1,KeyR:2}[e.code];if(i!==undefined&&ka===i&&match){ka=-1;match.aim=null;const m=mo();fire(i,m?{x:m.x-match.me.x,z:m.z-match.me.z}:null)}});addEventListener('blur',()=>{for(const k in keys)keys[k]=0});
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&match&&!match.paused&&!match.done){match.paused=true;settings()}});
+addEventListener('keyup',e=>{keys[e.code]=0;const i={KeyQ:0,KeyE:1,KeyR:2}[e.code];if(i!==undefined&&ka===i&&match){ka=-1;match.aim=null;const m=mo();fire(i,m?{x:m.x-match.me.x,z:m.z-match.me.z}:null)}});/* losing focus lets go of everything held: no hero keeps walking or hitting on its own */
+const letGo=()=>{for(const k in keys)keys[k]=0;atkD=false;rb=false;ka=-1;if(match){match.ctl.mx=match.ctl.mz=0;match.aim=null}};addEventListener('blur',letGo);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)letGo();if(document.hidden&&match&&!match.paused&&!match.done){match.paused=true;settings()}});
 function input(){const c=match.ctl;if(!joy){let x=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),z=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0);if(!touch){c.mx=x;c.mz=z;if(x||z)match.me.chase=null}}c.atk=atkD||!!keys.Space;if(!touch)mo();if(ka>=0&&mouse)match.aim={i:ka,x:mouse.x-match.me.x,z:mouse.z-match.me.z}}
 const HUD={toast,dirty:()=>dirt=true,used:()=>{},hurt(v){app.style.setProperty('--h',Math.min(.7,v*4));clearTimeout(HUD.ht);HUD.ht=setTimeout(()=>app.style.setProperty('--h',match&&match.me.hp<match.me.mhp*.25?.35:0),220)},level(u){dirt=true},
  q:[],ann(t,a,b,red){HUD.q.push([t,a,b,red]);if(!HUD.busy)HUD.next()},next(){const n=HUD.q.shift();if(!n||!match){HUD.busy=0;return}HUD.busy=1;const[t,a,b,red]=n,d=document.createElement('div');d.className='a ann';if(red)d.style.setProperty('--c','rgba(150,28,32,.88)');d.innerHTML=(a?img('h_'+a,red?'r':''):'')+`<b>${t}</b>`+(b?img('h_'+b,red?'':'r'):'');hud.append(d);setTimeout(()=>d.remove(),2600);setTimeout(()=>HUD.next(),HUD.q.length?1300:2300)},
@@ -382,7 +383,49 @@ function finish_(s,quit){if(!match)return;const me=match.me,win=!quit&&s.over===
  setTimeout(()=>{const e=$('.fg');if(!e)return;e.innerHTML=flag(k1,'up1');e.classList.add('go1');sfx(dS>0?'level':'click')},900)}
 ACT.again=()=>{D=null;ACT.pick()};
 /* ---------- loop ---------- */
-let lt=0,slow=0,frames=0,fpsN=0,fpsT=0;function loop(t){requestAnimationFrame(loop);if(S.fr&&t-lt<1000/S.fr-3)return;const dt=Math.min(.1,(t-lt)/1000||0);lt=t;if(match){input();match.frame(dt,octx,W,H);if(match&&!match.paused)hudTick(dt);if(S.fps&&H$.fps){fpsN++;if(t-fpsT>500){H$.fps.textContent=Math.round(fpsN*1000/(t-fpsT))+' FPS';fpsT=t;fpsN=0}}if(!document.hidden&&++frames>60){slow=slow*.98+dt*.02;if(frames>240&&slow>.036&&qk>.55&&S.fpsa&&S.fr!==30){qk*=.82;frames=60;slow=.02;layout()}}}else if(!loading&&L.on&&screen!=='res')lobbyFrame(dt);else if(!loading)R.clear()}
+let lt=0,fpsN=0,fpsT=0,nextDraw=0,capWas=-1;const ft=[];
+/* World resolution follows the phone. It drops when frames stay late, comes back after a steady stretch, and if
+   dropping it to the floor did not help (the phone is held back by something else) it returns to full and stays. */
+const Q={slow:0,late:0,good:0,wait:8,hold:0,lock:180,base:0,since:99,log:[]};
+const qReset=()=>{Q.slow=Q.late=Q.good=0};
+function quality(dt){
+  if(!Q.slow)Q.slow=dt;Q.slow+=(dt-Q.slow)*(1-Math.exp(-dt/1.2));Q.since+=dt;Q.hold=Math.max(0,Q.hold-dt);
+  Q.late=Q.slow>.0215?Q.late+dt:0;Q.good=Q.slow<.0185?Q.good+dt:0;const old=qk;let why='';
+  if(Q.late>=4&&!Q.hold){
+    if(qk===1)Q.base=Q.slow;
+    if(qk>.55){qk=Math.max(.55,qk*.82);why='late';if(Q.since<40)Q.wait=Math.min(240,Q.wait*2.5)}
+    else if(Q.slow>Q.base*.93){qk=1;Q.hold=Q.lock;Q.lock*=4;why='no gain'}
+    else Q.late=0;
+  }else if(Q.good>=Q.wait&&qk<1){qk=Math.min(1,qk+.07);why='steady';Q.since=0}
+  if(qk!==old){Q.log.push({t:Math.round(match.time),from:+old.toFixed(2),to:+qk.toFixed(2),ms:+(Q.slow*1000).toFixed(1),why});if(Q.log.length>40)Q.log.shift();qReset();layout()}
+}
+// Draws land on a time grid, so 60 on a 90 Hz screen really is 60 on average.
+function loop(t){
+  requestAnimationFrame(loop);
+  const cap=S.fr||0;
+  if(cap!==capWas||t-lt>250||t<lt){nextDraw=t;capWas=cap;fpsT=t;fpsN=0;ft.length=0;qReset()}
+  if(cap){
+    const period=1000/cap,slack=.1;
+    if(t+slack<nextDraw)return;
+    nextDraw+=period*(1+Math.floor(Math.max(0,t+slack-nextDraw)/period));
+  }
+  const dt=lt>0&&t>=lt&&t-lt<=250?Math.min(.1,(t-lt)/1000):0;
+  lt=t;
+  if(match){
+    input();match.frame(dt,octx,W,H);
+    if(match&&!match.paused)hudTick(dt);
+    if(S.fps&&H$.fps&&match&&!match.paused){
+      fpsN++;if(dt){ft.push(dt*1000);if(ft.length>300)ft.shift()}
+      if(t-fpsT>500){
+        // frames a second, the slowest 5% of recent frames in ms, and the world resolution
+        const p=[...ft].sort((a,b)=>a-b)[Math.floor(ft.length*.95)]||0;
+        H$.fps.textContent=Math.round(fpsN*1000/(t-fpsT))+' FPS · '+p.toFixed(0)+' ms · '+Math.round(qk*100)+'%';fpsT=t;fpsN=0;
+      }
+    }else{fpsN=0;fpsT=t}
+    if(!match||match.paused||document.hidden||!S.fpsa||!dt||cap===30)qReset();else quality(dt);
+  }else if(!loading&&L.on&&screen!=='res')lobbyFrame(dt);
+  else if(!loading)R.clear();
+}
 let cs=0;setInterval(()=>{if(screen!=='lobby'||match)return;for(const i of[0,1]){const e=$('.c'+i);if(e)e.textContent=fmt(left(i))}if(++cs%7===0){tip++;const e=$('.tick span');if(e)e.textContent=TIPS[tip%TIPS.length]}},1000);
 addEventListener('pointerdown',()=>{unlock()},{once:true});
 if(!S.lang)S.lang=/^ar/i.test(navigator.language||'ar')||S.g>0?'ar':'en';if(S.g>0&&S.ct)S.wlc=1;setLang(S.lang);layout();music('lobby');for(const h of IDS){new Image().src=`a/p_${h}.webp`}
