@@ -1,12 +1,16 @@
 // Match simulation (no graphics). Fixed 30 Hz step; talks to the outside through emit().
 import {HEROES,IDS,ITEM,ITEMS,BUILD,MON,MODES,SPELLS,MYSPELL,BASIC,priceOf,emStats,TAL,TALLV,TALDEF} from './data.js';
 import {CORE,SPAWN,LANES,TOWERS,CAMPS,OBST,along,laneLen,path,okPos,initNav,CART,outWall,bushAt,wallD,BUSH} from './world.js';
-const D=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),clamp=(v,a=0,b=1)=>v<a?a:v>b?b:v,R=Math.random,foe=t=>t==='B'?'R':'B';
+const D=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),clamp=(v,a=0,b=1)=>v<a?a:v>b?b:v,foe=t=>t==='B'?'R':'B';
+/* the fight has its own random stream: effects on screen cannot change it, and a seed plays the same match again */
+let rs=0;const R=()=>{rs=rs+0x6D2B79F5|0;let t=Math.imul(rs^rs>>>15,1|rs);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+/* how far each unit sees, on the ground plane. Rocks and walls do not block it */
+export const SIGHT=Object.freeze({hero:15,min:8.5,tower:12.5,core:14});
 const LL={top:laneLen(LANES.top),mid:laneLen(LANES.mid),bot:laneLen(LANES.bot)};
 export const NAMES=['ShadowX','NightFox','Luna','IronKing','Vexa','StormRider','Mira','Blaze','Echo','Titan'];
 export const XPN=l=>80+l*62;
 export class Sim{
- constructor(o,emit){this.emit=emit;this.o=o;this.mode={...(MODES[o.mode]||MODES.classic),...(o.custom||{})};this.ln=this.mode.brawl?['mid']:['top','mid','bot'];this.t=0;this.id=1;this.u=[];this.proj=[];this.zones=[];this.later=[];this.wave=0;this.nextWave=6;this.over=null;this.kills={B:0,R:0};this.first=false;this.dragons={B:0,R:0};this.cobra={B:0,R:0};this.plan={B:null,R:null};this.diff=this.mode.diff??o.diff??1;
+ constructor(o,emit){rs=(o.seed??Math.random()*4294967296)|0;this.emit=emit;this.o=o;this.mode={...(MODES[o.mode]||MODES.classic),...(o.custom||{})};this.ln=this.mode.brawl?['mid']:['top','mid','bot'];this.t=0;this.id=1;this.u=[];this.proj=[];this.zones=[];this.later=[];this.wave=0;this.nextWave=6;this.over=null;this.kills={B:0,R:0};this.first=false;this.dragons={B:0,R:0};this.cobra={B:0,R:0};this.plan={B:null,R:null};this.diff=this.mode.diff??o.diff??1;
   initNav();this.nT=0;this.heroes=[];
   const mk=(ids,t)=>{const lanes={top:0,mid:0,bot:0,jungle:0,roam:0},L=[];const K=['mid','bot','top','jungle','roam'];const pre=ids.map((id,i)=>i===0&&t==='B'&&o.lane?o.lane:null);for(const l of pre)if(l)lanes[l]++;ids.forEach((id,i)=>{let l=pre[i];if(!l){l=HEROES[id].lane;if(!lanes[l])lanes[l]++;else l=null}L.push(l)});L.forEach((l,i)=>{if(!l){l=K.find(k=>!lanes[k])||'mid';lanes[l]++;L[i]=l}});if(this.mode.brawl)L.fill('mid');ids.forEach((id,i)=>this.hero(id,t,i,L[i]))};
   mk(o.blue,'B');mk(o.red,'R');this.me=o.demo?null:this.heroes[0];if(this.me){this.me.human=1;this.me.name=o.name||'أنت';this.me.skin=o.skin||0;this.me.autoLv=!!o.autoLv;this.me.spell=o.spell||this.me.spell}
@@ -23,7 +27,51 @@ export class Sim{
   if(u.cup)s.ap+=u.cup*2.5;
   const d=1+.06*this.dragons[u.team];s.atk*=d;s.ap*=d*(1+Math.min(.22,s.apk));s.cdr=Math.min(.4,s.cdr+(u.st.blue>this.t?.1:0));s.as=Math.min(2.4,s.as);const rh=u.hp/u.mhp||1;u.mhp=s.hp;u.hp=Math.min(s.hp,u.hp||s.hp);if(u.lastMhp&&s.hp>u.lastMhp)u.hp+=(s.hp-u.lastMhp);u.lastMhp=s.hp;u.mmp=s.mp;u.arm=s.arm;u.s=s;u.atk=s.atk}
  /* ---- queries ---- */
- vis(u,by){return u.team===by||!(u.st.stealth>this.t)&&!(u.bush>=0&&!(u.shown>this.t)&&!u.seen?.[by])}
+ sightRadius(u){return u&&!u.dead&&u.team!=='N'?SIGHT[u.kind]||0:0}
+ observers(team){
+  if(this._eyeTime!==this.t||this._eyeN!==this.u.length){
+   this._eyeTime=this.t;this._eyeN=this.u.length;
+   const groups=this._eyes||{B:[],R:[]};groups.B.length=groups.R.length=0;
+   for(const p of this.u)if(groups[p.team]&&SIGHT[p.kind])groups[p.team].push(p);
+   this._eyes=groups;
+  }
+  return this._eyes[team]||[];
+ }
+ seesPoint(by,x,z){
+  for(const eye of this.observers(by)){
+   if(eye.dead||eye.team!==by)continue;
+   const dx=eye.x-x,dz=eye.z-z,r=SIGHT[eye.kind];
+   if(dx*dx+dz*dz<=r*r)return true;
+  }
+  return false;
+ }
+ vis(u,by){
+  if(!u)return false;
+  if(u.team===by)return true;
+  if(u.st?.stealth>this.t||u.bush>=0&&!(u.shown>this.t)&&!u.seen?.[by])return false;
+  // Neutral monsters keep their existing perception. Fixed buildings remain landmarks.
+  if(by!=='B'&&by!=='R'||u.kind==='tower'||u.kind==='core')return true;
+  return this.seesPoint(by,u.x,u.z);
+ }
+ pinned(u){
+  const p=u?.focusHero;
+  if(!p)return null;
+  if(u.dead||p.dead||p.kind!=='hero'||p.team===u.team||!this.vis(p,u.team)||!this.canHit(p)){
+   u.focusHero=null;return null;
+  }
+  return p;
+ }
+ toggleFocus(u,target){
+  if(!u?.human||u.dead)return false;
+  u.focusHero=u.focusHero===target?null:target||null;
+  return !!this.pinned(u);
+ }
+ focusBasic(u,kind){
+  const f=q=>q.team!==u.team&&q.team!=='N'&&this.canHit(q)&&this.vis(q,u.team);
+  if(kind==='tower')return this.closest(u,u.range+5,q=>(q.kind==='tower'||q.kind==='core')&&f(q));
+  if(kind==='min')return this.closest(u,u.range+5,q=>q.kind==='min'&&f(q));
+  return null;
+ }
  near(x,z,r,team,f){const o=[];for(const u of this.u)if(!u.dead&&u.team!==team&&(u.x-x)**2+(u.z-z)**2<(r+u.r)**2&&(!f||f(u)))o.push(u);return o}
  closest(p,r,f){let b=null,d=r;for(const u of this.u){if(u.dead||!f(u))continue;const q=D(u,p)-u.r;if(q<d){d=q;b=u}}return b}
  canHit(u){if(u.dead)return false;if(u.kind==='tower')return u.tier===0||!this.u.some(t=>t.kind==='tower'&&!t.dead&&t.team===u.team&&t.lane===u.lane&&t.tier<u.tier);
@@ -76,7 +124,7 @@ export class Sim{
   if(u.kind==='hero'){
    if(u.s.rez&&!(u.rezT>this.t)){u.rezT=this.t+180;u.dead=false;u.hp=u.mhp*.45;u.st={stun:this.t+1.2};this.emit('rez',u);return}
    const as=Object.entries(u.hitBy).filter(([i,t])=>this.t-t<10).map(([i])=>this.heroes.find(h=>h.id==i)).filter(h=>h&&h.team!==u.team);if(!killer&&as.length)killer=as.sort((a,b)=>u.hitBy[b.id]-u.hitBy[a.id])[0];
-   u.d++;const bounty=200+Math.min(300,u.streak*60)+u.lv*8;const sd=u.streak;u.streak=0;u.st={};u.sh=0;u.recall=0;u.dash=null;u.chan=null;u.respawn=this.t+(5+u.lv*1.5+this.t/60)*(this.mode.gold>1.3?.7:1);u.hitBy={};
+   u.d++;const bounty=200+Math.min(300,u.streak*60)+u.lv*8;const sd=u.streak;u.streak=0;u.st={};u.want=null;u.sh=0;u.recall=0;u.dash=null;u.chan=null;u.respawn=this.t+(5+u.lv*1.5+this.t/60)*(this.mode.gold>1.3?.7:1);u.hitBy={};
    if(killer){killer.k++;killer.streak++;this.kills[killer.team]++;this.gold(killer,bounty);this.xp(killer,110+u.lv*32);killer.multi=this.t-killer.multiT<11?killer.multi+1:1;killer.multiT=this.t;const A=as.filter(h=>h!==killer);for(const a of A){a.a++;this.gold(a,bounty*.4);this.xp(a,60+u.lv*18)}for(const f of[killer,...A])if(f.tal==='feast'&&!f.dead){this.heal(f,f.mhp*.14);f.mp=Math.min(f.mmp,f.mp+f.mmp*.14)}if(killer.hid==='zafir'){killer.scd[0]=0;this.heal(killer,killer.mhp*.15)}if(killer.exT>this.t)killer.sp[0]-=SPELLS.execute.cd*.4;this.emit('kill',{u,killer,as:A,first:!this.first,shut:sd>=3});this.first=true}else{this.kills[foe(u.team)]++;this.emit('kill',{u,killer:null,as:[]})}
    return}
   this.emit('die',{u,killer});
@@ -117,11 +165,11 @@ export class Sim{
  heroLock(u,k,a){let win=null,best=1/0;const len=a?Math.hypot(a.x,a.z):0;for(const q of this.heroes){if(q.team===u.team||q.dead||!this.canHit(q)||!this.vis(q,u.team))continue;const d=D(q,u);if(d>k.rng)continue;const x=q.x-u.x,z=q.z-u.z,s=!len?d:k.rng>20?-(x*a.x+z*a.z)/(len*(d||1)):Math.hypot(x-a.x*.6,z-a.z*.6);if(s<best){best=s;win=q}}return win}
  /* who a locked skill would take right now; the aiming marks ask the same question as the cast */
  lockOf(u,i,a){const k=HEROES[u.hid].sk[i];if(k.heroesOnly)return this.heroLock(u,k,a);const T=a?null:this.aim(u,i);if(T)return T;return this.closest({x:u.x+(a?a.x*.6:0),z:u.z+(a?a.z*.6:0),r:0},k.rng,q=>q.team!==u.team&&this.vis(q,u.team)&&q.kind!=='tower'&&q.kind!=='core'&&D(q,u)<k.rng+2)}
- aim(u,i){const k=HEROES[u.hid].sk[i];if(k.heroesOnly)return this.heroLock(u,k,null);const rg=(k.aim==='self'?k.rng+1:Math.min(k.rng,26))+(k.r||0)*.5;const f=q=>q.team!==u.team&&this.vis(q,u.team)&&this.canHit(q)&&q.kind!=='tower'&&q.kind!=='core';return this.closest(u,rg,q=>f(q)&&q.kind==='hero')||this.closest(u,Math.min(rg,14),f)}
+ aim(u,i){const k=HEROES[u.hid].sk[i],pin=u.human&&this.pinned(u);if(pin&&k.aim!=='self'&&D(u,pin)<=k.rng)return pin;if(k.heroesOnly)return this.heroLock(u,k,null);const rg=(k.aim==='self'?k.rng+1:Math.min(k.rng,26))+(k.r||0)*.5;const f=q=>q.team!==u.team&&this.vis(q,u.team)&&this.canHit(q)&&q.kind!=='tower'&&q.kind!=='core';return this.closest(u,rg,q=>f(q)&&q.kind==='hero')||this.closest(u,Math.min(rg,14),f)}
  cast(u,i,a){if(!this.ready(u,i))return false;const k=HEROES[u.hid].sk[i];let T=null,x,z;if(a){x=a.x;z=a.z}else{T=this.aim(u,i);if(T){const lead=T.moving&&k.aim!=='self'&&k.aim!=='unit'?Math.min(.45,D(u,T)/24):0;x=T.x-u.x+(T.vx||0)*lead;z=T.z-u.z+(T.vz||0)*lead}else{x=Math.sin(u.face)*k.rng;z=Math.cos(u.face)*k.rng}}
   if(k.aim==='unit'){T=this.lockOf(u,i,a);if(!T)return false;x=T.x-u.x;z=T.z-u.z}
   let L=Math.hypot(x,z)||1;const dx=x/L,dz=z/L;L=Math.min(L,k.rng);if(!this.mode.may)u.mp-=k.mp;u.scd[i]=this.t+k.cd[u.sl[i]-1]*(1-u.s.cdr)*(this.mode.may?.4:1);if(k.aim!=='self')u.face=Math.atan2(dx,dz);if(u.recall){u.recall=0;this.emit('recallStop',u)}if(!(u.hid==='zafir'&&i===1))u.st.stealth=0;
-  const c={u,i,dx,dz,px:u.x+dx*L,pz:u.z+dz*L,T,v:this.dmgOf(u,i),k};u.shown=this.t+1.1;if(u.s.dusk)u.duskT=this.t+5;this.emit('cast',c);SK[u.hid][i](this,c);return true}
+  const c={u,i,dx,dz,px:u.x+dx*L,pz:u.z+dz*L,T,v:this.dmgOf(u,i),k};u.shown=this.t+1.1;if(u.s.dusk)u.duskT=this.t+5;u.want=null;this.emit('cast',c);SK[u.hid][i](this,c);return true}
  zone(o){o.id=this.id++;o.t0=this.t;o.n=this.t+(o.delay||0);this.zones.push(o);this.emit('zone',o);return o}
  zoneTick(){for(const z of this.zones){if(z.follow){z.x=z.follow.x;z.z=z.follow.z;if(z.follow.dead)z.end=1}while(!z.end&&this.t>=z.n){z.f(z);z.c=(z.c||0)+1;if(!z.every||z.c>=z.count)z.end=1;else z.n+=z.every}}for(const z of this.zones)if(z.end)this.emit('zoneEnd',z);this.zones=this.zones.filter(z=>!z.end)}
  dash(u,dx,dz,dist,time,on){u.dash={dx,dz,v:dist/time,end:this.t+time,on};u.lock=0;this.emit('dash',{u,time})}
@@ -157,7 +205,7 @@ export class Sim{
    if(u.sh>0&&u.shT<t){u.sh=0;this.emit('shieldEnd',u)}if(u.st.burn>t&&t>=u.burnN){u.burnN+=.5;this.hurt(u.burnS,u,u.burnV,{type:'mag'});if(u.dead)continue}
    if(u.kind==='hero')this.heroTick(u,dt);else if(u.kind==='min')this.minTick(u,dt);else if(u.kind==='mon')this.monTick(u,dt);else this.towTick(u);
    u.vx=(u.x-u.px)/dt;u.vz=(u.z-u.pz)/dt}
-  this.hide();
+  this.hide();if(this.me?.focusHero)this.pinned(this.me);
   this.sep(dt);this.projs(dt);this.zoneTick();this.u=this.u.filter(u=>!u.dead||u.kind==='hero'||t-u.deadT<1.6||(this.emit('remove',u),false))}
  sep(){const m=this.u.filter(u=>!u.dead&&(u.kind==='min'||u.kind==='hero'));for(let i=0;i<m.length;i++)for(let j=i+1;j<m.length;j++){const a=m[i],b=m[j],dx=b.x-a.x,dz=b.z-a.z,r=(a.r+b.r)*.85,q=dx*dx+dz*dz;if(q<r*r&&q>1e-6){const d=Math.sqrt(q),p=(r-d)*.25/d;const ka=a.kind==='hero'&&b.kind==='min'?.25:1,kb=b.kind==='hero'&&a.kind==='min'?.25:1;if(!a.dash){a.x-=dx*p*ka;a.z-=dz*p*ka}if(!b.dash){b.x+=dx*p*kb;b.z+=dz*p*kb}}}}
  /* tall grass: a hero inside is seen only by foes in the same bush, right beside it, or for a moment after striking */
@@ -176,6 +224,7 @@ export class Sim{
   if((u.s.aura||u.s.roam)&&!(u.auT>t)){u.auT=t+.5;if(u.s.aura)this.near(u.x,u.z,6,u.team).forEach(q=>{if(q.kind!=='core')q.st.chill=t+.7});if(u.s.roam)for(const h of this.heroes)if(h.team===u.team&&!h.dead&&D(h,u)<8)h.st.roamA=t+.7}
   if(u.hid==='borgan'&&t-(u.lastHit||-9)>9&&!(u.sh>0)&&!(u.icT>t)){u.icT=t+9;this.shield(u,u.mhp*.09,12)}
   if(u.recall&&t>=u.recall){u.recall=0;const P=u.tp||sp;u.tp=null;const q=outWall({x:P.x,z:P.z},.7);u.x=u.px=q.x;u.z=u.pz=q.z;u.way=null;this.emit('recalled',u)}
+  if(u.want)this.wanted(u);
   if(u.dash){const d=u.dash;const x=u.x,z=u.z;this.place(u,u.x+d.dx*d.v*dt,u.z+d.dz*d.v*dt);u.moving=2;if(t>=d.end){u.dash=null;d.on?.()}return}
   if(u.st.stun>t)return;
   if(u.st.taunt>t&&u.tauntBy&&!u.tauntBy.dead){const T=u.tauntBy;if(D(u,T)-T.r<=u.range)this.attack(u,T);else this.step(u,T.x-u.x,T.z-u.z,dt);return}
@@ -183,10 +232,19 @@ export class Sim{
   if(u.human)this.human(u,dt);else this.bot(u,dt)}
  human(u,dt){const c=this.ctl||{},t=this.t;const mv=c.mx||c.mz;if(mv){if(u.recall){u.recall=0;this.emit('recallStop',u)}u.go=null;if(!(u.lock>t)||u.ranged===undefined&&0){this.step(u,c.mx,c.mz,dt)}}
   if(u.recall)return;
-  if(c.atk||u.chase){const f=q=>q.team!==u.team&&this.vis(q,u.team)&&this.canHit(q);let T=u.chase&&!u.chase.dead?u.chase:null;if(T&&!this.vis(T,u.team))T=null;if(c.atk&&!T){if(this.o.set?.tp==='low')T=this.near(u.x,u.z,u.range+.8,u.team,q=>f(q)&&q.kind==='hero').sort((a,b)=>a.hp-b.hp)[0];if(!T)T=this.closest(u,u.range+.6,q=>f(q)&&q.kind==='hero')||this.closest(u,u.range+.6,f)||this.closest(u,u.range+5,q=>f(q)&&q.kind!=='tower')||this.closest(u,u.range+5,f)}
-    if(T){this.emit('aimAt',T);if(D(u,T)-T.r<=u.range){this.attack(u,T);if(!mv)return}else if(!mv&&!(u.lock>t)){this.goTo(u,T,dt);return}}else{u.chase=null;if(c.atk&&u.cd<t){u.cd=t+.7;this.emit('atk',{u,t:null,dur:.5})}}}
+  if(u.chase&&(u.chase.dead||!this.vis(u.chase,u.team)))u.chase=null;
+  // a tap shorter than one step still counts: it stays wanted for a moment, until the blow starts
+  if(c.tap&&(c.tap.t<t||u.cd>t+.2))c.tap=null;const tap=c.tap,atk=c.atk||!!tap,kind=c.atk?c.focusKind:tap?.k||'';const strike=T=>{const ok=this.attack(u,T);if(ok)c.tap=null;return ok};
+  const pin=this.pinned(u);
+  if(atk&&(kind==='min'||kind==='tower')){const T=this.focusBasic(u,kind);if(T){this.emit('aimAt',T);if(D(u,T)-T.r<=u.range)strike(T);else if(!mv&&!(u.lock>t))this.goTo(u,T,dt)}else if(!c.nof||c.nof<t){c.nof=t+1.2;this.emit('noTarget',{u,k:kind})}return}
+  if(atk||u.chase){const f=q=>q.team!==u.team&&this.vis(q,u.team)&&this.canHit(q);let T=u.chase;if(atk&&pin&&D(u,pin)-pin.r<=u.range+5)T=pin;if(atk&&!T){if(this.o.set?.tp==='low')T=this.near(u.x,u.z,u.range+.8,u.team,q=>f(q)&&q.kind==='hero').sort((a,b)=>a.hp-b.hp)[0];if(!T)T=this.closest(u,u.range+.6,q=>f(q)&&q.kind==='hero')||this.closest(u,u.range+.6,f)||this.closest(u,u.range+5,q=>f(q)&&q.kind!=='tower')||this.closest(u,u.range+5,f)}
+    if(T){this.emit('aimAt',T);if(D(u,T)-T.r<=u.range){strike(T);if(!mv)return}else if(!mv&&!(u.lock>t)){this.goTo(u,T,dt);return}}else{u.chase=null;if(atk&&u.cd<t){u.cd=t+.7;c.tap=null;this.emit('atk',{u,t:null,dur:.5})}}}
   if(!mv&&u.go&&!(u.lock>t)){if(this.goTo(u,u.go,dt,.5))u.go=null}
-  else if(!mv&&!c.atk&&!u.go&&!u.chase&&this.o.auto!==false){const T=this.closest(u,u.range+.3,q=>q.team!==u.team&&q.team!=='N'&&this.vis(q,u.team)&&this.canHit(q));if(T&&!(u.st.stealth>t))this.attack(u,T)}}
+  else if(!mv&&!atk&&!u.go&&!u.chase&&this.o.auto!==false){const T=pin&&D(u,pin)-pin.r<=u.range+.3?pin:this.closest(u,u.range+.3,q=>q.team!==u.team&&q.team!=='N'&&this.vis(q,u.team)&&this.canHit(q));if(T&&!(u.st.stealth>t))this.attack(u,T)}}
+ /* one skill pressed a hair too early waits up to .12 s for its cooldown, a stun or a channel to end. A new order,
+    death, or another target than the one shown drops it. Nothing is spent until it really goes off */
+ wait(u,i,a){const t=this.t;if(u.dead||u.sl[i]<1||this.ready(u,i))return false;const k=HEROES[u.hid].sk[i];if(!this.mode.may&&u.mp<k.mp||u.st.poly>t)return false;const left=Math.max(u.scd[i]-t,(u.st.stun||0)-t,0);if(left>.12)return false;const T=k.aim==='unit'?this.lockOf(u,i,a):null;if(k.aim==='unit'&&!T)return false;u.want={i,a,T,end:t+.14};return true}
+ wanted(u){const w=u.want;if(!w)return;if(u.dead||w.end<this.t){u.want=null;return}if(!this.ready(u,w.i))return;u.want=null;if(w.T&&this.lockOf(u,w.i,w.a)!==w.T)return;this.cast(u,w.i,w.a)}
  /* ---- computer heroes ---- */
  power(h){return(h.hp+(h.sh||0))*(1+h.lv*.11)*(1+h.items.length*.13)}
  /* how cunning a side plays: 0 plain, 1 normal, 2 hard (o.plain switches one side off for tests) */
@@ -209,7 +267,7 @@ export class Sim{
   if(en.length&&D(en[0],u)<6&&d<18)return false;A.m='go';A.tg=null;A.p={x:O.x+Math.cos(u.idx*1.7)*2.4,z:O.z+Math.sin(u.idx*1.7)*2.4};A.stop=1.6;return true}
  /* swift reads of the map that cut the current plan short */
  react(T){const w=this.wit(T);if(!w||this.t<(this.rc?.[T]||0))return;(this.rc??={B:0,R:0})[T]=this.t+1;const mine=this.heroes.filter(h=>h.team===T&&!h.dead),his=this.heroes.filter(h=>h.team!==T&&!h.dead),P=this.plan[T];if(P?.o&&P.until>this.t)return;
-  const boss=this.u.find(u=>u.boss&&!u.dead&&this.t-(u.lastHit||-9)<2&&u.target?.kind==='hero'&&u.target.team!==T);if(boss&&P?.k!=='boss'&&mine.length>=his.length-(w>1?1:0)&&!(this.ct?.[T]>this.t)){(this.ct??={B:0,R:0})[T]=this.t+40;if(R()<[0,.5,.9][w]){this.plan[T]={k:'boss',u:boss,until:this.t+18};return}}
+  const boss=this.u.find(u=>u.boss&&!u.dead&&this.t-(u.lastHit||-9)<2&&u.target?.kind==='hero'&&u.target.team!==T&&this.vis(u,T));if(boss&&P?.k!=='boss'&&mine.length>=his.length-(w>1?1:0)&&!(this.ct?.[T]>this.t)){(this.ct??={B:0,R:0})[T]=this.t+40;if(R()<[0,.5,.9][w]){this.plan[T]={k:'boss',u:boss,until:this.t+18};return}}
   if(mine.length-his.length>=2&&this.t>60&&!P?.pp){const b=w>1&&mine.length>=4&&this.u.find(u=>u.boss&&!u.dead),l=[...this.ln].sort((a,b)=>this.gap(T,a)*20-this.gap(T,b)*20+this.far(T,b)-this.far(T,a))[0];this.plan[T]=b&&R()<.5?{k:'boss',u:b,until:this.t+20,pp:1}:{k:'push',l,until:this.t+16,pp:1}}}
  /* how deep our wave stands in a lane, 0..10 */
  far(T,l){const f=this.front(T,l);return f?(T==='B'?f.d:LL[l]-f.d)/LL[l]*10:0}
@@ -217,7 +275,7 @@ export class Sim{
  /* own tower or core being hit by heroes: the closest few answer, just enough to match them */
  guard(u){const T=u.team;let b=null,n=0;for(const q of this.u){if(q.dead||q.team!==T||q.kind!=='tower'&&q.kind!=='core'||this.t-(q.lastHit||-9)>3)continue;const e=this.heroes.filter(h=>h.team!==T&&!h.dead&&D(h,q)<13&&this.vis(h,T)).length;if(e&&(q.kind==='core'||e>n)){b=q;n=q.kind==='core'?5:e;if(n===5)break}}if(!b){let W=null,m=2;for(const q of this.u){if(q.dead||q.team!==T||q.kind!=='tower'&&q.kind!=='core')continue;const c=this.u.filter(z=>z.kind==='min'&&!z.dead&&z.team!==T&&D(z,q)<11).length;if(c>m&&!this.heroes.some(h=>h!==u&&h.team===T&&!h.dead&&D(h,q)<14)){m=c;W=q}}if(!W)return null;const o=this.heroes.filter(h=>h.team===T&&!h.dead&&!h.recall).sort((p,q)=>D(p,W)-D(q,W))[0];return o===u&&D(u,W)<55?W:null}const L=this.heroes.filter(h=>h.team===T&&!h.dead&&h.hp>h.mhp*.45&&!h.recall).sort((p,q)=>D(p,b)-D(q,b));return L.indexOf(u)>-1&&L.indexOf(u)<=n&&D(u,b)<(b.kind==='core'?200:48)?b:null}
  /* wait in tall grass next to a foe who walked too far, strike when he comes close */
- lurk(u){const A=u.ai,t=this.t,T=u.team,S=SPAWN[T],E=SPAWN[foe(T)];if(A.lk){const L=A.lk,h=L.h;if(t>L.end||h.dead||u.hp<u.mhp*.55||u.seen?.[foe(T)]||t-(u.lastHit||-9)<1.5||D(h,L)>17){A.lk=null;A.lkT=t+14}else{if(D(h,u)<(u.ranged?u.range+.5:6.5)&&this.vis(h,T)){A.lk=null;A.lkT=t+22;A.m='fight';A.tg=h;A.strafe=0;this.useSkills(u,h,1);this.botSpell(u,'fight',h);return true}A.m='go';A.tg=null;A.p={x:L.x,z:L.z};A.stop=.5;return true}}
+ lurk(u){const A=u.ai,t=this.t,T=u.team,S=SPAWN[T],E=SPAWN[foe(T)];if(A.lk){const L=A.lk,h=L.h;if(this.vis(h,T))L.seen=t;if(t>L.end||t-(L.seen||t)>2.5||h.dead||u.hp<u.mhp*.55||u.seen?.[foe(T)]||t-(u.lastHit||-9)<1.5||D(h,L)>17){A.lk=null;A.lkT=t+14}else{if(D(h,u)<(u.ranged?u.range+.5:6.5)&&this.vis(h,T)){A.lk=null;A.lkT=t+22;A.m='fight';A.tg=h;A.strafe=0;this.useSkills(u,h,1);this.botSpell(u,'fight',h);return true}A.m='go';A.tg=null;A.p={x:L.x,z:L.z};A.stop=.5;return true}}
   if(A.lkT>t||t<50||u.hp<u.mhp*.7)return false;A.lkT=t+3;let best=null,bd=30;for(const h of this.heroes){if(h.team===T||h.dead||!this.vis(h,T)||D(h,S)>D(h,E)+6||this.heroes.filter(q=>q.team===h.team&&!q.dead&&D(q,h)<12).length>2)continue;for(const b of BUSH){const d=Math.hypot(b.x-h.x,b.z-h.z),m=D(u,b);if(d<13&&d>4.5&&m<bd&&D(b,S)<D(h,S)+5){bd=m;best={x:b.x,z:b.z,h,end:t+m/5+9}}}}
   if(best&&R()<[0,.45,.8][this.wit(T)]){A.lk=best;return true}return false}
  /* step out of the way of aimed shots and marked ground. Each threat is judged once, after a human-like delay */
@@ -233,7 +291,8 @@ export class Sim{
  bot(u,dt){if(u.hat?.k){const h=u.hat,g=u.ai.tg,S0=SPAWN[u.team];if(!u.hatGo&&this.t>h.t0+.1){const flee=u.ai.m==='flee'&&D(h,S0)<D(u,S0)-3,hunt=u.ai.m==='fight'&&g&&!g.dead&&g.kind==='hero'&&u.hp>u.mhp*.35&&D(h,g)<3.4&&D(u,g)>2.8;if(flee||hunt){u.hatGo=1;this.cast(u,1,{x:0,z:1});u.hatGo=0}}}else if(u.hat&&!u.hatGo&&(u.hp<u.mhp*.4||this.t>u.hat.end-.4&&u.hp<u.mhp*.65)){u.hatGo=1;if(D(u.hat,SPAWN[u.team])<D(u,SPAWN[u.team])+2)this.cast(u,1,{x:0,z:1});u.hatGo=0}const A=u.ai,t=this.t,T=u.team,E=foe(T),S=SPAWN[T];
   if(t>=A.next){A.next=t+[.55,.34,.2][this.diff]+R()*.12;this.think(u)}
   if(u.recall)return;if(this.dodge(u,dt))return;if(u.lock>t)return;
-  const g=A.tg;if(g&&!g.dead&&this.vis(g,T)&&A.m==='fight'){const d=D(u,g)-g.r;if(u.ranged&&g.kind==='hero'&&!g.ranged&&d<u.range*.45&&u.cd>t+.15){this.step(u,u.x-g.x,u.z-g.z,dt);return}if(d<=u.range){if(!this.attack(u,g)&&u.ranged&&g.kind==='hero'&&d<u.range-1.2&&A.strafe){this.step(u,-(g.z-u.z)*A.strafe,(g.x-u.x)*A.strafe,dt)}}else this.goTo(u,g,dt,u.range*.8);return}
+  const g=A.tg;if(g&&A.m==='fight'&&g.kind==='hero'){if(!g.dead&&this.vis(g,T)){A.lx=g.x;A.lz=g.z}else{A.tg=null;A.m='go';A.p=g.dead||A.lx===undefined?null:{x:A.lx,z:A.lz};A.stop=1.2;A.lx=undefined;if(A.p)A.next=Math.max(A.next,t+.5);return}}
+  if(g&&!g.dead&&this.vis(g,T)&&A.m==='fight'){const d=D(u,g)-g.r;if(u.ranged&&g.kind==='hero'&&!g.ranged&&d<u.range*.45&&u.cd>t+.15){this.step(u,u.x-g.x,u.z-g.z,dt);return}if(d<=u.range){if(!this.attack(u,g)&&u.ranged&&g.kind==='hero'&&d<u.range-1.2&&A.strafe){this.step(u,-(g.z-u.z)*A.strafe,(g.x-u.x)*A.strafe,dt)}}else this.goTo(u,g,dt,u.range*.8);return}
   if(A.p)this.goTo(u,A.p,dt,A.stop||.8)}
  shopBot(u){for(let id of BUILD[u.hid]){if(id==='jungle'&&u.spell!=='smite')id=u.ranged?'boots2':'boots4';if(id==='roam'&&u.lane!=='roam')id='boots3';if(u.items.includes(id))continue;if(this.buy(u,id))continue;const parts=[];const walk=k=>{for(const q of ITEM[k].from||[]){parts.push(q);walk(q)}};walk(id);const own=[...u.items];for(const q of parts){const i=own.indexOf(q);if(i>=0){own.splice(i,1);continue}if(u.items.length<6&&priceOf(id,[...u.items,q]).use.length>priceOf(id,u.items).use.length&&this.buy(u,q))break}break}}
  sup(u){const m=this.heroes.filter(q=>q!==u&&q.team===u.team&&!q.dead&&D(q,u)<9).sort((a,b)=>a.hp/a.mhp-b.hp/b.mhp)[0];const foe1=q=>this.closest(q,9,w=>w.kind==='hero'&&w.team!==u.team&&this.vis(w,u.team));const t=m||u,e=foe1(t);if(this.ready(u,1)&&e&&(t.hp<t.mhp*.75||u.hp<u.mhp*.7))return this.cast(u,1);if(m&&this.ready(u,0)&&m.hp<m.mhp*.7)return this.cast(u,0,{x:m.x-u.x,z:m.z-u.z});if(this.ready(u,2)&&e){const N=this.heroes.filter(q=>q.team===u.team&&!q.dead&&D(q,u)<9&&q.hp<q.mhp*.6).length;if(N>=2||t.hp<t.mhp*.35)return this.cast(u,2,{x:(t.x+e.x)/2-u.x,z:(t.z+e.z)/2-u.z})}}
@@ -257,8 +316,8 @@ export class Sim{
   // jungle route
   const P=this.plan[T];const early=!P?.k;
   if(P?.k==='boss'&&!P.u.dead&&D(u,P.u)<70){const grp=this.heroes.filter(h=>h.team===T&&!h.dead&&D(h,P.u)<13).length;if(D(u,P.u)<11&&(grp>=3||P.u.hp<P.u.mhp*.4)){A.m='fight';A.tg=P.u;if(R()<.5)this.useSkills(u,P.u,1);this.botSpell(u,'mon',P.u)}else{A.m='go';A.tg=null;A.p={x:P.u.x+(S.x-P.u.x)*.09+(u.idx-2)*1.2,z:P.u.z+(S.z-P.u.z)*.09};A.stop=1.5}return}
-  if(u.lane==='jungle'&&(early||u.idx%2===0&&R()<.6)){const c=this.u.filter(m=>m.kind==='mon'&&!m.boss&&!m.dead&&D(m,S)<D(m,SPAWN[foe(T)])+6).sort((a,b)=>D(a,u)-D(b,u))[0];const gank=this.heroes.filter(h=>h.team!==T&&!h.dead&&this.vis(h,T)&&h.hp/h.mhp<.6&&D(h,u)<38&&D(h,S)<D(h,SPAWN[foe(T)])+14)[0];if(gank&&hp>.6){A.m='go';A.p=gank;A.tg=null;return}if(c&&hp>.38){A.m='fight';A.tg=c;if(D(c,u)<5){this.useSkills(u,c,1,1);this.botSpell(u,'mon',c)}return}}
-  if(u.lane==='roam'&&!(A.rt>t)){A.rt=t+16+R()*10;const c=this.heroes.filter(h=>h!==u&&h.team===T&&!h.dead&&h.lane in LL).map(h=>({l:h.lane,s:(1-h.hp/h.mhp)*1.4+(this.closest(h,13,q=>q.kind==='hero'&&q.team!==T)?.8:0)+(h.lane==='bot'?.5:0)+R()*.7})).sort((a,b)=>b.s-a.s)[0];A.rl=c?.l||'mid'}
+  if(u.lane==='jungle'&&(early||u.idx%2===0&&R()<.6)){const c=this.u.filter(m=>m.kind==='mon'&&!m.boss&&!m.dead&&D(m,S)<D(m,SPAWN[foe(T)])+6).sort((a,b)=>D(a,u)-D(b,u))[0];const gank=this.heroes.filter(h=>h.team!==T&&!h.dead&&this.vis(h,T)&&h.hp/h.mhp<.6&&D(h,u)<38&&D(h,S)<D(h,SPAWN[foe(T)])+14)[0];if(gank&&hp>.6){A.m='go';A.p={x:gank.x,z:gank.z};A.tg=null;return}if(c&&hp>.38){A.m='fight';A.tg=c;if(D(c,u)<5){this.useSkills(u,c,1,1);this.botSpell(u,'mon',c)}return}}
+  if(u.lane==='roam'&&!(A.rt>t)){A.rt=t+16+R()*10;const c=this.heroes.filter(h=>h!==u&&h.team===T&&!h.dead&&h.lane in LL).map(h=>({l:h.lane,s:(1-h.hp/h.mhp)*1.4+(this.closest(h,13,q=>q.kind==='hero'&&q.team!==T&&this.vis(q,T))?.8:0)+(h.lane==='bot'?.5:0)+R()*.7})).sort((a,b)=>b.s-a.s)[0];A.rl=c?.l||'mid'}
   let l=P?.k==='push'?P.l:u.lane==='jungle'?'mid':u.lane==='roam'?A.rl||'bot':u.lane;if(P?.k==='push'){const th=this.closest(CORE[T],34,q=>q.kind==='min'&&q.team!==T);if(th&&u.idx===4)l=th.lane;if(u.idx===3&&R()<.7)l=this.ln.find(k=>k!==P.l)||'mid'}
   const f=this.front(T,l),s=T==='B'?1:-1,Ln=LL[l];
   const tw=this.closest(u,u.range+4,q=>(q.kind==='tower'||q.kind==='core')&&q.team!==T&&this.canHit(q));if(tw&&mt>=1&&(!en.some(e=>D(e,u)<7)||w&&pa>pe*(w>1?1.15:1.4)&&hp>.4&&tw.hp<tw.mhp*(w>1?.7:.4))){const targeted=tw.tg===u;if(targeted&&hp<.7){A.m='go';A.tg=null;A.p={x:u.x+(S.x-u.x)*.2,z:u.z+(S.z-u.z)*.2};return}A.m='fight';A.tg=tw;return}
@@ -266,7 +325,7 @@ export class Sim{
   if(mins.length&&f){A.m='fight';A.tg=mins[0];if(mins.length>2&&u.mp>u.mmp*.5&&R()<.3)this.useSkills(u,mins[0],0,1);return}
   A.m='go';A.tg=null;let d;if(f)d=f.d-s*(u.ranged?5:2.4);else{const tt=this.u.filter(q=>q.kind==='tower'&&!q.dead&&q.team===T&&q.lane===l).sort((a,b)=>a.tier-b.tier)[0];if(tt){A.p={x:tt.x+(S.x-tt.x)*.05,z:tt.z+(S.z-tt.z)*.05};A.stop=2.5;return}d=s>0?14:Ln-14}
   const p=along(LANES[l],clamp(d,3,Ln-3)),o=((u.idx*37)%5-2)*.9;A.p={x:p.x-p.dz*o,z:p.z+p.dx*o};A.stop=1}
- useSkills(u,T,all,noUlt){const d=D(u,T);for(const i of noUlt?[0,1]:[2,0,1]){if(!this.ready(u,i))continue;const k=HEROES[u.hid].sk[i];if(R()>[.45,.75,.95][this.diff])continue;let ok=d<=(k.aim==='self'?Math.max(k.rng,3):Math.min(k.rng,20))+T.r*.6;if(i===2){ok=ok&&T.kind==='hero'&&(T.hp<T.mhp*.72||this.near(T.x,T.z,5,u.team,q=>q.kind==='hero').length>1);if(!all)ok=false}
+ useSkills(u,T,all,noUlt){const d=D(u,T);for(const i of noUlt?[0,1]:[2,0,1]){if(!this.ready(u,i))continue;const k=HEROES[u.hid].sk[i];if(R()>[.45,.75,.95][this.diff])continue;let ok=d<=(k.aim==='self'?Math.max(k.rng,3):Math.min(k.rng,20))+T.r*.6;if(i===2){ok=ok&&T.kind==='hero'&&(T.hp<T.mhp*.72||this.near(T.x,T.z,5,u.team,q=>q.kind==='hero'&&this.vis(q,u.team)).length>1);if(!all)ok=false}
    if(k.dash&&i===1){ok=all&&T.kind==='hero'&&(u.ranged?d<5||d>u.range:d<k.rng+3&&d>(u.hid==='kairn'?2.5:1.5));if(ok){const away=u.ranged&&d<5.5;const q=away?{x:u.x-T.x,z:u.z-T.z}:{x:T.x-u.x,z:T.z-u.z};this.cast(u,1,q);return}continue}
    if(u.hid==='layal'&&i===0)ok=T.kind==='hero'&&d<13;if(u.hid==='dahham'&&i===0)ok=T.kind==='hero'&&d>3&&d<12;if(u.hid==='layal'&&i===2)ok=T.kind==='hero'&&(T.hp<T.mhp*.65);if(u.hid==='sarmad'&&i===2)ok=T.kind==='hero'&&d<8;if(u.hid==='orun'&&i===1)ok=T.kind==='hero'&&(T.ranged?d<11:d<5&&u.hp<u.mhp*.7);if(u.hid==='aldren'){if(i===0)ok=T.kind==='hero'&&d<6.5;if(i===1)ok=u.hp<u.mhp*.6&&d<6}
    if(u.hid==='zafir'&&i===1)ok=T.kind==='hero'&&d<13&&d>3;if(!all&&k.dash)ok=false;if(ok){const sp=[1.6,.7,.2][this.diff],lead=T.moving?Math.min(.5,d/24):0;this.cast(u,i,{x:T.x-u.x+(T.vx||0)*lead+(R()-.5)*sp*2,z:T.z-u.z+(T.vz||0)*lead+(R()-.5)*sp*2});return}}}
