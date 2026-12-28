@@ -1,7 +1,7 @@
 // Match simulation (no graphics). Fixed 30 Hz step; talks to the outside through emit().
 import {HEROES,IDS,ITEM,ITEMS,BUILD,MON,MODES,SPELLS,MYSPELL,BASIC,priceOf,emStats,TAL,TALLV,TALDEF} from './data.js';
 import {CORE,SPAWN,LANES,TOWERS,CAMPS,OBST,along,laneLen,path,okPos,keepIn,initNav,CART,outWall,bushAt,wallD,BUSH} from './world.js';
-const D=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),clamp=(v,a=0,b=1)=>v<a?a:v>b?b:v,foe=t=>t==='B'?'R':'B';
+const D=(a,b)=>{const x=a.x-b.x,z=a.z-b.z;return Math.sqrt(x*x+z*z)},clamp=(v,a=0,b=1)=>v<a?a:v>b?b:v,foe=t=>t==='B'?'R':'B';
 /* the fight has its own random stream: effects on screen cannot change it, and a seed plays the same match again */
 let rs=0;const R=()=>{rs=rs+0x6D2B79F5|0;let t=Math.imul(rs^rs>>>15,1|rs);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 /* how far each unit sees, on the ground plane. Rocks and walls do not block it */
@@ -18,7 +18,7 @@ export class Sim{
   const k=this.mode.k;for(const w of TOWERS)if(this.ln.includes(w.lane))this.add({kind:'tower',team:w.t,x:w.x,z:w.z,r:1.75,lane:w.lane,tier:w.tier,hp:[3400,4100,4900][w.tier]*k,atk:[175,200,225][w.tier],arm:45,range:9.6,as:.85,ranged:1,ramp:0});
   for(const t of['B','R'])this.core=this.add({kind:'core',team:t,x:CORE[t].x,z:CORE[t].z,r:3.1,hp:7600*k,atk:240,arm:50,range:10.5,as:1,ranged:1,ramp:0});
   if(!this.mode.brawl)CAMPS.forEach((c,i)=>this.later.push({t:MON[c.k].boss?(c.k==='dragon'?100:210)*Math.max(.6,k):16,boss:MON[c.k].boss,f:()=>this.monster(c,i)}))}
- add(u){u.id=this.id++;u.mhp=u.hp;u.px=u.x;u.pz=u.z;u.face=u.face??(u.team==='B'?Math.PI*.75:-Math.PI*.25);u.cd=0;u.arm=u.arm||0;u.st={};this.u.push(u);this.emit('spawn',u);return u}
+ add(u){u.id=this.id++;u.mhp=u.hp;u.px=u.x;u.pz=u.z;u.face=u.face??(u.team==='B'?Math.PI*.75:-Math.PI*.25);u.cd=0;u.arm=u.arm||0;u.st={};if(u.kind==='tower'||u.kind==='core')this.stale=true;this.u.push(u);this.emit('spawn',u);return u}
  hero(id,team,i,lane){const h=HEROES[id],s=SPAWN[team],a=i*1.26;const u=this.add({kind:'hero',hid:id,team,x:s.x+Math.cos(a)*2,z:s.z+Math.sin(a)*2,r:.75,hp:h.hp,ranged:h.ranged,range:h.range,lane,idx:i,skin:0,name:NAMES[(team==='B'?0:5)+i],lv:1,xp:0,gold:400,net:400,items:[],sl:[0,0,0],pts:1,scd:[0,0,0],sp:[0,0],mp:400,mmp:400,k:0,d:0,a:0,dmg:0,cs:0,streak:0,multi:0,multiT:-99,hitBy:{},ai:{next:R()*.3,brave:.85+R()*.3},rez:0,skinSet:0,spell:lane==='jungle'?'smite':MYSPELL[id]==='smite'?'execute':MYSPELL[id],pn:0,mk:null});this.heroes.push(u);if(this.mode.brawl||this.mode.may||this.mode.lv4){u.lv=4;u.pts=4;u.gold=1300;u.net=1300}this.stats(u);u.hp=u.mhp;return u}
  monster(c,i){const m=MON[c.k],g=1+this.t/600;return this.add({face:.35*((i%3)-1),kind:'mon',mk:c.k,team:'N',camp:i,x:c.x,z:c.z,hx:c.x,hz:c.z,r:m.r,hp:m.hp*g*(m.boss?this.mode.k:1),atk:m.atk*g,arm:m.boss?40:20,range:m.r+(m.boss?4:1.9),as:.75,spd:5,boss:m.boss,ranged:m.boss})}
  stats(u){const h=HEROES[u.hid],L=u.lv-1,s={atk:h.atk+h.atkL*L,ap:(h.ap||0)+(h.apL||0)*L,hp:h.hp+h.hpL*L,mp:400+45*L,arm:h.arm+h.armL*L,spd:h.spd,as:h.as*(1+L*.022),crit:0,cdr:0,ls:0,reg:5+L*.9,pen:0,mpen:0,thorn:0,rez:0,apk:0,hunt:0,exe:0,wind:0,dusk:0,bolt:0,frost:0,healk:0,wings:0,aura:0,roam:0,jg:0};
@@ -120,7 +120,7 @@ export class Sim{
  burn(src,u,v,t){if(u.kind==='tower'||u.kind==='core')return;u.st.burn=this.t+t;u.burnV=v;u.burnS=src;u.burnN=this.t+.5}
  gold(h,g){g*=this.mode.gold;h.gold+=g;h.net+=g}
  xp(h,x){if(h.lv>=15)return;h.xp+=x*(this.mode.xp||(this.mode.gold>1.3?2.1:1.55));while(h.lv<15&&h.xp>=XPN(h.lv)){h.xp-=XPN(h.lv);h.lv++;h.pts++;this.stats(h);this.emit('level',h)}}
- die(u,src){u.hp=0;u.dead=true;u.deadT=this.t;let killer=src?.kind==='hero'?src:null;
+ die(u,src){if(u.kind==='tower'||u.kind==='core')this.stale=true;u.hp=0;u.dead=true;u.deadT=this.t;let killer=src?.kind==='hero'?src:null;
   if(u.kind==='hero'){
    if(u.s.rez&&!(u.rezT>this.t)){u.rezT=this.t+180;u.dead=false;u.hp=u.mhp*.45;u.st={stun:this.t+1.2};this.emit('rez',u);return}
    const as=Object.entries(u.hitBy).filter(([i,t])=>this.t-t<10).map(([i])=>this.heroes.find(h=>h.id==i)).filter(h=>h&&h.team!==u.team);if(!killer&&as.length)killer=as.sort((a,b)=>u.hitBy[b.id]-u.hitBy[a.id])[0];
@@ -202,14 +202,14 @@ export class Sim{
  /* ---- main step ---- */
  tick(dt){this.t+=dt;const t=this.t;if(this.over)return;this.waves();
   const L=this.later;for(let i=L.length-1;i>=0;i--)if(L[i].t<=t){const f=L[i].f;L.splice(i,1);f()}
-  this.solid=this.u.filter(u=>!u.dead&&(u.kind==='tower'||u.kind==='core'));
+  if(!this.solid||this.stale){this.stale=false;this.solid=this.u.filter(u=>!u.dead&&(u.kind==='tower'||u.kind==='core'))}
   /* the order turns round every step, so neither side always strikes first */
   this.turn=!this.turn;const Q=this.u,n0=Q.length;for(let i=0;i<n0;i++){const u=Q[this.turn?i:n0-1-i];if(u.kind!=='tower'&&u.kind!=='core'){const k=keepIn(u.x,u.z);if(k){u.x=k.x;u.z=k.z;u.way=null}}u.px=u.x;u.pz=u.z;if(u.moving)u.moving--;if(u.dead){if(u.kind==='hero'&&t>=u.respawn){const s=SPAWN[u.team];u.dead=false;u.x=u.px=s.x+R()*2-1;u.z=u.pz=s.z+R()*2-1;u.hp=u.mhp;u.mp=u.mmp;u.way=null;this.emit('respawn',u)}continue}
    if(u.sh>0&&u.shT<t){u.sh=0;this.emit('shieldEnd',u)}if(u.st.burn>t&&t>=u.burnN){u.burnN+=.5;this.hurt(u.burnS,u,u.burnV,{type:'mag'});if(u.dead)continue}
    if(u.kind==='hero')this.heroTick(u,dt);else if(u.kind==='min')this.minTick(u,dt);else if(u.kind==='mon')this.monTick(u,dt);else this.towTick(u);
    u.vx=(u.x-u.px)/dt;u.vz=(u.z-u.pz)/dt}
   this.hide();if(this.me?.focusHero)this.pinned(this.me);
-  this.sep(dt);this.projs(dt);this.zoneTick();this.u=this.u.filter(u=>!u.dead||u.kind==='hero'||t-u.deadT<1.6||(this.emit('remove',u),false))}
+  this.sep(dt);this.projs(dt);this.zoneTick();let gone=false;for(const u of this.u)if(u.dead&&u.kind!=='hero'&&t-u.deadT>=1.6){gone=true;break}if(gone)this.u=this.u.filter(u=>!u.dead||u.kind==='hero'||t-u.deadT<1.6||(this.emit('remove',u),false))}
  sep(){const m=this.u.filter(u=>!u.dead&&(u.kind==='min'||u.kind==='hero'));for(let i=0;i<m.length;i++)for(let j=i+1;j<m.length;j++){const a=m[i],b=m[j],dx=b.x-a.x,dz=b.z-a.z,r=(a.r+b.r)*.85,q=dx*dx+dz*dz;if(q<r*r&&q>1e-6){const d=Math.sqrt(q),p=(r-d)*.25/d;const ka=a.kind==='hero'&&b.kind==='min'?.25:1,kb=b.kind==='hero'&&a.kind==='min'?.25:1;if(!a.dash){a.x-=dx*p*ka;a.z-=dz*p*ka}if(!b.dash){b.x+=dx*p*kb;b.z+=dz*p*kb}}}
   for(const u of this.heroes)if(!u.dead&&wallD(u.x,u.z)+u.r*.8>0){const q=outWall({x:u.x,z:u.z},u.r*.8);if(okPos(q.x,q.z)){u.x=q.x;u.z=q.z}}}
  /* tall grass: a hero inside is seen only by foes in the same bush, right beside it, or for a moment after striking */
