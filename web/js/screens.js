@@ -14,7 +14,7 @@ export function install(X){const{S,ACT,$,$$,go,sheet,img,gold,gem,dustC,badge,st
  /* ---------- mail from the game ---------- */
  S.mail=Array.isArray(S.mail)?S.mail:[];
  const post=(t,b,r=null,k='sys')=>{S.mail.unshift({id:Date.now().toString(36)+S.mail.length,t,b,r,k,d:Date.now(),o:0,g:0});S.mail.length=Math.min(40,S.mail.length);save()};
- if(S.mv!==X.VER){if(S.g>0||S.wlc)post('تحديث '+X.VER,'واجهة جديدة بالكامل: غرفة فريق، وبريد، ومقتنيات، وثلاثة تجهيزات محفوظة لكل بطل. وأبراج أصغر، ودائرة زرقاء حول برج العدو ما دام جنودك يحمونك. شكرًا للعبك!',{g:500,d:30},'top');else post('أهلًا بك في ساحة الأثير','نتمنى لك وقتًا ممتعًا. هذه هدية البداية. ابدأ بالتدريب إن كانت هذه أول مرة لك.',{g:300,d:10},'top');S.mv=X.VER;save()}
+ if(S.mv!==X.VER){if(S.g>0||S.wlc)post('تحديث '+X.VER,'خريطة جديدة بثلاث بحيرات وأدغال مفتوحة، وشاشة قتال مرتبة: الخريطة أعلى اليسار، والأسلحة المقترحة أعلى اليمين. ومعها سجل مباريات مفصّل، وإحصائيات، ومتجر جديد. شكرًا للعبك!',{g:500,d:30},'top');else post('أهلًا بك في ساحة الأثير','نتمنى لك وقتًا ممتعًا. هذه هدية البداية. ابدأ بالتدريب إن كانت هذه أول مرة لك.',{g:300,d:10},'top');S.mv=X.VER;save()}
  const mNew=()=>S.mail.some(m=>!m.o||m.r&&!m.g);let mT='all',mS=null;
  const mList=()=>S.mail.filter(m=>mT==='all'||(mT==='gift'?m.r:m.k===mT));
  const ago=t=>{const d=Math.floor((new Date().setHours(0,0,0,0)-new Date(t).setHours(0,0,0,0))/864e5);return d<1?'وصلت اليوم':d===1?'أمس':`قبل ${d} أيام`};
