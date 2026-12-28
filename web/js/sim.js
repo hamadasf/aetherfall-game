@@ -145,7 +145,9 @@ export class Sim{
  place(u,x,z){if(!okPos(x,z)){if(okPos(x,u.z))z=u.z;else if(okPos(u.x,z))x=u.x;else{x=u.x;z=u.z}}
   const push=(ox,oz,r)=>{const a=x-ox,b=z-oz,q=a*a+b*b,m=r+u.r*.75;if(q<m*m&&q>1e-6){const d=Math.sqrt(q);x=ox+a/d*m;z=oz+b/d*m}};
   if(u.kind!=='min'){for(const o of OBST)push(o.x,o.z,o.r);const q=outWall({x,z},u.r*.8);x=q.x;z=q.z}for(const t of this.solid)push(t.x,t.z,t.r);u.x=x;u.z=z}
- goTo(u,p,dt,stop=.4){const d=D(u,p);if(d<stop)return true;if(!u.way||u.wayT<this.t||Math.hypot(u.wx-p.x,u.wz-p.z)>2.2){u.way=path(u,p);u.wx=p.x;u.wz=p.z;u.wayT=this.t+1.6+R()*.6}
+ /* walking but not getting anywhere for half a second: slide off the wall for a moment and look for the way again */
+ free(u,p,dt){const t=this.t;if(!(t-(u.gL||-9)<.1)){u.gx=u.x;u.gz=u.z;u.gT=t+.5;u.sg=0}u.gL=t;if(u.sg>t){this.step(u,u.sx,u.sz,dt);return true}if(t<u.gT)return false;const m=Math.hypot(u.x-u.gx,u.z-u.gz);u.gx=u.x;u.gz=u.z;u.gT=t+.5;if(m>.35||this.speed(u)<2)return false;const e=.6,w=wallD(u.x,u.z);let ax=wallD(u.x-e,u.z)-wallD(u.x+e,u.z),az=wallD(u.x,u.z-e)-wallD(u.x,u.z+e);u.sS=-(u.sS||1);const l=Math.hypot(p.x-u.x,p.z-u.z)||1;if(w<-3||Math.hypot(ax,az)<.05){ax=0;az=0}const n=Math.hypot(ax,az)||1;u.sx=ax/n*1.2-(p.z-u.z)/l*u.sS;u.sz=az/n*1.2+(p.x-u.x)/l*u.sS;u.sg=t+.4;u.way=null;return true}
+ goTo(u,p,dt,stop=.4){const d=D(u,p);if(d<stop)return true;if(this.free(u,p,dt))return false;if(!u.way||u.wayT<this.t||Math.hypot(u.wx-p.x,u.wz-p.z)>2.2){u.way=path(u,p);u.wx=p.x;u.wz=p.z;u.wayT=this.t+1.6+R()*.6}
   let q=u.way[0];while(q&&u.way.length>1&&D(u,q)<.7){u.way.shift();q=u.way[0]}if(!q)return true;this.step(u,q.x-u.x,q.z-u.z,dt);return false}
  /* ---- attacks ---- */
  attack(u,t){if(u.st.poly>this.t||u.st.fox>this.t)return false;if(u.cd>this.t||u.st.stun>this.t)return false;const as=(u.kind==='hero'?u.s.as*(1+(u.st.asT>this.t?u.st.asK:0)+(u.st.insp>this.t?.6:0)+(u.ft>this.t?.05*u.fk:0)):u.as)*(u.st.chill>this.t?.75:1);u.cd=this.t+1/as;u.face=Math.atan2(t.x-u.x,t.z-u.z);const wind=u.ranged?.2:.26;u.lock=this.t+Math.min(.34,.5/as);u.st.stealth=0;u.shown=this.t+1.1;this.emit('atk',{u,t,dur:Math.min(.75,.95/as),wind:wind/Math.max(1,as)});
@@ -306,7 +308,10 @@ export class Sim{
   if(low||lose){A.m='flee';A.tg=null;const near=this.closest(u,200,q=>q.kind==='tower'&&q.team===T&&D(q,S)<D(u,S));A.p=near&&low&&D(near,u)>3&&D(near,u)<30&&en.length?{x:near.x+(S.x-near.x)*.12,z:near.z+(S.z-near.z)*.12}:{x:S.x,z:S.z};
    if(en.length&&D(en[0],u)<8){if(HEROES[u.hid].sk[1].dash)this.cast(u,1,{x:A.p.x-u.x,z:A.p.z-u.z});else if(this.ready(u,1)&&u.hid!=='nyra')this.cast(u,1);else if(u.hid==='nyra')this.cast(u,1);if(hp<.2&&D(en[0],u)<5){this.botSpell(u,'flee')}if(hp<.45)this.spell(u,1)}
    if(low&&!en.length&&!inT&&!home&&t-(u.lastHit||-9)>1.6)this.startRecall(u);return}
-  if(u.recall)return;if(this.obey(u,en))return;
+  if(u.recall)return;
+  // a tower with no soldiers of ours in front of it is no place to stay, unless one more blow ends it
+  if(inT&&mt<1&&(tow.tg===u||hp<.6)&&!en.some(e=>e.hp<e.mhp*.14&&D(e,u)<u.range+1.5)){const d=D(tow,u)||1,k=(tow.range+4)/d;A.m='go';A.tg=null;A.p={x:tow.x+(u.x-tow.x)*k,z:tow.z+(u.z-tow.z)*k};if(D(A.p,S)>D(u,S)+4)A.p={x:u.x+(S.x-u.x)*.15,z:u.z+(S.z-u.z)*.15};A.stop=.8;return}
+  if(this.obey(u,en))return;
   const w=this.wit(T);if(w&&(u.lane==='jungle'||u.lane==='roam')&&!this.mode.brawl&&this.lurk(u))return;
   const hot=en.map(h=>({h,s:(1-h.hp/h.mhp)*1.6+(w?al.filter(q=>q!==u&&q.ai.tg===h).length*.18*w:0)+(h.ranged?.3:0)-D(h,u)*.06-(h.human&&this.diff===0?.5:0)})).sort((a,b)=>b.s-a.s)[0]?.h;
   if(hot&&(pa*A.brave>pe*.66||hot.hp/hot.mhp<.25)&&!(inT&&mt<2&&hot.hp/hot.mhp>.2)&&(!tow||D(tow,hot)>tow.range||mt>1||hot.hp/hot.mhp<.2)&&D(hot,u)<(u.ranged?14:12)){A.m='fight';A.tg=hot;A.strafe=R()<.4?(R()<.5?1:-1):0;this.useSkills(u,hot,1);this.botSpell(u,'fight',hot);if(hp<.6)this.spell(u,1);return}
