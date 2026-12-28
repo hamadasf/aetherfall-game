@@ -193,7 +193,7 @@ vec3 wp0=(instanceMatrix*vec4(0.,0.,0.,1.)).xyz;transformed.xz+=vec2(sin(uT*1.7+
   const SM=new THREE.Mesh(mergeGeometries(st.map(g=>g.index?g.toNonIndexed():g)),stoneMat(U));SM.castShadow=SM.receiveShadow=!q.low;scene.add(SM);
   for(const t of['B','R']){const g=mergeGeometries(gems.filter(q=>q[3]===t).map(q=>A(gemGeo(.3,.62,.3),M(q[0],q[1],q[2]))));scene.add(new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:t==='B'?'#2f8dff':'#ff3b3b',emissive:t==='B'?'#0a55d8':'#c01414',emissiveIntensity:.9,roughness:.15,flatShading:true})))}
   scene.add(new THREE.Mesh(mergeGeometries(flags),new THREE.MeshLambertMaterial({vertexColors:true,side:2})));
-  return{bushes,update(t,hero){U.uT.value=t;if(hero)U.uHero.value.copy(hero)}}
+  return{bushes,own:[U.uMask.value],update(t,hero){U.uT.value=t;if(hero)U.uHero.value.copy(hero)}}
 }
 /* ---------- navigation grid + A* ---------- */
 const N=130,grid=new Uint8Array(N*N);
