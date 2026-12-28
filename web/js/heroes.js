@@ -1,6 +1,6 @@
 // The six heroes: every body, costume and weapon is modelled here in code; faces come from the painted portraits.
 import * as THREE from 'three';
-import {SMOOTH,stride,runLegs,runBody,plant,cut,shot,Blend} from './motion.js';
+import {smoothOf,beat,stride,runLegs,runBody,plant,cut,hasCut,cutHand,shot,snipe,Blend} from './motion.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {V,M,Builder,setDetail,loft,surf,strand,tube,gemGeo,ball,cyl,box,ring,blade,lerp,clamp,smooth,makeSkeleton,charMaterial} from './kit.js';
 import {PK,texImg} from './assets.js';
@@ -363,32 +363,40 @@ export function poseFor(st,anim,t,p,spd,time){
 
 /* ---- sculpted models: skinned mesh packed by the build tool, one vertex buffer and two levels of detail ---- */
 const RIG={};
-export async function loadRig(id,tick){const get=async(u,f)=>{const r=await fetch(u);if(!r.ok)throw new Error(u);const b=await r[f]();tick?.();return b};
+/* a body skin at full size for the lobby, or halved for a match, where a hero is a few hundred pixels tall. The packed picture
+   stays; the unpacked one is let go as soon as the graphics chip has it */
+async function skinTex(blob,k){const bmp=await createImageBitmap(blob,{imageOrientation:'none',...(k==='lo'?{resizeWidth:1024,resizeHeight:1024,resizeQuality:'high'}:{})});const t=new THREE.Texture(bmp);t.flipY=false;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;t.needsUpdate=true;t.onUpdate=()=>{t.onUpdate=null;bmp.close?.()};return t}
+export async function loadRig(id,tick,size='hi'){const get=async(u,f)=>{const r=await fetch(u);if(!r.ok)throw new Error(u);const b=await r[f]();tick?.();return b};
   const [js,blob]=await Promise.all([get(`a/r_${id}.json`,'json'),get(`a/x_${id}.webp`,'blob')]);const bs=atob(js.data),by=new Uint8Array(bs.length);for(let i=0;i<bs.length;i++)by[i]=bs.charCodeAt(i);const buf=by.buffer;const L=new DataView(buf).getUint32(0,true),h=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,4,L)));let o=4+L;const take=(T,n)=>{const a=new T(buf,o,n);o+=Math.ceil(a.byteLength/4)*4;return a},n=h.n;
   const P=take(Uint16Array,n*4),N=take(Int8Array,n*4),U=take(Uint16Array,n*2),SI=take(Uint8Array,n*4),SW=take(Uint8Array,n*4),IT=h.wide?Uint32Array:Uint16Array,I0=take(IT,h.i0),I1=take(IT,h.i1);
   const pos=new Float32Array(n*3);for(let i=0;i<n;i++)for(let j=0;j<3;j++)pos[i*3+j]=P[i*4+j]/65535*h.sc+h.mn[j];
   const mk=ix=>{const g=new THREE.BufferGeometry();g.setAttribute('position',at.p);g.setAttribute('normal',at.n);g.setAttribute('uv',at.u);g.setAttribute('skinIndex',at.i);g.setAttribute('skinWeight',at.w);g.setIndex(new THREE.BufferAttribute(ix,1));return g};
   const at={p:new THREE.BufferAttribute(pos,3),n:new THREE.BufferAttribute(N,4,true),u:new THREE.BufferAttribute(U,2,true),i:new THREE.BufferAttribute(SI,4),w:new THREE.BufferAttribute(SW,4,true)};
-  const bmp=await createImageBitmap(blob,{imageOrientation:'none'});const t=new THREE.Texture(bmp);t.flipY=false;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;t.needsUpdate=true;
+  const t=await skinTex(blob,size);
   // rest pose: arm and leg bones point along their limb, so a zero rotation means "hanging straight down"
   const J=h.J,v=k=>new THREE.Vector3(...J[k]),par={hips:'root',spine:'hips',chest:'spine',neck:'chest',head:'neck',c1:'chest',c2:'c1',c3:'c2',h1:'head',h2:'h1',h3:'h2'};const W={root:new THREE.Matrix4()};const Q0=new THREE.Quaternion(),down=V(0,-1,0),one=V(1,1,1);const wq={};
   for(const k of['hips','spine','chest','neck','head','c1','c2','c3','h1','h2','h3'])wq[k]=Q0;for(const s of['L','R']){Object.assign(par,{['sh'+s]:'chest',['el'+s]:'sh'+s,['ha'+s]:'el'+s,['hip'+s]:'hips',['kn'+s]:'hip'+s,['an'+s]:'kn'+s});const q=(a,b)=>new THREE.Quaternion().setFromUnitVectors(down,b.clone().sub(a).normalize());const tip=new THREE.Vector3(...h.tip['tip'+s]);wq['sh'+s]=q(v('sh'+s),v('el'+s));wq['el'+s]=q(v('el'+s),v('ha'+s));wq['ha'+s]=q(v('ha'+s),tip);wq['hip'+s]=q(v('hip'+s),v('kn'+s));wq['kn'+s]=q(v('kn'+s),v('an'+s));wq['an'+s]=Q0}
   for(const k in wq)W[k]=new THREE.Matrix4().compose(v(k),wq[k],one);const loc={};for(const k in wq){loc[k]=v(k).applyMatrix4(W[par[k]].clone().invert()).toArray()}
   let msk=null;if(id==='sidra'){msk=await texImg('a/x_sidra_m.webp');msk.colorSpace=THREE.NoColorSpace}
-  RIG[id]={msk,geo:[mk(I0),mk(I1)],tex:t,names:h.names,par,loc,inv:h.names.map(k=>W[k].clone().invert()),hand:h.tip}}
-const LRU=[],PEND={};export const rigReady=id=>!!RIG[id];
+  RIG[id]={msk,geo:[mk(I0),mk(I1)],blob,[size]:t,names:h.names,par,loc,inv:h.names.map(k=>W[k].clone().invert()),hand:h.tip}}
+const LRU=[],PEND={};export const rigReady=(id,k='hi')=>!!RIG[id]?.[k];
 /* heroes are loaded when a screen or a match needs them; the least recently used ones leave memory */
-export function needRig(id){const i=LRU.indexOf(id);if(i>=0)LRU.splice(i,1);LRU.push(id);if(RIG[id])return Promise.resolve();return PEND[id]||(PEND[id]=loadRig(id).catch(()=>new Promise(r=>setTimeout(r,600)).then(()=>loadRig(id))).finally(()=>{delete PEND[id]}))}
-export function trimRigs(keep,max){for(const id of[...LRU]){if(Object.keys(RIG).length<=max)return;if(keep.includes(id)||!RIG[id])continue;const G=RIG[id];G.geo.forEach(g=>g.dispose());G.tex.dispose();G.msk?.dispose();delete RIG[id];LRU.splice(LRU.indexOf(id),1)}}
+export function needRig(id,k='hi'){const i=LRU.indexOf(id);if(i>=0)LRU.splice(i,1);LRU.push(id);if(rigReady(id,k))return Promise.resolve();const load=async()=>{const G=RIG[id];if(!G)return loadRig(id,null,k);const t=await skinTex(G.blob,k);if(RIG[id]===G&&!G[k])G[k]=t;else t.dispose()};
+  const key=id+k;return PEND[key]||(PEND[key]=(PEND[id+(k==='hi'?'lo':'hi')]||Promise.resolve()).then(load).catch(()=>new Promise(r=>setTimeout(r,600)).then(load)).finally(()=>{delete PEND[key]}))}
+export function trimRigs(keep,max){for(const id of[...LRU]){if(Object.keys(RIG).length<=max)return;if(keep.includes(id)||!RIG[id])continue;const G=RIG[id];G.geo.forEach(g=>g.dispose());G.hi?.dispose();G.lo?.dispose();G.msk?.dispose();delete RIG[id];LRU.splice(LRU.indexOf(id),1)}}
+/* one size at a time: the other is given back when a match starts or ends */
+export function dropSkins(k,keep=[]){for(const id in RIG){const G=RIG[id],o=k==='hi'?'lo':'hi';if(G[k]&&G[o]&&!keep.includes(id)){G[k].dispose();G[k]=null}}}
+/* the phone may take the graphics away in the background; the skins come back from their packed pictures */
+export async function reviveSkins(){for(const id in RIG)for(const k of['hi','lo'])if(RIG[id]?.[k]){const f=await skinTex(RIG[id].blob,k),t=RIG[id]?.[k];if(t){t.image=f.image;t.onUpdate=f.onUpdate;t.needsUpdate=true}}}
 const hsl=c=>{const o={};new THREE.Color(c).getHSL(o);return o};
 function rigMaterial(id,skin,o){const u={uRim:{value:new THREE.Color(o.rim)},uFlash:{value:0},uFlashC:{value:new THREE.Color('#fff')},uPulse:{value:1},uRimP:{value:o.rimP??.28},uSkin:{value:skin?1:0},uFrom:{value:SRC[id]},uTol:{value:id==='azar'?new THREE.Vector2(.027,.6):id==='sidra'?new THREE.Vector2(.028,.26):TOL[id]?new THREE.Vector2(...TOL[id]):new THREE.Vector2(.062,.32)},uTo:{value:new THREE.Color(PAL[id][skin].cloth)},uArm:{value:new THREE.Color(skin&&(id==='azar'||id==='borgan')?PAL[id][skin].arm:'#fff')}};
-  const MK=RIG[id].msk;if(MK)u.uMk={value:MK};const m=new THREE.MeshStandardMaterial({map:RIG[id].tex,side:THREE.DoubleSide,roughness:.72,metalness:0,envMapIntensity:1.1});m.userData.u=u;m.onBeforeCompile=s=>{Object.assign(s.uniforms,u);s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
+  const MK=RIG[id].msk;if(MK)u.uMk={value:MK};const m=new THREE.MeshStandardMaterial({map:o.hq?RIG[id].hi||RIG[id].lo:RIG[id].lo||RIG[id].hi,side:THREE.DoubleSide,roughness:.72,metalness:0,envMapIntensity:1.1});m.userData.u=u;m.onBeforeCompile=s=>{Object.assign(s.uniforms,u);s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
 uniform vec3 uRim,uFlashC,uTo,uArm;uniform float uFlash,uPulse,uRimP,uSkin,uFrom;uniform vec2 uTol;${MK?'uniform sampler2D uMk;':''}
 vec3 hs(vec3 c){float a=max(c.r,max(c.g,c.b)),b=min(c.r,min(c.g,c.b)),d=a-b,h=0.;if(d>.0001){if(a==c.r)h=mod((c.g-c.b)/d,6.);else if(a==c.g)h=(c.b-c.r)/d+2.;else h=(c.r-c.g)/d+4.;}return vec3(h/6.,d/max(a,.0001),a);}`).replace('#include <map_fragment>',`#include <map_fragment>
 vec3 sg=pow(diffuseColor.rgb,vec3(.4545)),hv=hs(sg);float gold=smoothstep(.075,.1,hv.x)*(1.-smoothstep(.15,.18,hv.x))*smoothstep(.36,.5,hv.y)*smoothstep(.22,.4,hv.z);
 float steel=(1.-smoothstep(.3,.42,hv.y))*smoothstep(.2,.32,hv.z)*(1.-smoothstep(.66,.8,hv.z))*(1.-step(hv.x,.12)*step(.12,hv.y));
 if(uSkin>.5){float hd=abs(fract(hv.x-uFrom+.5)-.5);${MK?'float cm=texture2D(uMk,vMapUv).r*smoothstep(.13,.34,hv.y)*(1.-gold)*(1.-smoothstep(.075,.1,fract(hv.x+.1)-.1));':'float cm=(1.-smoothstep(uTol.x,uTol.x*1.6,hd))*smoothstep(uTol.y,uTol.y+.15,hv.y);'}float l=dot(diffuseColor.rgb,vec3(.3,.55,.15)),lt=max(.04,dot(uTo,vec3(.3,.55,.15)));diffuseColor.rgb=mix(diffuseColor.rgb,${MK?'mix(vec3(l*1.05),uTo*min(3.,l/lt*.8),clamp(hv.y*1.5,0.,1.))':'uTo*min(3.,l/lt*1.05+.12)'},cm);if(uArm.g<.99)diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*uArm*1.9,steel*(1.-cm)*.8);}
-float mt=clamp(gold*.8+steel*.5,0.,.85);`).replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(roughness,.36,mt);').replace('#include <metalnessmap_fragment>','float metalnessFactor=mt;').replace('#include <opaque_fragment>',`float fr=pow(1.-clamp(abs(dot(normalize(vNormal),normalize(vViewPosition))),0.,1.),3.);outgoingLight+=uRim*fr*uRimP;outgoingLight=mix(outgoingLight,uFlashC,uFlash);
+float mt=clamp(gold*.8+steel*.5,0.,.85);float hide=smoothstep(.02,.05,hv.x)*(1.-smoothstep(.1,.14,hv.x))*smoothstep(.28,.42,hv.y)*(1.-smoothstep(.42,.6,hv.z))*(1.-gold);`).replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(mix(.8,.5,hide),.34,mt);').replace('#include <metalnessmap_fragment>','float metalnessFactor=mt;').replace('#include <opaque_fragment>',`float fr=pow(1.-clamp(abs(dot(normalize(vNormal),normalize(vViewPosition))),0.,1.),3.);outgoingLight+=uRim*fr*uRimP;outgoingLight=mix(outgoingLight,uFlashC,uFlash);
 #include <opaque_fragment>`)};m.customProgramCacheKey=()=>MK?'rigm':'rig';return m}
 const TOL={dahham:[.11,.07],sarmad:[.075,.22],yazan:[.08,.09],nawara:[.03,.5],layal:[.09,.12],kairn:[.04,.45],orun:[.045,.42],ziren:[.06,.38],liora:[.075,.25],lotara:[.055,.35],aldren:[.08,.14],neris:[.1,.28]};
 const SRC={dahham:.4,sarmad:.77,yazan:.38,nawara:.055,layal:.66,kairn:.985,orun:.965,ziren:.655,liora:.48,lotara:.95,aldren:.605,neris:.25,sidra:.985,azar:.99,aylin:.625,borgan:.625,zafir:.4,cela:.59,nyra:.76};
@@ -411,9 +419,9 @@ export const BUILDS={yazan:{w:.8,h:.7,head:1.24}};
 export class HeroModel{
   constructor(id,skin=0,o={}){
     this.id=id;this.st=STYLE[id];this.group=new THREE.Group();const rim=o.rim||PAL[id][skin].gem;const G=RIG[id];
-    if(G){this.rig=1;const wk='w'+id+skin;const wp=cache[wk]||(cache[wk]=buildHero(id,skin,true));this.mat=rigMaterial(id,skin,{rim,rimP:o.rimP});this.fmat=charMaterial({rim,rimP:(o.rimP??.28)*.7});this.wm=[];const WL=WPN[id]&&WPN[id].every(q=>PK[q[1]])?WPN[id]:null;
+    if(G){this.rig=1;const wk='w'+id+skin;const wp=cache[wk]||(cache[wk]=buildHero(id,skin,true));this.mat=rigMaterial(id,skin,{rim,rimP:o.rimP,hq:o.hq});this.fmat=charMaterial({rim,rimP:(o.rimP??.28)*.7});this.wm=[];const WL=WPN[id]&&WPN[id].every(q=>PK[q[1]])?WPN[id]:null;
       const by={},bones=[];for(const n of G.names){const b=new THREE.Bone();b.name=n;by[n]=b;bones.push(b)}for(const n of G.names)if(n!=='root'){by[n].position.fromArray(G.loc[n]);by[G.par[n]].add(by[n])}
-      for(const s of['L','R']){const w=by['wp'+s]=new THREE.Bone();w.position.set(0,-.085,.012);by['ha'+s].add(w);const C=WL?.find(q=>q[0]==='wp'+s);if(C){let m=this.wm.find(m=>m.userData.n===C[1]);if(!m){m=propMaterial([id,C[1]],skin,{rim});m.userData.n=C[1];this.wm.push(m)}const q=new THREE.Mesh(PK[C[1]].geo[o.hq?0:1],m),h=new THREE.Group();q.castShadow=true;q.position.set(-C[3][0],-C[3][1],-C[3][2]);h.add(q);if(C[1]==='bow'||C[1]==='tbow'){const l=new THREE.Mesh(new THREE.CylinderGeometry(.0045,.0045,.86,5),new THREE.MeshBasicMaterial({color:C[1]==='bow'?'#bfe6ff':'#8ffff0'}));l.rotation.x=PI/2;l.position.set(0,C[1]==='bow'?.172:.245,0);h.add(l)}h.scale.setScalar(C[2]);h.rotation.set(...C[4]);w.add(h)}else if(!WL&&wp['wp'+s]){const q=new THREE.Mesh(wp['wp'+s],this.fmat);q.castShadow=true;q.scale.setScalar({borgan:1.12,azar:.86,zafir:.95}[id]||1.04);w.add(q)}}
+      for(const s of['L','R']){const w=by['wp'+s]=new THREE.Bone();w.position.set(0,-.085,.012);by['ha'+s].add(w);const C=WL?.find(q=>q[0]==='wp'+s);if(C){let m=this.wm.find(m=>m.userData.n===C[1]);if(!m){m=propMaterial([id,C[1]],skin,{rim});m.userData.n=C[1];this.wm.push(m)}const q=new THREE.Mesh(PK[C[1]].geo[o.hq?0:1],m),h=new THREE.Group();q.castShadow=true;q.position.set(-C[3][0],-C[3][1],-C[3][2]);h.add(q);if(C[1]==='bow'||C[1]==='tbow'){const l=new THREE.Mesh(cache.string||(cache.string=new THREE.CylinderGeometry(.0045,.0045,.86,5)),new THREE.MeshBasicMaterial({color:C[1]==='bow'?'#bfe6ff':'#8ffff0'}));l.rotation.x=PI/2;l.position.set(0,C[1]==='bow'?.172:.245,0);h.add(l)}h.scale.setScalar(C[2]);h.rotation.set(...C[4]);w.add(h)}else if(!WL&&wp['wp'+s]){const q=new THREE.Mesh(wp['wp'+s],this.fmat);q.castShadow=true;q.scale.setScalar({borgan:1.12,azar:.86,zafir:.95}[id]||1.04);w.add(q)}}
       this.b=by;this.mesh=new THREE.SkinnedMesh(G.geo[o.hq?0:1],this.mat);this.mesh.add(by.root);this.mesh.bind(new THREE.Skeleton(bones,G.inv),new THREE.Matrix4());if(o.hq)this.mesh.receiveShadow=true}
     else{const lo=!o.hq,key=id+skin+lo;let d=cache[key];if(!d){setDetail(lo?.52:1);HD=lo?[32,30]:[56,46];d=cache[key]=buildHero(id,skin);setDetail(1)}
       this.mat=charMaterial({rim,rimP:o.rimP??.28});this.fmat=charMaterial({map:faceTex(id),rim,rimP:(o.rimP??.28)*.5});
@@ -421,7 +429,7 @@ export class HeroModel{
     this.mesh.frustumCulled=false;this.mesh.castShadow=true;const B=BUILDS[id];if(B&&this.rig){this.mesh.scale.set(B.w,B.h,B.w);this.b.head.scale.setScalar(B.head)}this.group.add(this.mesh);this.time=Math.random()*9;this.ph=0;this.anim='idle';this.t=0;this.dur=1;this.spd=0;this.hy=0}
   play(a,dur=.5,hit=.34){if(a==='atk'){this.hit=hit;this.sw=!this.sw}this.anim=a;this.t=0;this.dur=dur;this.n=(this.n||0)+1}
   update(dt,spd=0,loco='idle'){
-    const SM=this.rig&&SMOOTH[this.id];this.time+=dt;this.spd=spd;this.ph+=dt*spd*(SM?2*PI/stride(spd):1.55);const u=this.mat.userData.u;u.uPulse.value=.85+.25*sin(this.time*3);if(u.uFlash.value>0){u.uFlash.value=Math.max(0,u.uFlash.value-dt*4)}this.fmat.userData.u.uFlash.value=u.uFlash.value*.6;if(this.wm)for(const m of this.wm){m.userData.u.uFlash.value=u.uFlash.value*.5;m.userData.u.uPulse.value=u.uPulse.value}
+    const SM=this.rig&&(this.sm||(this.sm=smoothOf(this.id,this.st)));this.time+=dt;this.spd=spd;this.ph+=dt*spd*(SM?2*PI/stride(spd,BUILDS[this.id]?.h||1):1.55);const u=this.mat.userData.u;u.uPulse.value=.85+.25*sin(this.time*3);if(u.uFlash.value>0){u.uFlash.value=Math.max(0,u.uFlash.value-dt*4)}this.fmat.userData.u.uFlash.value=u.uFlash.value*.6;if(this.wm)for(const m of this.wm){m.userData.u.uFlash.value=u.uFlash.value*.5;m.userData.u.uPulse.value=u.uPulse.value}
     let a=loco,t=0;if(this.dur){this.t+=dt/this.dur;if(this.t<1||this.anim==='die')t=Math.min(this.t,1);else this.dur=0;if(this.dur)a=this.anim}
     if(SM)this.smooth(dt,spd,a,t,SM);else this.ease(dt,spd,a,t);
     const fl=clamp(spd/7),T=this.time,wv=.05+.09*fl;
@@ -437,16 +445,24 @@ export class HeroModel{
   }
   /* legs and upper body blend on their own, so a hero can cut while the feet keep running */
   smooth(dt,spd,a,t,SM){const G=this.G||(this.G=legSize(this.id)),b=this.b,mv=spd>.5&&a!=='die'&&a!=='spin'&&a!=='recall';this.cutting=false;let P;
-    if(a==='run'){P=poseFor(this.st,'idle',0,0,0,this.time);runBody(P,this.id,SM,this.ph,spd)}
-    else if(a==='atk'&&this.id==='azar'){P=poseFor(this.st,'idle',0,0,0,this.time);const R={shR:P.shR,elR:P.elR,haR:P.haR,shL:P.shL,elL:P.elL,chest:P.chest,spine:[0,0,0],head:P.head,hr:[0,0,0],f:[.05,-.05,-.012]};this.cutting=cut(P,G,this.sw?0:1,t,this.hit,R)}
-    else if(this.id==='cela'&&(a==='atk'||a==='c1'||a==='c3')){P=poseFor(this.st,'idle',0,0,0,this.time);shot(P,G,RIG[this.id].loc,t,a==='atk'?this.hit:a==='c1'?.33:.49,{...P},a==='c3'?.3:0)}
-    else P=poseFor(this.st,a,t,this.ph,spd,this.time);
-    if(mv){if(a!=='run')P.hr[0]+=.1;runLegs(P,G,SM,this.ph,spd,P.hr[0])}
+    const st=this.st,idle=()=>poseFor(st,'idle',0,0,0,this.time);this.side='R';
+    if(a==='run'){P=idle();runBody(P,this.id,st,SM,this.ph,spd)}
+    else if(a==='atk'&&hasCut(st)){P=idle();const R={f:[.05,-.05,-.012],hr:[0,0,0]};for(const k of['shR','elR','haR','shL','elL','haL','chest','spine','head'])R[k]=P[k]||Z3;this.side=cutHand(st,this.sw?0:1);this.cutting=cut(P,G,st,this.sw?0:1,t,this.hit,R)}
+    else if(st==='bow'&&(a==='atk'||a==='c1'||a==='c3')){P=idle();shot(P,G,RIG[this.id].loc,t,a==='atk'?this.hit:a==='c1'?.33:.49,{...P},a==='c3'?.3:0)}
+    else if(this.id==='layal'&&(a==='atk'||a==='c3')){P=idle();snipe(P,G,RIG.layal.loc,t,a==='atk'?[this.hit]:[.262,.476,.69,.905].map(q=>q*.93),{...P})}
+    else{P=poseFor(st,a,a==='atk'?(t<this.hit?t/this.hit*.32:.32+(t-this.hit)/(1-this.hit)*.68):a[0]==='c'?beat(this.id,a,t,this.dur||1):t,this.ph,spd,this.time);if(st==='gun'&&a==='atk'&&this.sw)add3(P,'chest',0,.1*Math.sin(Math.min(1,t*1.4)*PI))}
+    // a hard hit rocks the trunk back; a sharp turn at speed leans into the bend
+    if(this.fl>0){this.fl=Math.max(0,this.fl-dt);if(a!=='die'){const q=sin(this.fl/.2*PI)*this.fk;add3(P,'chest',-.34*q,.16*q*this.fs);add3(P,'head',.22*q)}}
+    this.bank=(this.bank||0)+((mv?clamp((this.turn||0)*spd*.018,-.2,.2):0)-(this.bank||0))*Math.min(1,dt*9);P.hr[2]-=this.bank;
+    if(st==='tank'&&a!=='die')P.wpL=[-(P.shL[0]+P.elL[0]+(P.chest?.[0]||0)+(P.spine?.[0]||0)+P.hr[0])-.05,.45,0];
+    if(mv){if(a!=='run')P.hr[0]+=.1;runLegs(P,G,SM,this.ph,spd,P.hr[0],BUILDS[this.id]?.h||1)}
     const U=this.bu||(this.bu=new Blend()),L=this.bl||(this.bl=new Blend()),up=UP.filter(n=>b[n]);
     const act=a!=='run'&&a!=='idle';U.start(a+(act?this.n:''),b,up,act?(a==='atk'?.05:.09):.17);L.start(mv?'run':a+(act?this.n:''),b,LEGS,mv||!act?.15:.08,this.hy);U.step(dt);L.step(dt);
     for(const n of up)if(n!=='hips')U.put(b,n,P[n]||Z3);U.put(b,'hips',P.hr);for(const n of LEGS)L.put(b,n,P[n]||Z3);this.hy=L.val(P.hy);b.hips.position.y=1+this.hy}
   /* where the cutting edge is now, from guard to point, in world space */
-  edge(a,b){this.group.updateWorldMatrix(true,true);this.b.wpR.localToWorld(a.set(0,0,.38));this.b.wpR.localToWorld(b.set(0,0,1.22))}
+  edge(a,b){const w='wp'+this.side,C=WPN[this.id].find(q=>q[0]===w)||WPN[this.id][0],z=(.5-C[3][2])*C[2];this.group.updateWorldMatrix(true,true);this.b[w].localToWorld(a.set(0,0,z*.32));this.b[w].localToWorld(b.set(0,0,z*.98))}
+  /* k: 0..1 how hard, side: -1 or 1 */
+  flinch(k,side=1){this.fl=.2;this.fk=Math.min(1,k);this.fs=side}
   flash(c='#fff',v=.55){const u=this.mat.userData.u;u.uFlash.value=v;u.uFlashC.value.set(c)}
   opacity(o){for(const m of[this.mat,this.fmat,...(this.wm||[])]){const tr=o<1;if(m.transparent!==tr){m.transparent=tr;m.needsUpdate=true}m.opacity=o}this.mesh.castShadow=o>.6}
   dispose(){this.mat.dispose();this.wm?.forEach(m=>m.dispose());this.fmat.dispose();this.mesh.skeleton.dispose()}
