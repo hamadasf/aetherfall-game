@@ -8,7 +8,8 @@ import {Ribbon} from './motion.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {tex} from './vfx.js';
 import {HFX as FX,HC} from './vfx3.js';
-import {sfx,voice} from './audio.js';
+import {sfx,voice,hush} from './audio.js';
+import {note} from './diag.js';
 import {tr} from './i18n.js';
 import {Beast,Building} from './beasts.js';
 import {V,M,Builder,loft,surf,strand,gemGeo,ball,cyl,box,ring,blade,charMaterial,lerp,clamp,setDetail} from './kit.js';
@@ -33,6 +34,8 @@ function minionGeo(k,t){const key=k+t;if(mcache[key])return mcache[key];const c=
    ww(cyl(.03,.035,1.6),'#6a4a30',{t:M(.48,.85,.12)});ww(gemGeo(.14,.24,.14),c2,{e:1.5,flat:1,t:M(.48,1.85,.12)});for(const s of[-1,1])ww(strand([V(0,1.6,0),V(s*.16,1.7,0),V(s*.14,1.95,0)],.05),G,{...gm,t:M(.48,0,.12)})}}
  setDetail(1);return mcache[key]=[b.geometry(),w.geometry()]}
 const mmat={};
+/* one living copy of every hand-written shader. Without it three.js gives the same text a new number next time and builds it again */
+const KEEP=new Map();export const forgetShaders=()=>KEEP.clear();
 export class Match{
  constructor(r,o,ui){this.r=r;this.o=o;this.ui=ui;this.ev=[];this.views=new Map();this.nums=[];this.pv=new Map();this.acc=0;this.time=0;this.zoom=o.zoom||1;this.peek=null;this.cam=new THREE.PerspectiveCamera(35,16/9,1,260);this.low=o.low;this.paused=false}
  build(env){TC.R=this.o.set?.cb?'#ffb21e':'#ff4a4a';const th=this.th=THEME[this.o.map]||THEME.forest,MD={...(MODES[this.o.mode]||{}),...(this.o.custom||{})};setLayout(MD.brawl?'brawl':'full');this.set=this.o.set||{};const s=this.scene=new THREE.Scene();s.background=new THREE.Color(th.bg);s.environment=env;s.environmentIntensity=.72;
@@ -46,19 +49,45 @@ export class Match{
    // arrows running along a shot that leaves the screen
    const cv=new THREE.Shape();cv.moveTo(0,.9);cv.lineTo(1,-.35);cv.lineTo(1,-.9);cv.lineTo(0,.35);cv.lineTo(-1,-.9);cv.lineTo(-1,-.35);const cg=new THREE.ShapeGeometry(cv).rotateX(PI/2),cm=new THREE.MeshBasicMaterial({color:'#6fe4ff',transparent:true,opacity:.75,depthWrite:false,side:2,blending:THREE.AdditiveBlending,toneMapped:false});this.aFar=new THREE.Group();this.aFar.material=cm;for(let i=0;i<6;i++){const q=new THREE.Mesh(cg,cm);q.renderOrder=-3;this.aFar.add(q)}this.aFar.visible=false;s.add(this.aFar)}
   this.tr=new Map();this.beam=new THREE.Mesh(new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2).translate(0,0,.5),new THREE.MeshBasicMaterial({color:'#ff4a3a',transparent:true,opacity:.8,depthWrite:false,side:2,toneMapped:false,blending:THREE.AdditiveBlending}));this.beam.renderOrder=16;this.beam.visible=false;s.add(this.beam);this.pings=[];
-  this.sim=new Sim(this.o,(t,d)=>{this.on(t,d)});this.me=this.sim.me||this.sim.heroes[0];this.foc=this.fx.foc={x:this.me.x,z:this.me.z};this.fx.cap=[480,680,1100,1100][this.set.gfx??2];for(const u of this.sim.u)if(!this.views.has(u.id))this.view(u)}
+  this.fx.cap=[480,680,1100,1100][this.set.gfx??2];this.foc=this.fx.foc={x:0,z:0};if(this.o.shown)this.rehearse(this.o.shown);
+  /* a fault in one picture must not stop the fight in the middle of a step */
+  this.sim=new Sim(this.o,(t,d)=>{try{this.on(t,d)}catch(e){note('effect',e,t)}});this.me=this.sim.me||this.sim.heroes[0];this.foc=this.fx.foc={x:this.me.x,z:this.me.z};this.fx.cap=[480,680,1100,1100][this.set.gfx??2];for(const u of this.sim.u)if(!this.views.has(u.id))this.view(u)}
  setQuat(){const a=52*PI/180;this.cam.position.set(0,Math.sin(a),Math.cos(a));this.cam.lookAt(0,0,0);this.cq=this.cam.quaternion.clone()}
  blob(x,z,s,soft){const m=new THREE.Mesh(this.fx.plane,this.bm||(this.bm=new THREE.MeshBasicMaterial({map:(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),q=g.createRadialGradient(32,32,2,32,32,32);q.addColorStop(0,'rgba(0,0,0,.6)');q.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=q;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})(),transparent:true,depthWrite:false})));if(soft)m.material=this.bm2||(this.bm2=Object.assign(this.bm.clone(),{opacity:.62}));m.scale.set(s,1,s*.8);m.position.set(x+.4,.03,z-.3);m.renderOrder=-6;this.scene.add(m);return m}
- warm(){this.cam.aspect=16/9;this.r.compile(this.scene,this.cam)}
+ /* A dress rehearsal behind the loading screen. Each hero of this match shows every skill once in a scratch fight that
+    nobody sees or hears, so the phone prepares those effects now and not in the middle of the first real one. */
+ rehearse(done){const o=this.o,all=[...o.blue,...o.red],key=h=>h+(this.low?'l':'h')+(this.sun.castShadow?'s':''),need=all.filter(h=>!done.has(key(h)));for(const t of Object.values(tex()))this.r.initTexture(t);
+  if(!need.length){this.pin();return 0}
+  const r=this.r,ui=this.ui,bars=this.bars,n0=this.fx.o.length,drawn={render(){}},O3=THREE.Object3D.prototype,add=O3.add;let news=[];const cam=this.cam;hush(1);
+  O3.add=function(...q){news.push(...q);return add.apply(this,q)};
+  const look=()=>{if(!news.length)return;const L=news.filter(q=>q?.isObject3D);news=[];for(const q of L)q.traverse(c=>{for(const m of[c.material].flat())if(m?.isShaderMaterial){const k=m.vertexShader+m.fragmentShader;if(!KEEP.has(k)){const h=new THREE.Mesh(this.fx.plane,m.clone());KEEP.set(k,h);L.push(h)}}});r.compile({traverse:f=>L.forEach(q=>q.traverse(f)),traverseVisible(){}},cam,this.scene)};
+  this.ui=new Proxy({},{get:()=>()=>{}});this.bars=()=>{};this.r=drawn;
+  try{cam.aspect=16/9;r.compile(this.scene,cam);
+   const s=this.sim=new Sim({...o,demo:true,seed:7},(t,d)=>{try{this.on(t,d)}catch(e){note('rehearse',e,t)}});this.me=s.heroes[0];for(const u of s.u)if(!this.views.has(u.id))this.view(u);look();
+   const set=()=>s.heroes.forEach((q,j)=>{q.dead=false;q.mhp=q.hp=9e4;q.sl=[5,5,3];q.st={};q.scd=[9e9,9e9,9e9];q.chan=q.dash=q.pull=q.hat=null;q.cd=9e9;q.ai={next:9e9,brave:1};const a=j*.63;q.x=q.px=Math.cos(a)*5;q.z=q.pz=Math.sin(a)*4});
+   for(const h of s.heroes){if(!need.includes(h.hid))continue;for(const i of[0,1,2]){set();h.mp=9999;h.scd=[0,0,0];const e=s.heroes[(h.idx+(h.team==='B'?5:0))%10]||s.heroes[0];
+     try{s.cast(h,i,{x:e.x-h.x,z:e.z-h.z})}catch(x){note('rehearse',x,h.hid+i)}for(let k=0;k<26;k++){this.frame(1/15,null,640,360);look()}}done.add(key(h.hid))}
+   set();for(const h of s.heroes){const v=this.views.get(h.id);v.h.opacity(.4)}r.compile({traverse:f=>s.heroes.forEach(h=>this.views.get(h.id).g.traverse(f)),traverseVisible(){}},cam,this.scene);
+   s.poly(s.heroes[0],1);s.heroes[1].st.fox=s.t+1;for(let k=0;k<3;k++)this.frame(1/30,null,640,360);r.compile({traverse:f=>s.heroes.slice(0,2).forEach(h=>this.views.get(h.id).g.traverse(f)),traverseVisible(){}},cam,this.scene);
+  }catch(e){note('rehearse',e)}finally{O3.add=add}
+  this.pin(r);
+  // everything of the scratch fight leaves before the real one is made
+  this.dead=1;for(const id of[...this.views.keys()])this.drop(id);delete this.dead;for(const v of this.pv.values())this.scene.remove(v.m);this.pv.clear();for(let i=n0;i<this.fx.o.length;i++)this.fx.o[i].dead=1;this.fx.p.length=0;this.fx.update(0);this.fx.shake=0;this.beam.visible=false;for(const q of this.tr.values())this.scene.remove(q);this.tr.clear();
+  Object.assign(this,{r,ui,ev:[],nums:[],pings:[],acc:0,time:0,kick:0,stop:0,slow:0,sp:1,bz:0,bt:0,tgtT:0,tgt:null,goA:0,ended:undefined,done:undefined,_ambientCredit:0});delete this.bars;void bars;delete this.sim;delete this.me;hush(0);return need.length}
+ /* three.js throws a program away with the last effect that used it and builds it again for the next one. Keep them */
+ pin(r=this.r){for(const p of r.info.programs||[])if(!p.kept){p.kept=1;p.usedTimes++}}
  /* ---- views ---- */
  view(u){const v={u,g:null};const mine=u===this.me;if(u.kind==='hero'){const m=v.h=new HeroModel(u.hid,u.skin,{rim:u.team==='B'?'#7fc4ff':'#ff8a7a',rimP:this.set.ol?1:.42});v.g=m.group;m.group.scale.setScalar(2.02);v.y={borgan:4.55,dahham:4.6,yazan:3.65,sarmad:4.5,nawara:4.45,orun:4.75,aldren:4.5,lotara:4.45,kairn:4.4,ziren:4.35,liora:4.35,neris:4.4}[u.hid]||4.3;
    const c=mine?ME:TC[u.team];v.ring=new THREE.Mesh(this.fx.plane,new THREE.MeshBasicMaterial({map:tex().ring,color:c,transparent:true,opacity:.75,depthWrite:false,toneMapped:false}));v.ring.scale.setScalar(mine?2.9:2.5);v.ring.renderOrder=-5;this.scene.add(v.ring);this.scene.add(v.g);v.bl=this.blob(0,0,this.low?2.6:2.1,!this.low)}
-  else if(u.kind==='min'){const[g,w]=minionGeo(u.mt,u.team);const mt=mmat[u.team]||(mmat[u.team]=charMaterial({rim:TC[u.team],rimP:.55}));v.g=new THREE.Group();v.b=new THREE.Mesh(g,mt);v.w=new THREE.Mesh(w,mt);v.b.castShadow=!this.low;v.g.add(v.b,v.w);const k=(u.mt==='s'?1.05:.98)*(u.cob?1.25:1);v.g.scale.setScalar(k);v.y=(u.mt==='s'?2.6:2.3)*k;v.ph=R()*6;this.scene.add(v.g)}
+  else if(u.kind==='min'){const[g,w]=minionGeo(u.mt,u.team);const mt=mmat[u.team]||(mmat[u.team]=charMaterial({rim:TC[u.team],rimP:.55}));v.g=new THREE.Group();v.b=new THREE.Mesh(g,mt);v.w=new THREE.Mesh(w,mt);v.key=u.mt+u.team;v.g.add(v.b,v.w);const k=(u.mt==='s'?1.05:.98)*(u.cob?1.25:1);v.g.scale.setScalar(k);v.y=(u.mt==='s'?2.6:2.3)*k;v.ph=R()*6;this.batch(v.key,g,w,mt)}
   else{const mon=u.kind==='mon',m=v.m=mon?new Beast(u.mk,this.low):new Building(u.kind,u.team,this.low);v.g=m.group;v.y=m.h+(mon?.5:.7);v.h0=m.h;if(mon)v.r0=1;this.scene.add(v.g);if(this.low)v.bl=this.blob(u.x,u.z,u.kind==='core'?15:u.kind==='tower'?6.5:m.h*1.6);
    if(u.kind!=='mon'){v.gl=new THREE.Sprite(new THREE.SpriteMaterial({map:this.glow(),color:TC[u.team],transparent:true,opacity:.0,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false}));this.scene.add(v.gl)}
    if(u.kind==='mon'&&u.boss&&this.known(u)){this.fx.burst(u.x,1,u.z,u.mk==='dragon'?'#ff8a2a':'#d04aff',30,{v:10,s:1})}}
   v.r=v.r0?u.face:0;this.views.set(u.id,v);return v}
- drop(id){const v=this.views.get(id);if(!v)return;const bd=v.u.kind==='tower'||v.u.kind==='core';if(bd&&!this.dead)v.m.ruin();else this.scene.remove(v.g);for(const k of['ring','bl','gl','bub'])if(v[k])this.scene.remove(v[k]);if(v.rib){this.scene.remove(v.rib.m);v.rib.dispose()}v.h?.dispose();v.fb?.dispose();if(!bd||this.dead)v.m?.dispose();this.views.delete(id)}
+ /* soldiers of one kind and side are drawn together: their body in one call, their weapon in another */
+ batch(k,g,w,mt){const B=this.bat||(this.bat=new Map());if(B.has(k))return;const L=[g,w].map((q,i)=>{const m=new THREE.InstancedMesh(q,mt,80);m.count=0;m.frustumCulled=false;m.castShadow=!this.low&&i===0;m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);this.scene.add(m);return m});B.set(k,L)}
+ soldiers(){if(!this.bat)return;for(const L of this.bat.values())L[0].count=L[1].count=0;for(const v of this.views.values()){if(!v.key||!v.g.visible)continue;const[b,w]=this.bat.get(v.key),n=b.count;if(n>=80)continue;v.g.updateMatrixWorld(true);b.setMatrixAt(n,v.b.matrixWorld);w.setMatrixAt(n,v.w.matrixWorld);b.count=w.count=n+1}for(const L of this.bat.values())for(const m of L){m.visible=m.count>0;m.instanceMatrix.needsUpdate=true}}
+ drop(id){const v=this.views.get(id);if(!v)return;const bd=v.u.kind==='tower'||v.u.kind==='core';if(bd&&!this.dead)v.m.ruin();else this.scene.remove(v.g);for(const k of['ring','bl','gl','bub'])if(v[k])this.scene.remove(v[k]);if(v.bub){v.bub.geometry.dispose();v.bub.material.dispose()}if(v.rib){this.scene.remove(v.rib.m);v.rib.dispose()}v.h?.dispose();v.fb?.dispose();if(!bd||this.dead)v.m?.dispose();this.views.delete(id)}
  glow(){return this.glowT||(this.glowT=(()=>{const k=document.createElement('canvas');k.width=k.height=64;const g=k.getContext('2d'),q=g.createRadialGradient(32,32,0,32,32,32);q.addColorStop(0,'#fff');q.addColorStop(.25,'rgba(255,255,255,.8)');q.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=q;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(k)})())}
  /* a flat wedge as wide as the hit test it stands for (cosine of the half angle) */
  fan(cos){const F=this.fans||(this.fans={});return F[cos]||(F[cos]=surf((u,v)=>{const w=Math.acos(cos),a=lerp(-w,w,u);return V(Math.sin(a)*v,0,Math.cos(a)*v)},18,3))}
@@ -159,7 +188,7 @@ export class Match{
     this.cam.aspect=W/H;this.cam.updateProjectionMatrix();
     this.r.render(this.scene,this.cam);this.bars(ov,W,H,0);return;
   }
-  dt=Math.min(dt,.1);if(!this.paused){if(this.kick>0)this.kick=Math.max(0,this.kick-dt*3.2);let sp=this.ended!==undefined?.35:1;if(this.stop>0){this.stop-=dt;sp=.04}else if(this.slow>0){this.slow-=dt;sp*=.45}this.sp=sp;this.time+=dt;this.acc+=dt*sp;let n=0;while(this.acc>=1/30&&n++<4){this.sim.ctl=this.ctl;this.sim.tick(1/30);this.acc-=1/30}if(n>4)this.acc=0;if(this.ended!==undefined){this.ended+=dt;if(this.ended>3.4&&!this.done){this.done=1;this.ui.end(this.sim)}}}
+  dt=Math.min(dt,.1);if(!this.paused){if(this.kick>0)this.kick=Math.max(0,this.kick-dt*3.2);let sp=this.ended!==undefined?.35:1;if(this.stop>0){this.stop-=dt;sp=.04}else if(this.slow>0){this.slow-=dt;sp*=.45}this.sp=sp;this.time+=dt;this.acc+=dt*sp;let n=0;while(this.acc>=1/30&&n++<4){this.sim.ctl=this.ctl;this.sim.tick(1/30);this.acc-=1/30}if(n>4)this.acc=0;if(this.ended!==undefined){this.ended+=dt;if(this.ended>3.4&&!this.done){this.done=1;this.ui.end(this.sim);if(this.dead)return}}} // the match is gone: drawing it once more would bring its shapes back to the graphics chip
   const a=clamp(this.acc*30),S=this.sim,me=this.me,f=this.fx,pd=this.paused?0:dt*(this.ended!==undefined?1:this.sp??1);
   // Keep the 60 Hz art direction for continuous emitters. Gameplay stays at 30 Hz.
   const credit=(this._ambientCredit||0)+pd*60;
@@ -205,7 +234,7 @@ export class Match{
    else{this.aCirc.visible=true;this.aCirc.position.set(mx,.09,mz);this.aCirc.scale.setScalar((k.rng||2)*2)}}
   this.tgtT=(this.tgtT||0)-dt;const pin=S.pinned(me),T=lock||pin||(this.tgtT>0&&this.tgt&&!this.tgt.dead&&S.vis(this.tgt,me.team)?this.tgt:null);this.aTgt.material.color.set(T&&T===pin?'#ffc94a':'#ff5a4a');this.aTgt.visible=!!T;if(T){this.aTgt.position.set(T.rx??T.x,.07,T.rz??T.z);this.aTgt.scale.setScalar((T.r+.7)*(lock?2.9+.25*Math.sin(this.time*9):2.2))}
   this.goA=Math.max(0,(this.goA||0)-dt*2.4);this.aGo.visible=this.goA>0;this.aGo.material.opacity=this.goA;this.aGo.scale.setScalar(.6+this.goA*1.5);
-  this.r.render(this.scene,this.cam);this.bars(ov,W,H,dt)}
+  this.soldiers();this.r.render(this.scene,this.cam);this.bars(ov,W,H,dt)}
  weather(dt=1/60){
   const credit=(this._weatherCredit||0)+Math.min(.1,Math.max(0,dt))*(this.low?30:60); // weather is the first thing to thin out on low graphics
   const n=Math.min(6,Math.floor(credit+1e-8));
@@ -236,7 +265,7 @@ export class Match{
    else{const big=u.kind==='tower'||u.kind==='core'||u.boss,w=(big?6.4:u.kind==='mon'?3.6:2.3)*u0,hh=(big?.6:.34)*u0;g.fillStyle='rgba(6,9,18,.8)';g.fillRect(x-w/2-1,y-1,w+2,hh+2);g.fillStyle=u.team==='N'?'#ffa62e':u.team===me.team?'#3f9dff':TC.R;if(big&&u.team!=='N'&&!S.canHit(u))g.fillStyle='#8b93a6';g.fillRect(x-w/2,y,w*h,hh);g.fillStyle='rgba(255,255,255,.25)';g.fillRect(x-w/2,y,w*h,hh*.35)}}
   if(this.note&&!me.dead){const[x,y]=pr(me.rx??me.x,4.6,me.rz??me.z),t=tr(this.note);g.font=`700 ${1.15*u0}px Changa,Tahoma,sans-serif`;g.lineWidth=.28*u0;g.lineJoin='round';g.strokeStyle='rgba(6,9,18,.9)';g.strokeText(t,x,y-2.2*u0);g.fillStyle=this.noteC;g.fillText(t,x,y-2.2*u0)}
   this.nums=this.nums.filter(n=>(n.a+=dt)<.95);for(const n of this.nums){const[x,y]=pr(n.x,n.y,n.z),k=n.a/.95,s=(k<.12?.6+k/.12*.75:1.35-Math.min(.35,(k-.12)*1.6))*n.s*1.28*u0;const X=x+n.vx*k*2.2*u0,Y=y-(k*2.6-k*k*1.1)*u0;g.globalAlpha=k>.6?1-(k-.6)/.4:1;g.font=`800 ${s}px Changa,sans-serif`;g.lineWidth=s*.2;g.lineJoin='round';g.strokeStyle='rgba(10,6,16,.85)';g.strokeText(n.t,X,Y);g.fillStyle=n.c;g.fillText(n.t,X,Y)}g.globalAlpha=1}
- destroy(){this.dead=1;for(const id of[...this.views.keys()])this.drop(id);this.scene.traverse(o=>{if(o.isMesh||o.isInstancedMesh){o.geometry?.dispose();const m=o.material;if(m&&!Object.values(mmat).includes(m))m.dispose?.()}});// shapes and pictures made for this match alone: nothing of a match stays on the graphics chip after it
+ destroy(){this.dead=1;for(const id of[...this.views.keys()])this.drop(id);this.scene.traverse(o=>{if(o.isSkinnedMesh)o.skeleton?.dispose();if(o.isMesh||o.isInstancedMesh){o.geometry?.dispose();const m=o.material;if(m&&!Object.values(mmat).includes(m))m.dispose?.()}});// shapes and pictures made for this match alone: nothing of a match stays on the graphics chip after it
   const drop=g=>g?.dispose?.();for(const k in mcache){for(const g of[].concat(mcache[k]))drop(g);delete mcache[k]}for(const k in this)if(this[k]?.isBufferGeometry)drop(this[k]);for(const k in this.fans||{})drop(this.fans[k]);for(const c of[this.fx])for(const k in c||{})if(c[k]?.isBufferGeometry)drop(c[k]);this.fx.g?.dispose();
-  this.bm?.map.dispose();this.bm?.dispose();this.bm2?.dispose();this.glowT?.dispose();for(const t of this.world.own||[])t.dispose();this.r.renderLists.dispose();this.sun.shadow?.map?.dispose()}
+  this.bm?.map.dispose();this.bm?.dispose();this.bm2?.dispose();this.glowT?.dispose();for(const t of this.world.own||[])t.dispose();this.r.renderLists.dispose();this.sun.shadow?.map?.dispose();for(const L of this.bat?.values()||[])for(const m of L)m.dispose()}
 }
