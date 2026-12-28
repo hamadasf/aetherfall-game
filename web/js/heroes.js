@@ -1,6 +1,6 @@
 // The six heroes: every body, costume and weapon is modelled here in code; faces come from the painted portraits.
 import * as THREE from 'three';
-import {SMOOTH,stride,runLegs,runBody,plant,cut,shot,Blend} from './motion.js';
+import {smoothOf,beat,stride,runLegs,runBody,plant,cut,hasCut,cutHand,shot,snipe,Blend} from './motion.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {V,M,Builder,setDetail,loft,surf,strand,tube,gemGeo,ball,cyl,box,ring,blade,lerp,clamp,smooth,makeSkeleton,charMaterial} from './kit.js';
 import {PK,texImg} from './assets.js';
@@ -421,7 +421,7 @@ export class HeroModel{
     this.mesh.frustumCulled=false;this.mesh.castShadow=true;const B=BUILDS[id];if(B&&this.rig){this.mesh.scale.set(B.w,B.h,B.w);this.b.head.scale.setScalar(B.head)}this.group.add(this.mesh);this.time=Math.random()*9;this.ph=0;this.anim='idle';this.t=0;this.dur=1;this.spd=0;this.hy=0}
   play(a,dur=.5,hit=.34){if(a==='atk'){this.hit=hit;this.sw=!this.sw}this.anim=a;this.t=0;this.dur=dur;this.n=(this.n||0)+1}
   update(dt,spd=0,loco='idle'){
-    const SM=this.rig&&SMOOTH[this.id];this.time+=dt;this.spd=spd;this.ph+=dt*spd*(SM?2*PI/stride(spd):1.55);const u=this.mat.userData.u;u.uPulse.value=.85+.25*sin(this.time*3);if(u.uFlash.value>0){u.uFlash.value=Math.max(0,u.uFlash.value-dt*4)}this.fmat.userData.u.uFlash.value=u.uFlash.value*.6;if(this.wm)for(const m of this.wm){m.userData.u.uFlash.value=u.uFlash.value*.5;m.userData.u.uPulse.value=u.uPulse.value}
+    const SM=this.rig&&(this.sm||(this.sm=smoothOf(this.id,this.st)));this.time+=dt;this.spd=spd;this.ph+=dt*spd*(SM?2*PI/stride(spd,BUILDS[this.id]?.h||1):1.55);const u=this.mat.userData.u;u.uPulse.value=.85+.25*sin(this.time*3);if(u.uFlash.value>0){u.uFlash.value=Math.max(0,u.uFlash.value-dt*4)}this.fmat.userData.u.uFlash.value=u.uFlash.value*.6;if(this.wm)for(const m of this.wm){m.userData.u.uFlash.value=u.uFlash.value*.5;m.userData.u.uPulse.value=u.uPulse.value}
     let a=loco,t=0;if(this.dur){this.t+=dt/this.dur;if(this.t<1||this.anim==='die')t=Math.min(this.t,1);else this.dur=0;if(this.dur)a=this.anim}
     if(SM)this.smooth(dt,spd,a,t,SM);else this.ease(dt,spd,a,t);
     const fl=clamp(spd/7),T=this.time,wv=.05+.09*fl;
@@ -437,16 +437,24 @@ export class HeroModel{
   }
   /* legs and upper body blend on their own, so a hero can cut while the feet keep running */
   smooth(dt,spd,a,t,SM){const G=this.G||(this.G=legSize(this.id)),b=this.b,mv=spd>.5&&a!=='die'&&a!=='spin'&&a!=='recall';this.cutting=false;let P;
-    if(a==='run'){P=poseFor(this.st,'idle',0,0,0,this.time);runBody(P,this.id,SM,this.ph,spd)}
-    else if(a==='atk'&&this.id==='azar'){P=poseFor(this.st,'idle',0,0,0,this.time);const R={shR:P.shR,elR:P.elR,haR:P.haR,shL:P.shL,elL:P.elL,chest:P.chest,spine:[0,0,0],head:P.head,hr:[0,0,0],f:[.05,-.05,-.012]};this.cutting=cut(P,G,this.sw?0:1,t,this.hit,R)}
-    else if(this.id==='cela'&&(a==='atk'||a==='c1'||a==='c3')){P=poseFor(this.st,'idle',0,0,0,this.time);shot(P,G,RIG[this.id].loc,t,a==='atk'?this.hit:a==='c1'?.33:.49,{...P},a==='c3'?.3:0)}
-    else P=poseFor(this.st,a,t,this.ph,spd,this.time);
-    if(mv){if(a!=='run')P.hr[0]+=.1;runLegs(P,G,SM,this.ph,spd,P.hr[0])}
+    const st=this.st,idle=()=>poseFor(st,'idle',0,0,0,this.time);this.side='R';
+    if(a==='run'){P=idle();runBody(P,this.id,st,SM,this.ph,spd)}
+    else if(a==='atk'&&hasCut(st)){P=idle();const R={f:[.05,-.05,-.012],hr:[0,0,0]};for(const k of['shR','elR','haR','shL','elL','haL','chest','spine','head'])R[k]=P[k]||Z3;this.side=cutHand(st,this.sw?0:1);this.cutting=cut(P,G,st,this.sw?0:1,t,this.hit,R)}
+    else if(st==='bow'&&(a==='atk'||a==='c1'||a==='c3')){P=idle();shot(P,G,RIG[this.id].loc,t,a==='atk'?this.hit:a==='c1'?.33:.49,{...P},a==='c3'?.3:0)}
+    else if(this.id==='layal'&&(a==='atk'||a==='c3')){P=idle();snipe(P,G,RIG.layal.loc,t,a==='atk'?[this.hit]:[.262,.476,.69,.905].map(q=>q*.93),{...P})}
+    else{P=poseFor(st,a,a==='atk'?(t<this.hit?t/this.hit*.32:.32+(t-this.hit)/(1-this.hit)*.68):a[0]==='c'?beat(this.id,a,t,this.dur||1):t,this.ph,spd,this.time);if(st==='gun'&&a==='atk'&&this.sw)add3(P,'chest',0,.1*Math.sin(Math.min(1,t*1.4)*PI))}
+    // a hard hit rocks the trunk back; a sharp turn at speed leans into the bend
+    if(this.fl>0){this.fl=Math.max(0,this.fl-dt);if(a!=='die'){const q=sin(this.fl/.2*PI)*this.fk;add3(P,'chest',-.34*q,.16*q*this.fs);add3(P,'head',.22*q)}}
+    this.bank=(this.bank||0)+((mv?clamp((this.turn||0)*spd*.018,-.2,.2):0)-(this.bank||0))*Math.min(1,dt*9);P.hr[2]-=this.bank;
+    if(st==='tank'&&a!=='die')P.wpL=[-(P.shL[0]+P.elL[0]+(P.chest?.[0]||0)+(P.spine?.[0]||0)+P.hr[0])-.05,.45,0];
+    if(mv){if(a!=='run')P.hr[0]+=.1;runLegs(P,G,SM,this.ph,spd,P.hr[0],BUILDS[this.id]?.h||1)}
     const U=this.bu||(this.bu=new Blend()),L=this.bl||(this.bl=new Blend()),up=UP.filter(n=>b[n]);
     const act=a!=='run'&&a!=='idle';U.start(a+(act?this.n:''),b,up,act?(a==='atk'?.05:.09):.17);L.start(mv?'run':a+(act?this.n:''),b,LEGS,mv||!act?.15:.08,this.hy);U.step(dt);L.step(dt);
     for(const n of up)if(n!=='hips')U.put(b,n,P[n]||Z3);U.put(b,'hips',P.hr);for(const n of LEGS)L.put(b,n,P[n]||Z3);this.hy=L.val(P.hy);b.hips.position.y=1+this.hy}
   /* where the cutting edge is now, from guard to point, in world space */
-  edge(a,b){this.group.updateWorldMatrix(true,true);this.b.wpR.localToWorld(a.set(0,0,.38));this.b.wpR.localToWorld(b.set(0,0,1.22))}
+  edge(a,b){const w='wp'+this.side,C=WPN[this.id].find(q=>q[0]===w)||WPN[this.id][0],z=(.5-C[3][2])*C[2];this.group.updateWorldMatrix(true,true);this.b[w].localToWorld(a.set(0,0,z*.32));this.b[w].localToWorld(b.set(0,0,z*.98))}
+  /* k: 0..1 how hard, side: -1 or 1 */
+  flinch(k,side=1){this.fl=.2;this.fk=Math.min(1,k);this.fs=side}
   flash(c='#fff',v=.55){const u=this.mat.userData.u;u.uFlash.value=v;u.uFlashC.value.set(c)}
   opacity(o){for(const m of[this.mat,this.fmat,...(this.wm||[])]){const tr=o<1;if(m.transparent!==tr){m.transparent=tr;m.needsUpdate=true}m.opacity=o}this.mesh.castShadow=o>.6}
   dispose(){this.mat.dispose();this.wm?.forEach(m=>m.dispose());this.fmat.dispose();this.mesh.skeleton.dispose()}
