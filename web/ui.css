@@ -128,3 +128,4 @@ html[lang=en] .sheet>header .x[data-a=back]{transform:none}.emp{padding:3rem;tex
 .mvs,.mvs.r{background:linear-gradient(90deg,rgba(6,12,40,0) 34%,rgba(8,20,70,.84) 80%)}.mvs.r{background:linear-gradient(90deg,rgba(6,12,40,0) 34%,rgba(70,12,24,.84) 80%)}
 @keyframes mvp{from{transform:scale(2.4) rotate(-14deg);opacity:0}}@keyframes mvt{from{transform:translateX(3rem);opacity:0}}
 .hmst{display:flex;align-items:center;gap:.6rem;font-size:1rem}.hmst b{color:#ffe3a0}
+.dw .pt{width:2.9rem;height:2.9rem}.dw .pt img{width:100%;height:100%}.dw{min-height:3.2rem;padding-block:.22rem}.rks .chg{display:block;width:100%;left:0;right:0;padding:0 1.6rem;text-align:center;white-space:normal;font-size:1.05rem;transform:none}
