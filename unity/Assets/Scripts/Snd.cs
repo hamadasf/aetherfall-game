@@ -8,6 +8,8 @@ public class Snd : MonoBehaviour {
   /// the hero's own voice: a new cry waits for the last unless it matters more
   public static void Talk(string n, float v = .9f, bool over = false) { if (!I || !I.c.TryGetValue(n, out var a) || (I.talk.isPlaying && !over)) return; I.talk.Stop(); I.talk.clip = a; I.talk.volume = v; I.talk.pitch = n.StartsWith("v_") ? Random.Range(.94f, 1.05f) : 1; I.talk.Play(); }
   public static bool Talking => I && I.talk.isPlaying;
+  /// a sound that lasts as long as something is being done
+  AudioSource held; public static void Hold(string n, float v, bool on) { if (!I) return; if (!I.held) I.held = I.gameObject.AddComponent<AudioSource>(); if (!on) { I.held.Stop(); return; } if (!I.c.TryGetValue(n, out var a)) return; I.held.clip = a; I.held.volume = v; I.held.Play(); }
   void Update() { if (!tell.isPlaying && line.Count > 0) { tell.clip = c[line.Dequeue()]; tell.volume = 1; tell.Play(); } float w = tell.isPlaying ? .08f : .2f; music.volume = Mathf.MoveTowards(music.volume, w, Time.unscaledDeltaTime * .4f); }
   AudioSource Loop(string n, float v) { var q = gameObject.AddComponent<AudioSource>(); q.clip = c.TryGetValue(n, out var a) ? a : null; q.loop = true; q.volume = v; if (a) q.Play(); return q; }
   public static void Play(string n, float v, Vector3 at, float pitch = 1) { if (!I || !Game.I.me || !I.c.TryGetValue(n, out var a)) return; Vector3 d = at - Game.I.me.transform.position; v *= Mathf.Clamp01(1.15f - d.magnitude / 17); if (v < .03f) return; if (I.last.TryGetValue(n, out float l) && Time.unscaledTime - l < .05f) return; I.last[n] = Time.unscaledTime; var q = I.s[I.k++ % 20]; q.clip = a; q.volume = v; q.panStereo = Mathf.Clamp(d.x / 14, -.7f, .7f); q.pitch = pitch * Random.Range(.94f, 1.06f); q.Play(); }

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 /// Anything that can be struck: a hero, a soldier, a tower.
 public class Unit : MonoBehaviour {
   public static readonly List<Unit> All = new List<Unit>();
-  public int team; public float hp = 100, mhp = 100, radius = .6f, height = 2f; public bool isHero, isTower, guard; protected Vector3 kb;
+  public int team; public float hp = 100, mhp = 100, radius = .6f, height = 2f; public bool isHero, isTower, guard, wild; float slowT, slowK; bool cold; public float Sp => slowT > 0 ? 1 - slowK : 1; public bool Slowed => slowT > 0; protected Vector3 kb;
   Renderer[] rs; MaterialPropertyBlock mb; float fl; Color fc; static readonly int F = Shader.PropertyToID("_Flash");
   public bool Dead => hp <= 0;
   protected virtual void Awake() { All.Add(this); mb = new MaterialPropertyBlock(); }
@@ -19,14 +19,17 @@ public class Unit : MonoBehaviour {
     if (by == Game.I.me || this == Game.I.me) Game.I.hud.Number(this, d, crit, this == Game.I.me);
     if (hp <= 0) { hp = 0; Die(by); }
   }
+  /// heavier feet for a while; the stronger slow wins
+  public virtual void Slow(float k, float t) { if (Dead || isTower) return; bool fresh = slowT <= 0 || slowK <= .25f; if (slowT <= 0 || k >= slowK) slowK = k; slowT = Mathf.Max(slowT, t); if (fresh && k > .25f && Game.I.Near(transform.position) < 20) { Game.I.fx.Ring(transform.position, 1.5f, new Color(.35f, .65f, 1)); if (isHero) Game.I.hud.Word(this, "SLOWED", new Color(.6f, .85f, 1)); } }
   public virtual bool Hidden(int to) => false;
   protected virtual void Die(Unit by) { }
   protected virtual void Update() {
     if (kb.sqrMagnitude > .01f) { float m = kb.magnitude; if (!isTower) Move(kb / m, m * Time.deltaTime); kb *= Mathf.Exp(-7.5f * Time.deltaTime); }
-    if (fl <= 0 || rs == null) return; fl = Mathf.Max(0, fl - Time.deltaTime * (fl > .4f ? 2.6f : 5f)); Color c = fc; c.a = fl; mb.SetColor(F, c); foreach (var r in rs) if (r) r.SetPropertyBlock(fl > 0 ? mb : null);
+    if (slowT > 0) { slowT -= Time.deltaTime; if (slowK > .25f && !Dead && Random.value < Time.deltaTime * 16 && Game.I.Near(transform.position) < 20) Game.I.fx.Chill(transform.position, radius); } bool ice = slowT > 0 && slowK > .25f && !Dead;
+    if (rs == null || fl <= 0 && ice == cold) return; cold = ice; fl = Mathf.Max(0, fl - Time.deltaTime * (fl > .4f ? 2.6f : 5f)); bool h = fl > (ice ? .2f : 0); Color c = h ? fc : new Color(.25f, .5f, 1); c.a = h ? fl : .24f; mb.SetColor(F, c); foreach (var r in rs) if (r) r.SetPropertyBlock(h || ice ? mb : null);
   }
-  public static Unit Nearest(Vector3 p, int team, float range, System.Func<Unit, float> bias = null) {
-    Unit b = null; float bd = 1e9f; foreach (var u in All) { if (u.team == team || u.Dead || u.guard || u.Hidden(team)) continue; float d = Flat(u.transform.position - p).magnitude - u.radius; if (d > range) continue; float s = d + (bias?.Invoke(u) ?? 0); if (s < bd) { bd = s; b = u; } } return b;
+  public static Unit Nearest(Vector3 p, int team, float range, System.Func<Unit, float> bias = null, bool wild = false) {
+    Unit b = null; float bd = 1e9f; foreach (var u in All) { if (u.team == team || u.Dead || u.guard || u.wild && !wild || u.Hidden(team)) continue; float d = Flat(u.transform.position - p).magnitude - u.radius; if (d > range) continue; float s = d + (bias?.Invoke(u) ?? 0); if (s < bd) { bd = s; b = u; } } return b;
   }
   public static Vector3 Flat(Vector3 v) { v.y = 0; return v; }
   /// slide round towers instead of stopping at them
