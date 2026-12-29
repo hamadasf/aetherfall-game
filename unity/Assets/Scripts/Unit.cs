@@ -15,7 +15,7 @@ public class Unit : MonoBehaviour {
   public virtual void Hit(float d, Unit by, bool crit, Color c, float push = 2, Vector3? from = null) {
     if (Dead) return; hp -= d; bool h = by is Hero; fl = h ? .5f : .3f; fc = c;
     Vector3 dir = from.HasValue ? Flat(transform.position - from.Value).normalized : by ? Flat(transform.position - by.transform.position).normalized : Vector3.zero; Vector3 at = transform.position + Vector3.up * height * .55f - dir * radius * .7f;
-    Game.I.fx.Hit(at, dir, crit, h ? ((Hero)by).tint : new Color(1, .8f, .5f), h ? 1 : .45f); if (h) Snd.Play(crit ? "crit" + Random.Range(0, 2) : "hit" + Random.Range(0, 3), crit ? .9f : .6f, at); Knock(dir * push);
+    Game.I.fx.Hit(at, dir, crit, h ? ((Hero)by).tint : new Color(1, .8f, .5f), h ? 1 : .45f); if (h) Snd.Play("clang" + Random.Range(0, 3), crit ? .75f : .5f, at); if (h) Snd.Play(crit ? "crit" + Random.Range(0, 2) : "hit" + Random.Range(0, 3), crit ? .9f : .6f, at); Knock(dir * push);
     if (by == Game.I.me || this == Game.I.me) Game.I.hud.Number(this, d, crit, this == Game.I.me);
     if (hp <= 0) { hp = 0; Die(by); }
   }

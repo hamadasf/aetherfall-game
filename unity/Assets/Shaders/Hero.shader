@@ -1,10 +1,10 @@
 Shader "Valoryx/Lit" {
- Properties { _BaseMap("Colour",2D)="white"{} _NMap("Relief",2D)="bump"{} _MMap("Metal, shade, smooth",2D)="black"{} _Color("Tint",Color)=(1,1,1,1) _Relief("Relief",Range(0,2))=1 _Rim("Rim",Color)=(.5,.65,1,1) _RimK("Rim strength",Range(0,2))=.5 _Flash("Flash",Color)=(1,.3,.25,0) _Smooth("Smooth",Range(0,1))=1 _VCol("Vertex colour",Float)=0 _Cut("Cut",Range(0,1))=0 _Team("Red team",Float)=0 _Emis("Fire in the picture",Float)=0 _RimT("Team edge",Color)=(0,0,0,0) _Diss("Burning away",Range(0,1))=0 _Fill("Fill light",Range(0,1))=0 [Enum(Off,0,Back,2)]_Cull("Cull",Float)=2 }
+ Properties { _BaseMap("Colour",2D)="white"{} _NMap("Relief",2D)="bump"{} _MMap("Metal, shade, smooth",2D)="black"{} _Color("Tint",Color)=(1,1,1,1) _Relief("Relief",Range(0,2))=1 _Rim("Rim",Color)=(.5,.65,1,1) _RimK("Rim strength",Range(0,2))=.5 _Flash("Flash",Color)=(1,.3,.25,0) _Smooth("Smooth",Range(0,1))=1 _VCol("Vertex colour",Float)=0 _Cut("Cut",Range(0,1))=0 _Team("Red team",Float)=0 _Emis("Fire in the picture",Float)=0 _Fade("See through",Range(0,1))=0 _RimT("Team edge",Color)=(0,0,0,0) _Diss("Burning away",Range(0,1))=0 _Fill("Fill light",Range(0,1))=0 [Enum(Off,0,Back,2)]_Cull("Cull",Float)=2 }
  SubShader { Tags{"RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" "Queue"="Geometry"}
  HLSLINCLUDE
  #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
  CBUFFER_START(UnityPerMaterial)
- float4 _BaseMap_ST,_Color,_Rim,_Flash; float _Relief,_RimK,_Smooth,_VCol,_Cut,_Cull,_Fill,_Team,_Emis,_Diss;float4 _RimT;
+ float4 _BaseMap_ST,_Color,_Rim,_Flash; float _Relief,_RimK,_Smooth,_VCol,_Cut,_Cull,_Fill,_Team,_Emis,_Diss,_Fade;float4 _RimT;
  CBUFFER_END
  TEXTURE2D(_BaseMap);SAMPLER(sampler_BaseMap);TEXTURE2D(_NMap);SAMPLER(sampler_NMap);TEXTURE2D(_MMap);SAMPLER(sampler_MMap);
  ENDHLSL
@@ -25,6 +25,7 @@ Shader "Valoryx/Lit" {
   float n3(float3 p){float3 i=floor(p),f=frac(p);f=f*f*(3-2*f);return lerp(lerp(lerp(h3(i),h3(i+float3(1,0,0)),f.x),lerp(h3(i+float3(0,1,0)),h3(i+float3(1,1,0)),f.x),f.y),lerp(lerp(h3(i+float3(0,0,1)),h3(i+float3(1,0,1)),f.x),lerp(h3(i+float3(0,1,1)),h3(i+1),f.x),f.y),f.z);}
   half luminance_(half3 q){return dot(q,half3(.3,.55,.15));}
   half4 frag(V i,bool face:SV_IsFrontFace):SV_Target{UNITY_SETUP_INSTANCE_ID(i);
+   if(_Fade>0){float2 px=fmod(floor(i.p.xy),4);const float D[16]={.03,.53,.16,.66,.78,.28,.91,.41,.22,.72,.09,.59,.97,.47,.84,.34};clip(D[(int)(px.y*4+px.x)]-_Fade);}
    half3 alb;half4 m;float3 N=normalize(i.n)*(face?1:-1);
    if(_VCol>.5){alb=i.c.rgb;half mx=max(alb.r,max(alb.g,alb.b)),mn=min(alb.r,min(alb.g,alb.b));m=half4(smoothstep(.35,.15,(mx-mn)/max(mx,.01))*.5,1,0,.45);}
    else{half4 t=SAMPLE_TEXTURE2D(_BaseMap,sampler_BaseMap,i.uv);clip(t.a-_Cut);alb=t.rgb;m=SAMPLE_TEXTURE2D(_MMap,sampler_MMap,i.uv);
@@ -37,7 +38,7 @@ Shader "Valoryx/Lit" {
    InputData d=(InputData)0;d.positionWS=i.w;d.normalWS=N;d.viewDirectionWS=GetWorldSpaceNormalizeViewDir(i.w);d.shadowCoord=TransformWorldToShadowCoord(i.w);d.fogCoord=i.fog;d.bakedGI=SampleSH(N);d.normalizedScreenSpaceUV=GetNormalizedScreenSpaceUV(i.p);d.shadowMask=half4(1,1,1,1);
    SurfaceData s=(SurfaceData)0;s.albedo=alb;s.metallic=m.r;s.smoothness=m.a*_Smooth;s.occlusion=m.g;s.alpha=1;
    half4 c=UniversalFragmentPBR(d,s);
-   half r=pow(1-saturate(dot(N,d.viewDirectionWS)),3)*saturate(N.y*.5+.65);c.rgb+=_Rim.rgb*r*_RimK*(alb+.12)+_RimT.rgb*pow(1-saturate(dot(N,d.viewDirectionWS)),2.6)*.42;
+   half r=pow(1-saturate(dot(N,d.viewDirectionWS)),3)*saturate(N.y*.5+.65);c.rgb+=_Rim.rgb*r*_RimK*(alb+.12)+_RimT.rgb*pow(1-saturate(dot(N,d.viewDirectionWS)),3)*.24;
    c.rgb+=alb*_Fill*(.55+.45*saturate(dot(N,d.viewDirectionWS)));c.rgb+=_Flash.rgb*_Flash.a*(.35+.65*r+luminance_(alb));{float3 q=_VL.xyz-i.w;float m=length(q),a=saturate(1-m/max(_VL.w,.01));c.rgb+=(alb+.06)*_VC.rgb*a*a*(.3+.7*saturate(dot(N,q/max(m,.01))));}c.rgb+=em+burn*half3(3.2,1.1,.25);c.rgb=MixFog(c.rgb,i.fog);return half4(c.rgb,1);}
   ENDHLSL }
  Pass { Name "ShadowCaster" Tags{"LightMode"="ShadowCaster"} ZWrite On ColorMask 0 Cull Off

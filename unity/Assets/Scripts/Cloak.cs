@@ -16,7 +16,7 @@ using UnityEngine;
   Quaternion Frame(int k) { int i = k % X, j = k / X; Vector3 x = p[I(Mathf.Min(X - 1, i + 1), j)] - p[I(Mathf.Max(0, i - 1), j)], y = p[I(i, Mathf.Max(0, j - 1))] - p[I(i, Mathf.Min(Y - 1, j + 1))]; Vector3 n = Vector3.Cross(x, y); return n.sqrMagnitude < 1e-10f ? Quaternion.identity : Quaternion.LookRotation(n, y); }
   void LateUpdate() {
     if (!ok) return; float dt = Mathf.Min(Time.deltaTime, .05f); Vector3 mv = transform.position - last; last = transform.position; if (mv.magnitude > 2.5f) for (int i = 0; i < N; i++) { p[i] += mv; q[i] += mv; pin0[i] += mv; }
-    for (int i = 0; i < N; i++) pin[i] = chest.TransformPoint(rest[i]); acc += dt; const float h = 1 / 90f; int n = Mathf.Min(5, Mathf.FloorToInt(acc / h)); acc = Mathf.Min(acc - n * h, h);
+    for (int i = 0; i < N; i++) pin[i] = chest.TransformPoint(rest[i]); acc += dt; const float h = 1 / 75f; int n = Mathf.Min(4, Mathf.FloorToInt(acc / h)); acc = Mathf.Min(acc - n * h, h);
     Vector3 back = -transform.forward; float time = Time.time + seed;
     for (int s = 1; s <= n; s++) { float f = s / (float)n; Step(h, f, back, time + s * h); } if (n > 0) System.Array.Copy(pin, pin0, N);
     for (int i = 0; i < N; i++) if (i < X) p[i] = pin[i]; for (int i = 0; i < N; i++) t[i].SetPositionAndRotation(p[i], Frame(i) * off[i]);
@@ -29,7 +29,7 @@ using UnityEngine;
       Vector3 w = new Vector3(Mathf.PerlinNoise(time * .7f, k * .13f) - .5f, 0, Mathf.PerlinNoise(k * .17f, time * .8f) - .42f) * 2.6f + nr * (Mathf.PerlinNoise(time * 2.6f + k % X * .45f, j * .4f - time * 3.4f) - .5f) * (3 + sp * 3.6f);
       Vector3 g = new Vector3(0, -15, 0) - nr * cut * 2.7f - v * .75f + w; q[k] = p[k]; p[k] += (v + g * h) * h; p[k] = Vector3.Lerp(p[k], a, j == 1 ? .2f : j == 2 ? .035f : .0035f);
     }
-    for (int it = 0; it < 5; it++) {
+    for (int it = 0; it < 4; it++) {
       for (int e = 0; e < th.Length; e++) { var c = th[e]; Vector3 d = p[c.b] - p[c.a]; float m = d.magnitude; if (m < 1e-5f) continue; d *= (m - c.l) / m * c.k; bool A = c.a < X, B = c.b < X; if (A && B) continue; if (A) p[c.b] -= d; else if (B) p[c.a] += d; else { p[c.a] += d * .5f; p[c.b] -= d * .5f; } }
       if (it % 2 == 1) continue;
       for (int c = 0; c < caps.Length; c++) { Vector3 a = caps[c].a.position, b = caps[c].b.position - a; float r = caps[c].r * S, bb = b.sqrMagnitude; for (int k = X; k < N; k++) { float u = Mathf.Clamp01(Vector3.Dot(p[k] - a, b) / bb); Vector3 d = p[k] - a - b * u; float m = d.sqrMagnitude; if (m < r * r) { m = Mathf.Sqrt(m); Vector3 o = m < 1e-4f ? back : d / m; if (c < 2 && Vector3.Dot(o, back) < .15f) o = (o + back * 1.4f).normalized; p[k] = a + b * u + o * r; } } }
