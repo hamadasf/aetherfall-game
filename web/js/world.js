@@ -5,7 +5,7 @@ import {PK,GT,TR} from './assets.js';
 import {V,M,surf,loft,strand,tube,gemGeo,ball,cyl,box,ring,lerp,clamp,smooth} from './kit.js';
 export const S=130/1254,HALF=65,w=px=>(px-627)*S,px=x=>x/S+627,P=(x,y)=>({x:w(x),z:w(y)});
 const PI=Math.PI;
-export const CORE={B:P(160,1048),R:P(1094,166)},SPAWN={B:P(82,1140),R:P(1172,78)},CART={B:P(222,1150),R:P(1016,52)},BASE={B:P(143,1066),R:P(1108,140)};
+export const CORE={B:P(160,1048),R:P(1094,166)},SPAWN={B:P(82,1140),R:P(1172,78)},BASE={B:P(143,1066),R:P(1108,140)};
 export const LANES={ // blue → red, map pixels
  top:[[100,985],[110,350],[128,265],[165,200],[215,155],[290,126],[1010,106]].map(p=>P(...p)),
  mid:[[215,985],[1035,212]].map(p=>P(...p)),
@@ -46,7 +46,7 @@ const wob=(x,z)=>Math.sin(x*.55+z*.3)*.35+Math.sin(z*.9-x*.4)*.25;
 const RW=(x,z)=>3.7+wob(x,z)+1.7*Math.max(0,1-Math.hypot(x-CAMPS[12].x,z-CAMPS[12].z)/9)+1.7*Math.max(0,1-Math.hypot(x-CAMPS[13].x,z-CAMPS[13].z)/9);
 export function height(x,z){const r=waterD(x,z);if(r>1)return 0;if(LAY==='brawl')return -1.0*(1-smooth(-1.2,.6,r))*smooth(3.6,5,laneD(x,z));return -.62*(1-smooth(-2,.6,r))}
 /* raised jungle walls: a distance field, positive inside the rock */
-export const OBST=[];for(const k of['B','R'])OBST.push({x:CART[k].x,z:CART[k].z,r:1.9});
+export const OBST=[];
 const carveD=(x,z)=>{let d=1e9;for(const l of CARVE)d=Math.min(d,lineD(l,x,z));return d};
 const isleD=(x,z)=>{let d=-1e9;for(const o of ISLE)for(let i=0;i<o.p.length-1;i++){const a=o.p[i],b=o.p[i+1],dx=b.x-a.x,dz=b.z-a.z,t=clamp(((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz));d=Math.max(d,lerp(o.r[i],o.r[i+1],t)-Math.hypot(a.x+dx*t-x,a.z+dz*t-z))}return d};
 const openF=(x,z)=>{const n=.5*Math.sin(x*.7+z*.31)+.35*Math.sin(z*.93-x*.45+2)+.25*Math.sin(x*1.7-z*1.3);const out=Math.max(Math.abs(x),Math.abs(z))-61.6+n*.3,cn=(Math.abs(x+z)-101)*.707+n*.6;let d=isleD(x,z)+n*.3;d=Math.max(d,(x+z<0?1:-1)*(x+z<0?cn:-cn),out);return Math.min(d,baseD(x,z)-12.6,laneD(x,z)-4.2)};

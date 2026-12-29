@@ -82,15 +82,15 @@ public class MainActivity extends Activity {
       if (Build.VERSION.SDK_INT < 29 || jpeg == null || jpeg.length() > 6000000) return false;
       try {
         ContentValues c = new ContentValues();
-        c.put("_display_name", "Aetherfall-" + System.currentTimeMillis() + ".jpg");
+        c.put("_display_name", "VALORYX-" + System.currentTimeMillis() + ".jpg");
         c.put("mime_type", "image/jpeg");
-        c.put("relative_path", "Pictures/Aetherfall");
+        c.put("relative_path", "Pictures/VALORYX");
         Uri u = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, c);
         if (u == null) return false;
         OutputStream o = getContentResolver().openOutputStream(u);
         try { o.write(Base64.decode(jpeg, Base64.DEFAULT)); } finally { o.close(); }
         final Intent i = new Intent(Intent.ACTION_SEND).setType("image/jpeg").putExtra(Intent.EXTRA_STREAM, u).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-        runOnUiThread(new Runnable() { @Override public void run() { startActivity(Intent.createChooser(i, "Aetherfall")); } });
+        runOnUiThread(new Runnable() { @Override public void run() { startActivity(Intent.createChooser(i, "VALORYX")); } });
         return true;
       } catch (Exception e) {
         return false;
@@ -138,6 +138,7 @@ public class MainActivity extends Activity {
     if (p.endsWith(".css")) return "text/css";
     if (p.endsWith(".json")) return "application/json";
     if (p.endsWith(".mp3")) return "audio/mpeg";
+    if (p.endsWith(".webm")) return "video/webm";
     if (p.endsWith(".webp")) return "image/webp";
     if (p.endsWith("/") || p.endsWith(".html")) return "text/html";
     return "application/octet-stream";

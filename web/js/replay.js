@@ -12,7 +12,7 @@ export function record(sim,log=[],n=0){
  const me=sim.me,rec={log,n,on:true};let busy=0,last={d:-1,a:0,f:'',c:0,g:null,tp:sim.o.set?.tp||'',al:me.autoLv?1:0,rc:me.recall||0},tap=null;
  const put=(...e)=>{if(rec.on)log.push([rec.n,...e])};
  for(const k of ACTS){const f=sim[k].bind(sim);sim[k]=(u,...a)=>{if(busy||u!==me)return f(u,...a);
-   if(k==='cast'||k==='wait'||k==='spell')a[1]=vec(a[1]);busy++;try{const r=f(u,...a);if(r!==false||k==='spell')put(k,...a.map(v=>v&&v.kind?{u:v.id}:v));return r}finally{busy--}}}
+   if(k==='cast'||k==='wait'||k==='spell')a[1]=vec(a[1]);busy++;try{const r=f(u,...a);/* letting go of a target answers false too, so it is always written */if(r!==false||k==='spell'||k==='toggleFocus')put(k,...a.map(v=>v&&v.kind?{u:v.id}:v));return r}finally{busy--}}}
  {const f=sim.order.bind(sim);sim.order=(k,by)=>{if(busy||by!==me)return f(k,by);busy++;try{const r=f(k,by);put('order',k);return r}finally{busy--}}}
  const tick=sim.tick.bind(sim);
  sim.tick=dt=>{const c=sim.ctl||(sim.ctl={mx:0,mz:0}),d=snap(c.mx,c.mz);[c.mx,c.mz]=dirOf(d);const a=c.atk?1:0,f=c.focusKind||'',tp=sim.o.set?.tp||'',al=me.autoLv?1:0;

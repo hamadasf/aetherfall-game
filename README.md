@@ -1,9 +1,11 @@
-# ساحة الأثير – Aetherfall
+# VALORYX – Battle for Glory
+
+![VALORYX](web/a/logo.webp)
 
 لعبة MOBA ثلاثية الأبعاد ضد الكمبيوتر، لأندرويد 7 أو أحدث. بتشتغل من غير إنترنت.
 
 ## التنزيل
-**[نزّل Aetherfall.apk](https://github.com/hamadasf/aetherfall-game/raw/main/download/Aetherfall.apk)** (إصدار 2.2.0) وافتحه على الموبايل.
+**[نزّل VALORYX.apk](https://github.com/hamadasf/aetherfall-game/raw/main/download/VALORYX.apk)** (إصدار 3.0.0) وافتحه على الموبايل.
 
 ## الملفات
 - `web/` اللعبة نفسها: الكود والرسومات والمجسمات
