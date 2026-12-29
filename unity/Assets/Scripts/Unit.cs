@@ -3,21 +3,25 @@ using System.Collections.Generic;
 /// Anything that can be struck: a hero, a soldier, a tower.
 public class Unit : MonoBehaviour {
   public static readonly List<Unit> All = new List<Unit>();
-  public int team; public float hp = 100, mhp = 100, radius = .6f, height = 2f; public bool isHero, isTower;
+  public int team; public float hp = 100, mhp = 100, radius = .6f, height = 2f; public bool isHero, isTower; protected Vector3 kb;
   Renderer[] rs; MaterialPropertyBlock mb; float fl; Color fc; static readonly int F = Shader.PropertyToID("_Flash");
   public bool Dead => hp <= 0;
   protected virtual void Awake() { All.Add(this); mb = new MaterialPropertyBlock(); }
   void OnDestroy() { All.Remove(this); }
+  protected void Unlist() => All.Remove(this);
   public void Bind() { rs = GetComponentsInChildren<Renderer>(); }
-  public virtual void Hit(float d, Unit by, bool crit, Color c) {
-    if (Dead) return; hp -= d; fl = by is Hero ? .5f : .3f; fc = c;
-    Vector3 dir = by ? (transform.position - by.transform.position).normalized : Vector3.zero;
-    Game.I.fx.Hit(transform.position + Vector3.up * height * .55f - dir * radius * .7f, dir, crit, by is Hero h ? h.tint : new Color(1, .8f, .5f));
+  public virtual void Knock(Vector3 v) { if (v.sqrMagnitude > kb.sqrMagnitude) kb = Flat(v); }
+  /// push: how hard the blow throws, in metres a second
+  public virtual void Hit(float d, Unit by, bool crit, Color c, float push = 2, Vector3? from = null) {
+    if (Dead) return; hp -= d; bool h = by is Hero; fl = h ? .5f : .3f; fc = c;
+    Vector3 dir = from.HasValue ? Flat(transform.position - from.Value).normalized : by ? Flat(transform.position - by.transform.position).normalized : Vector3.zero; Vector3 at = transform.position + Vector3.up * height * .55f - dir * radius * .7f;
+    Game.I.fx.Hit(at, dir, crit, h ? ((Hero)by).tint : new Color(1, .8f, .5f), h ? 1 : .45f); if (h) Snd.Play(crit ? "crit" + Random.Range(0, 2) : "hit" + Random.Range(0, 3), crit ? .9f : .6f, at); Knock(dir * push);
     if (by == Game.I.me || this == Game.I.me) Game.I.hud.Number(this, d, crit, this == Game.I.me);
     if (hp <= 0) { hp = 0; Die(by); }
   }
   protected virtual void Die(Unit by) { }
   protected virtual void Update() {
+    if (kb.sqrMagnitude > .01f) { float m = kb.magnitude; if (!isTower) Move(kb / m, m * Time.deltaTime); kb *= Mathf.Exp(-7.5f * Time.deltaTime); }
     if (fl <= 0 || rs == null) return; fl = Mathf.Max(0, fl - Time.deltaTime * (fl > .4f ? 2.6f : 5f)); Color c = fc; c.a = fl; mb.SetColor(F, c); foreach (var r in rs) if (r) r.SetPropertyBlock(fl > 0 ? mb : null);
   }
   public static Unit Nearest(Vector3 p, int team, float range, System.Func<Unit, float> bias = null) {
