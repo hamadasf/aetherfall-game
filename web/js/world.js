@@ -254,7 +254,8 @@ vec3 wp0=(instanceMatrix*vec4(0.,0.,0.,1.)).xyz;transformed.xz+=vec2(sin(uT*1.7+
 const N=130,grid=new Uint8Array(N*N);
 export const blocked=(x,z,r=.55)=>{if(Math.abs(x)>62.6||Math.abs(z)>62.6||LAY!=='brawl'&&Math.abs(x+z)>103-r&&baseD(x,z)>11||wallD(x,z)>-r)return true;for(const o of OBST){const d=o.r+r;if((o.x-x)**2+(o.z-z)**2<d*d)return true}return false};
 const inside=(x,z)=>{const p=60.6;if(Math.abs(x)<p&&Math.abs(z)<p)return true;return baseD(x,z)<11};
-export function initNav(){for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x=i+.5-HALF,z=j+.5-HALF;grid[j*N+i]=(!inside(x,z)||blocked(x,z,.6)||Math.hypot(x-CORE.B.x,z-CORE.B.z)<3.4||Math.hypot(x-CORE.R.x,z-CORE.R.z)<3.4)?1:0}}
+export function initNav(){for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x=i+.5-HALF,z=j+.5-HALF;grid[j*N+i]=(!inside(x,z)||blocked(x,z,.6)||Math.hypot(x-CORE.B.x,z-CORE.B.z)<3.4||Math.hypot(x-CORE.R.x,z-CORE.R.z)<3.4)?1:0}
+ for(const t of TOWERS){if(LAY==='brawl'&&t.lane!=='mid')continue;/* the way leads round a tower, not into it */for(let j=0;j<N;j++)for(let i=0;i<N;i++)if(Math.hypot(i+.5-HALF-t.x,j+.5-HALF-t.z)<2.3)grid[j*N+i]=1}}
 export const okPos=(x,z)=>inside(x,z);
 /* a push or a dash may carry a unit over the edge, where every step is refused: the nearest place inside the map */
 export const keepIn=(x,z)=>{if(inside(x,z))return null;const c=60.5,q={x:Math.max(-c,Math.min(c,x)),z:Math.max(-c,Math.min(c,z))};let d=Math.hypot(q.x-x,q.z-z);for(const t of['B','R']){const b=BASE[t],l=Math.hypot(x-b.x,z-b.z)||1,e=l-10.9;if(e<d){d=e;q.x=b.x+(x-b.x)/l*10.9;q.z=b.z+(z-b.z)/l*10.9}}return q};

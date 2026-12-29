@@ -25,17 +25,17 @@ export const HEROES={
   sk:[{n:'نصلا الزمرد',d:'ينقضّ إلى الأمام ويضرب من حوله. إذا قتل بطلًا عادت المهارة فورًا.',aim:'dir',rng:7,w:1.6,cd:[8,7.4,6.8,6.2,5.6],mp:35,b:105,l:42,atk:.95,dash:1},
       {n:'عباءة الظل',d:'يختفي ثانيتين ونصفًا ويركض أسرع، وضربته التالية مضاعفة الضرر.',aim:'self',rng:0,cd:[16,15,14,13,12],mp:50,b:60,l:35,atk:.7},
       {n:'مخالب الريح',d:'ست طعنات خاطفة حول أقرب عدو، أقوى على من قلّ دمه.',aim:'unit',rng:6.5,cd:[36,31,26],mp:90,b:46,l:25,atk:.4}]},
- cela:{n:'سيلا',en:'Cela',title:'جناح الفجر',role:'رامية',rk:'mm',spec:'هجوم بعيد / مطاردة',pas:{n:'ريش الفجر',d:'كل ضربة عادية تزيد سرعة هجومها 5% حتى 6 مرات.'},lane:'bot',hp:1460,hpL:120,atk:116,atkL:9.5,arm:23,armL:2.9,spd:7.1,range:9,as:1.02,ranged:1,col:'#6fc0ff',st:[3,9,7,6],bonus:1,
+ cela:{n:'سيلا',en:'Cela',title:'جناح الفجر',role:'رامية',rk:'mm',spec:'هجوم بعيد / مطاردة',pas:{n:'ريش الفجر',d:'كل ضربة عادية تزيد سرعة هجومها 5% حتى 6 مرات.'},lane:'bot',hp:1440,hpL:117,atk:113,atkL:9.1,arm:23,armL:2.9,spd:7.1,range:9,as:1.02,ranged:1,col:'#6fc0ff',st:[3,9,7,6],bonus:1,
   story:'قوسها من ريش طائر الفجر، وسهمها يصل قبل صوته.',
   sk:[{n:'وابل السهام',d:'ثلاثة أسهم بلورية معًا.',aim:'dir',rng:13.5,w:2.4,cd:[7,6.5,6,5.5,5],mp:40,b:78,l:30,atk:.7},
       {n:'جناح الهلال',d:'قفزة خفيفة وزيادة في سرعة الهجوم 3 ثوانٍ.',aim:'dir',rng:5.6,w:1,cd:[12,11,10,9,8],mp:35,b:0,l:0,dash:1},
       {n:'سهم السماء',d:'سهم ضخم يعبر الخريطة ويشلّ أول بطل يصيبه.',aim:'dir',rng:120,w:2.4,cd:[46,40,34],mp:100,b:260,l:135,atk:1.1,stun:1.2}]},
- sidra:{n:'إيلوين',en:'Elowyn',title:'حارسة الشجرة المباركة',role:'داعمة',rk:'sup',spec:'شفاء / حماية',pas:{n:'ندى الشجرة',d:'كلما أصابت مهارتها عدوًا أو ساعدت زميلًا، استعاد أضعف زميل قريب 4% من دمه.'},lane:'roam',hp:1560,hpL:130,atk:70,atkL:4,ap:80,apL:12,arm:26,armL:3.2,spd:7.0,range:8,as:.85,ranged:1,magic:1,col:'#ff8fa8',st:[5,4,9,4],
+ sidra:{n:'إيلوين',en:'Elowyn',title:'حارسة الشجرة المباركة',role:'داعمة',rk:'sup',spec:'شفاء / حماية',pas:{n:'ندى الشجرة',d:'كلما أصابت مهارتها عدوًا أو ساعدت زميلًا، استعاد أضعف زميل قريب 4% من دمه.'},lane:'roam',hp:1530,hpL:126,atk:70,atkL:4,ap:80,apL:12,arm:26,armL:3.2,spd:7.0,range:8,as:.85,ranged:1,magic:1,col:'#ff8fa8',st:[5,4,9,4],
   story:'يوم وُلدت أزهرت الشجرة العتيقة في عزّ الشتاء. ومنذ ذلك اليوم ينبت الورد حيث تمشي.',
   sk:[{n:'نسمة الورد',d:'موجة ورد تعبر الجميع: تؤذي الأعداء وتعيد الدم إلى الزملاء في طريقها.',aim:'dir',rng:12,w:2.2,cd:[7,6.5,6,5.5,5],mp:50,b:80,l:34,ap:.55,hb:98,hl:42,hap:.45},
       {n:'درع البتلات',d:'درع لها ولأضعف زميل قريب، مع سرعة حركة لثانيتين.',aim:'self',rng:8,cd:[13,12,11,10,9],mp:60,b:0,l:0,sh:190,shL:80,shAp:.7},
       {n:'بستان الحياة',d:'وردة عملاقة تتفتح على الأرض: تثبّت الأعداء لحظة وتبطّئهم، وتشفي زملاءك 5 ثوانٍ.',aim:'point',rng:11,r:5.2,cd:[50,44,38],mp:120,b:120,l:70,ap:.5,hb:55,hl:28,hap:.16,stun:1}]},
- dahham:{n:'درافوك',en:'Dravok',title:'صيّاد الأعماق',role:'دبابة',rk:'tank',spec:'سحب / تثبيت',pas:{n:'تيّار الأعماق',d:'إذا لم يُضرب 4 ثوانٍ زادت سرعته 14% وعاد دمه بالتدريج.'},lane:'roam',hp:2300,hpL:226,atk:96,atkL:6,arm:42,armL:5.4,spd:6.8,range:2.7,as:.78,col:'#2fd0b0',st:[9,5,9,6],
+ dahham:{n:'درافوك',en:'Dravok',title:'صيّاد الأعماق',role:'دبابة',rk:'tank',spec:'سحب / تثبيت',pas:{n:'تيّار الأعماق',d:'إذا لم يُضرب 4 ثوانٍ زادت سرعته 14% وعاد دمه بالتدريج.'},lane:'roam',hp:2420,hpL:238,atk:102,atkL:6.6,arm:44,armL:5.6,spd:6.8,range:2.7,as:.78,col:'#2fd0b0',st:[9,5,9,6],
   story:'نزلت مرساته إلى قاع البحر الأسود، وصعدت معه لعنة لا تدع أحدًا يهرب.',
   sk:[{n:'خُطّاف المرساة',d:'يرمي مرساة بسلسلة. أول عدو تمسكه يُشلّ ويُسحب إليه.',aim:'dir',rng:12,w:1.5,cd:[13,12,11,10,9],mp:60,b:135,l:60,atk:.6,stun:.75},
       {n:'ضربة المدّ',d:'يدير السلسلة حوله، فيؤذي الأعداء ويبطّئهم 65%.',aim:'self',rng:4,cd:[9,8.5,8,7.5,7],mp:45,b:90,l:40,atk:.4,hpk:.03,slow:.65},
@@ -60,7 +60,7 @@ export const HEROES={
   sk:[{n:'وشاح الضباب',d:'تختفي 3 ثوانٍ وتركض أسرع 30%، وتجهّز رصاصة صامتة.',aim:'self',rng:0,cd:[13,12,11,10,9],mp:45,b:0,l:0},
       {n:'رصاصة الدفع',d:'طلقة قريبة تدفع الأعداء إلى الخلف وتعيدها هي خطوة.',aim:'dir',rng:5.5,w:5,cone:1,cd:[12,11,10,9,8],mp:45,b:90,l:38,atk:.6},
       {n:'رصاص القدر',d:'تستهدف بطلًا من بعيد وتطلق 4 رصاصات. أي بطل يعترضها يتلقاها بدلًا منه.',aim:'unit',heroesOnly:true,rng:26,cd:[44,38,32],mp:110,b:145,l:64,atk:.66}]},
- kairn:{n:'كايرن',en:'Kairn',title:'شبح الكسوف',role:'سفّاح',rk:'ass',spec:'اغتيال / تنقّل',pas:{n:'وسم الكسوف',d:'منجله يترك على خصمه وسمًا 4 ثوانٍ. مرساة الظل ودائرة الكسوف تفجّران الوسم: ضرر إضافي وسرعة أعلى 30% لثانيتين.'},lane:'jungle',hp:1840,hpL:163,atk:142,atkL:12.5,arm:25,armL:3.2,spd:7.5,range:2.6,as:1.02,col:'#ff5a2a',st:[4,10,8,9],
+ kairn:{n:'كايرن',en:'Kairn',title:'شبح الكسوف',role:'سفّاح',rk:'ass',spec:'اغتيال / تنقّل',pas:{n:'وسم الكسوف',d:'منجله يترك على خصمه وسمًا 4 ثوانٍ. مرساة الظل ودائرة الكسوف تفجّران الوسم: ضرر إضافي وسرعة أعلى 30% لثانيتين.'},lane:'jungle',hp:1900,hpL:170,atk:148,atkL:13.2,arm:25,armL:3.2,spd:7.5,range:2.6,as:1.02,col:'#ff5a2a',st:[4,10,8,9],
   story:'وُلد في الدقيقة التي اختفت فيها الشمس. ومنذ ذلك اليوم لا ظلّ له، لأنه هو الظل.',
   sk:[{n:'قوس المنجل',d:'ضربة واسعة أمامه تؤذي الأعداء وتترك عليهم وسم الكسوف.',aim:'dir',rng:5,w:5,cone:1,cd:[7,6.5,6,5.5,5],mp:35,b:128,l:50,atk:.95},
       {n:'مرساة الظل',d:'يرمي خنجرًا بسلسلة يؤذي أول عدو. اضغط ثانيةً خلال ثانيتين ونصف لينتقل إلى مكانه.',aim:'dir',rng:9,w:1.3,cd:[13,12,11,10,9],mp:45,b:75,l:34,atk:.6,dash:1},
@@ -85,7 +85,7 @@ export const HEROES={
   sk:[{n:'مدار اللوتس',d:'نصل يطير في قوس ثم يعود إليها، ويؤذي الأعداء ذهابًا وإيابًا.',aim:'dir',rng:10.5,w:2.2,cd:[7,6.6,6.2,5.8,5.4],mp:45,b:90,l:34,ap:.49},
       {n:'دفعة المروحة',d:'هبّة ريح تؤذي الأعداء أمامها وتدفعهم، وتزيد سرعتها ثانيتين.',aim:'dir',rng:6,w:5.5,cone:1,cd:[12,11,10,9,8],mp:50,b:85,l:38,ap:.42},
       {n:'حديقة الشفرات',d:'زهرة عملاقة تُطبق بتلاتها على المكان فتشلّ من فيه، ثم تبقى شفراتها 3 ثوانٍ.',aim:'point',rng:11,r:4.2,cd:[44,38,32],mp:120,b:180,l:95,ap:.62,stun:1.2}]},
- aldren:{n:'ألدرين',en:'Aldren',title:'حارس العهد',role:'دبابة داعمة',rk:'tank',spec:'إنقاذ / تجميد',pas:{n:'قلب لا يذوب',d:'كل خامس ضربة يتلقاها من بطل ترتد عن درعه، فلا يصله منها إلا الخُمس.'},lane:'roam',hp:2300,hpL:222,atk:99,atkL:6,arm:43,armL:5,spd:6.9,range:2.8,as:.8,col:'#59a8ff',st:[9,5,9,6],
+ aldren:{n:'ألدرين',en:'Aldren',title:'حارس العهد',role:'دبابة داعمة',rk:'tank',spec:'إنقاذ / تجميد',pas:{n:'قلب لا يذوب',d:'كل خامس ضربة يتلقاها من بطل ترتد عن درعه، فلا يصله منها إلا الخُمس.'},lane:'roam',hp:2360,hpL:230,atk:103,atkL:6.4,arm:44,armL:5.2,spd:6.9,range:2.8,as:.8,col:'#59a8ff',st:[9,5,9,6],
   story:'جمّد قلبه بيده كي لا ينسى وعدًا قطعه لصديق.',
   sk:[{n:'دفعة الترس',d:'يندفع بترسه ويصدم أول الأعداء، فيدفعهم ويشلّهم لحظة.',aim:'dir',rng:6,w:2,cd:[11,10.3,9.6,8.9,8.2],mp:45,b:118,l:46,atk:.5,stun:.8,dash:1},
       {n:'حارس الرفيق',d:'يقفز إلى أضعف زميل قريب ويمنح نفسه وزميله درعًا. من دون زميل ينال الدرع وحده.',aim:'self',rng:10,cd:[14,13,12,11,10],mp:55,b:0,l:0,sh:200,shL:98,shHp:.05},
@@ -135,11 +135,16 @@ export const ITEMS=[
  {id:'boots3',n:'حذاء الصمود',c:900,cat:'move',s:{spd:.95,arm:24},from:['boots']},
  {id:'boots4',n:'حذاء الأثير',c:900,cat:'move',s:{spd:.95,cdr:.12},from:['boots']},
  {id:'roam',n:'حذاء التجوال',c:900,cat:'move',s:{spd:1.05,hp:250,roam:1},from:['boots'],p:'يزيد ضرر زملائك القريبين 8%، وتنال ذهبًا مستمرًا دون ضرب الجنود'},
- {id:'jungle',n:'حذاء الأدغال',c:900,cat:'move',s:{spd:.95,atk:10,jg:.3},from:['boots'],need:'smite',p:'يزيد ضررك على الوحوش 30%. يتطلب تعويذة القصاص'}];
+ {id:'jungle',n:'حذاء الأدغال',c:900,cat:'move',s:{spd:.95,atk:10,jg:.3},from:['boots'],need:'smite',p:'يزيد ضررك على الوحوش 30%. يتطلب تعويذة القصاص'},
+ /* weapons with a button: act = wait in seconds between two uses */
+ {id:'stasis',n:'ساعة الجليد',c:1900,cat:'mag',s:{ap:75,arm:26,cdr:.05},from:['orb','shield'],act:90,p:'بزر: تتجمد ثانيتين، لا يؤذيك شيء ولا تستطيع الحركة'},
+ {id:'bulwark',n:'ترس الطوارئ',c:1850,cat:'def',s:{hp:650,arm:30,cdr:.05},from:['cloak','vest'],act:70,p:'بزر: درع كبير لمدة 3 ثوانٍ يزيد مع دمك'},
+ {id:'gale',n:'نصل العاصفة',c:1950,cat:'atk',s:{atk:52,as:.18,cdr:.05},from:['sword','ring'],act:60,p:'بزر: يزول الإبطاء وتزيد سرعتك 35% وسرقة حياتك 25% لمدة 4 ثوانٍ'},
+ {id:'banner',n:'راية القيادة',c:1800,cat:'def',s:{hp:550,arm:22,cdr:.1},from:['cloak','vest'],act:65,p:'بزر: درع وسرعة 25% لك ولزملائك القريبين 3 ثوانٍ'}];
 export const ITEM=Object.fromEntries(ITEMS.map(i=>[i.id,i]));export const BASIC=ITEMS.filter(i=>i.c<=1000&&i.cat!=='move').map(i=>i.id);
 /* price after counting the parts already owned, and which parts are used up */
 export function priceOf(id,items){const pool=[...items],use=[];const need=k=>{const f=ITEM[k].from||[];let c=ITEM[k].c;for(const q of f){const i=pool.indexOf(q);if(i>=0){pool.splice(i,1);use.push(q);c-=ITEM[q].c}else c-=ITEM[q].c-need(q)}return c};return{c:need(id),use}}
-export const BUILD={kairn:['jungle','sickle','exec','crit','fang','aegis'],orun:['roam','winter','plate','wreath','thorn','aegis'],ziren:['boots3','dusk','axe','exec','fang','aegis'],liora:['boots2','bow','crit','spear','fang','exec'],lotara:['boots4','tome','thunder','crystal','eye','mask'],aldren:['roam','plate','winter','wreath','aegis','thorn'],neris:['jungle','dusk','exec','fang','axe','aegis'],aylin:['boots2','fang','bow','crit','exec','aegis'],cela:['boots2','spear','bow','crit','fang','wings'],azar:['boots3','dusk','axe','exec','wings','heart'],zafir:['jungle','sickle','exec','crit','axe','aegis'],nyra:['boots4','thunder','tome','crystal','eye','frost'],borgan:['roam','winter','plate','wreath','thorn','aegis'],sidra:['roam','wreath','tome','frost','winter','aegis'],dahham:['roam','plate','winter','heart','thorn','aegis'],sarmad:['boots4','tome','thunder','crystal','eye','frost'],yazan:['boots4','thunder','eye','crystal','tome','frost'],nawara:['roam','frost','thunder','tome','crystal','eye'],layal:['boots2','spear','crit','bow','exec','fang']};
+export const BUILD={kairn:['jungle','sickle','exec','crit','fang','aegis'],orun:['roam','winter','banner','plate','wreath','aegis'],ziren:['boots3','dusk','axe','bulwark','exec','aegis'],liora:['boots2','bow','crit','gale','spear','exec'],lotara:['boots4','tome','thunder','stasis','crystal','eye'],aldren:['roam','plate','banner','winter','wreath','aegis'],neris:['jungle','dusk','exec','gale','fang','aegis'],aylin:['boots2','fang','bow','crit','exec','aegis'],cela:['boots2','spear','bow','gale','crit','fang'],azar:['boots3','dusk','axe','bulwark','exec','wings'],zafir:['jungle','sickle','exec','crit','axe','aegis'],nyra:['boots4','thunder','tome','stasis','crystal','eye'],borgan:['roam','winter','plate','bulwark','wreath','aegis'],sidra:['roam','wreath','banner','tome','frost','winter'],dahham:['roam','plate','banner','winter','heart','aegis'],sarmad:['boots4','tome','thunder','stasis','crystal','eye'],yazan:['boots4','thunder','eye','stasis','crystal','tome'],nawara:['roam','frost','thunder','tome','crystal','eye'],layal:['boots2','spear','crit','bow','exec','fang']};
 /* battle spells: one is picked before the match */
 export const SPELLS={
  flash:{n:'وميض',d:'تختفي وتظهر على بعد 6 أمتار في اتجاه حركتك.',cd:75},
@@ -179,8 +184,8 @@ export const emStats=(id,lv)=>EMB[id].s.map(([k,b,p])=>[k,b+p*(lv-1)]);
 export const emCost=lv=>({u:20+lv*14,g:80+lv*70});
 export const STAT={atk:['هجوم',v=>'+'+v],ap:['قوة سحرية',v=>'+'+v],hp:['دم',v=>'+'+v],mp:['طاقة',v=>'+'+v],arm:['درع',v=>'+'+v],mpen:['اختراق سحري',v=>'+'+Math.round(v*100)+'%'],as:['سرعة هجوم',v=>'+'+Math.round(v*100)+'%'],crit:['ضربة حرجة',v=>'+'+Math.round(v*100)+'%'],cdr:['تقليل الانتظار',v=>'+'+Math.round(v*100)+'%'],spd:['سرعة حركة',v=>'+'+Math.round(v*10)],reg:['تجديد دم',v=>'+'+v],ls:['سرقة حياة',v=>'+'+Math.round(v*100)+'%'],pen:['اختراق درع',v=>'+'+Math.round(v*100)+'%'],healk:['قوة الشفاء',v=>'+'+Math.round(v*100)+'%'],ad:['قوة متكيّفة',v=>'+'+v]};
 export const MODES={
- classic:{n:'كلاسيك',s:'5 ضد 5 · ثلاثة مسارات',d:'مباراة كاملة لا تؤثر في رتبتك.',gold:.92,xp:1.1,wave:26,k:1.9,plate:330,late:1110},
- rank:{n:'المصنّفة',s:'العب على رتبتك',d:'الفوز بنجمة، والخسارة تنقص نجمة.',gold:.92,xp:1.1,wave:26,k:1.9,plate:330,late:1110,fair:1},
+ classic:{n:'كلاسيك',s:'5 ضد 5 · ثلاثة مسارات',d:'مباراة كاملة لا تؤثر في رتبتك.',gold:.92,xp:1.1,wave:26,k:2.6,plate:300,late:1110},
+ rank:{n:'المصنّفة',s:'العب على رتبتك',d:'الفوز بنجمة، والخسارة تنقص نجمة.',gold:.92,xp:1.1,wave:26,k:2.6,plate:300,late:1110,fair:1},
  brawl:{n:'مشاجرة',s:'خريطة بمسار واحد',d:'جسر ضيق، وبداية قوية، ودون استرجاع.',gold:1.9,wave:18,k:.95,plate:120,brawl:1},
  arcade:{n:'فوضى الأثير',s:'مهارات بلا طاقة',d:'انتظار المهارات أقل 60%، والطاقة مجانية.',gold:1.9,wave:20,k:1.15,plate:150,may:1},
  custom:{n:'مخصصة',s:'كما تحب',d:'اختر عدد اللاعبين والخريطة والذهب وقوة الأعداء.',gold:1.05,wave:24,k:1.25,plate:200},
@@ -188,4 +193,4 @@ export const MODES={
 export const MAPS={forest:{n:'غابة الأثير',s:'صباح مشمس'},desert:{n:'واحة الرمال',s:'رمال وحرارة'},ice:{n:'قمم الجليد',s:'ثلوج متساقطة'},night:{n:'ليل الكسوف',s:'ضوء قمر ويراعات'}};
 export const FREE=['aylin','azar','nyra','borgan'],HPRICE={kairn:{g:2400,d:130},orun:{g:2000,d:110},ziren:{g:2000,d:110},liora:{g:2000,d:110},lotara:{g:2400,d:130},aldren:{g:2000,d:110},neris:{g:2400,d:130},dahham:{g:2000,d:110},sarmad:{g:2400,d:130},yazan:{g:2400,d:130},nawara:{g:2000,d:110},layal:{g:2400,d:130},zafir:{g:1600,d:90},cela:{g:1600,d:90},sidra:{g:2000,d:110},aylin:{g:1200,d:70},azar:{g:1200,d:70},nyra:{g:1200,d:70},borgan:{g:1200,d:70}};
 export const DIFF=['سهل','متوسط','صعب'];
-export const MON={wolf:{n:'ذئب الظل',hp:900,atk:62,g:75,x:90,r:1.2,h:3.7},toad:{n:'ضفدع البلور',hp:1150,atk:70,g:85,x:100,r:1.4,h:3.6},golem:{n:'غول الصخر',hp:1350,atk:76,g:95,x:110,r:1.5,h:4.2},bird:{n:'طائر الجمر',hp:900,atk:74,g:80,x:95,r:1.3,h:4},treant:{n:'حارس الغابة',hp:2000,atk:98,g:120,x:150,r:1.7,h:5.4,buff:'red'},crystal:{n:'عملاق البلور',hp:2000,atk:92,g:120,x:150,r:1.7,h:5.2,buff:'blue'},cobra:{n:'الكوبرا الملكية',hp:9500,atk:235,g:260,x:420,r:2.6,h:8.6,boss:1},dragon:{n:'تنين الحمم',hp:6200,atk:185,g:190,x:320,r:2.7,h:8.4,boss:1}};
+export const MON={wolf:{n:'ذئب الظل',hp:900,atk:62,g:75,x:90,r:1.2,h:3.7},toad:{n:'ضفدع البلور',hp:1150,atk:70,g:85,x:100,r:1.4,h:3.6},golem:{n:'غول الصخر',hp:1350,atk:76,g:95,x:110,r:1.5,h:4.2},bird:{n:'طائر الجمر',hp:900,atk:74,g:80,x:95,r:1.3,h:4},treant:{n:'حارس الغابة',hp:2000,atk:98,g:120,x:150,r:1.7,h:5.4,buff:'red'},crystal:{n:'عملاق البلور',hp:2000,atk:92,g:120,x:150,r:1.7,h:5.2,buff:'blue'},cobra:{n:'الكوبرا الملكية',hp:9500,atk:235,g:260,x:420,r:2.6,h:8.6,boss:1},dragon:{n:'تنين الحمم',hp:5000,atk:185,g:190,x:320,r:2.7,h:8.4,boss:1}};
