@@ -18,13 +18,13 @@ export function record(sim,log=[],n=0){
  sim.tick=dt=>{const c=sim.ctl||(sim.ctl={mx:0,mz:0}),d=snap(c.mx,c.mz);[c.mx,c.mz]=dirOf(d);const a=c.atk?1:0,f=c.focusKind||'',tp=sim.o.set?.tp||'',al=me.autoLv?1:0;
   if(c.tap&&c.tap!==tap)put('T',c.tap.k,c.tap.t);if(!c.tap&&tap)put('T');
   if(d!==last.d)put('D',last.d=d);if(a!==last.a||f!==last.f)put('A',last.a=a,last.f=f);if(tp!==last.tp)put('P',last.tp=tp);if(al!==last.al)put('L',last.al=al);
-  if(uid(me.chase)!==last.c)put('C',uid(me.chase));if(me.go!==last.g){if(me.go){me.go={x:r2(me.go.x),z:r2(me.go.z)};me.way=null}put('G',me.go)}if((me.recall||0)!==last.rc&&!me.recall)put('R');if(last.w&&!me.want)put('W');
-  busy++;try{tick(dt)}finally{busy--}rec.n++;tap=c.tap||null;last.c=uid(me.chase);last.g=me.go;last.rc=me.recall||0;last.w=me.want||null};
+  /* two orders between two steps: the way was dropped by the first, though only the second is left to see */if(!me.way&&last.way)put('N');if(uid(me.chase)!==last.c)put('C',uid(me.chase));if(me.go!==last.g){if(me.go){me.go={x:r2(me.go.x),z:r2(me.go.z)};me.way=null}put('G',me.go)}if((me.recall||0)!==last.rc&&!me.recall)put('R');if(last.w&&!me.want)put('W');
+  busy++;try{tick(dt)}finally{busy--}rec.n++;tap=c.tap||null;last.c=uid(me.chase);last.g=me.go;last.rc=me.recall||0;last.w=me.want||null;last.way=!!me.way};
  /* an order given outside a step may set these too; what it left is what counts */
  return rec}
 /* gives the written orders back, step by step */
 export function player(sim,log){const me=sim.me,by=i=>i?sim.u.find(u=>u.id===i)||null:null;let i=0,n=0;const c=sim.ctl={mx:0,mz:0,atk:false,focusKind:''};
- const set={T(k,t){c.tap=k===undefined?null:{k,t}},D(d){[c.mx,c.mz]=dirOf(d)},A(a,f){c.atk=!!a;c.focusKind=f},P(t){sim.o.set={...sim.o.set,tp:t}},L(v){me.autoLv=!!v},C(u){me.chase=by(u)},G(g){me.go=g&&{...g};if(g)me.way=null},R(){me.recall=0},W(){me.want=null},order(k){sim.order(k,me)}};
+ const set={T(k,t){c.tap=k===undefined?null:{k,t}},D(d){[c.mx,c.mz]=dirOf(d)},A(a,f){c.atk=!!a;c.focusKind=f},P(t){sim.o.set={...sim.o.set,tp:t}},L(v){me.autoLv=!!v},C(u){me.chase=by(u)},G(g){me.go=g&&{...g};if(g)me.way=null},N(){me.way=null},R(){me.recall=0},W(){me.want=null},order(k){sim.order(k,me)}};
  const P={get n(){return n},step(dt=1/30){sim.ctl=c;while(i<log.length&&log[i][0]<=n){const[,k,...a]=log[i++];if(set[k])set[k](...a);else if(ACTS.includes(k))sim[k](me,...a.map(v=>v&&v.u?by(v.u):v))}sim.tick(dt);n++},ctl:c};return P}
 /* ---- keeping them on the phone ---- */
 const RUN='aetherfall_run',REP='aetherfall_rep',read=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}},write=(k,v)=>{try{if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};

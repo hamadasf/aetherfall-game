@@ -5,7 +5,7 @@
 لعبة MOBA ثلاثية الأبعاد ضد الكمبيوتر، لأندرويد 7 أو أحدث. بتشتغل من غير إنترنت.
 
 ## التنزيل
-**[نزّل VALORYX.apk](https://github.com/hamadasf/aetherfall-game/raw/main/download/VALORYX.apk)** (إصدار 3.1.0) وافتحه على الموبايل.
+**[نزّل VALORYX.apk](https://github.com/hamadasf/aetherfall-game/raw/main/download/VALORYX.apk)** (إصدار 3.1.1) وافتحه على الموبايل.
 
 ## الملفات
 - `web/` اللعبة نفسها: الكود والرسومات والمجسمات
