@@ -14,7 +14,7 @@ export function install(X){const{S,ACT,$,$$,go,sheet,img,gold,gem,dustC,badge,st
  /* ---------- mail from the game ---------- */
  S.mail=Array.isArray(S.mail)?S.mail:[];
  const post=(t,b,r=null,k='sys')=>{S.mail.unshift({id:Date.now().toString(36)+S.mail.length,t,b,r,k,d:Date.now(),o:0,g:0});S.mail.length=Math.min(40,S.mail.length);save()};
- if(S.mv!==X.VER){if(S.g>0||S.wlc)post('تحديث '+X.VER,'صار الاختيار بيدك: غيّر بطلك من شاشة الفريق، وغيّره كما تشاء حتى تضغط "ابدأ"، بلا عداد وقت. واللعبة أخف على هاتفك، وتخفف الرسوم وحدها إن سخن. تجد "وضع التبريد" في الإعدادات.',{g:200,d:10},'top');else post('أهلًا بك في VALORYX','نتمنى لك وقتًا ممتعًا. هذه هدية البداية. ابدأ بالتدريب إن كانت هذه أول مرة لك.',{g:300,d:10},'top');S.mv=X.VER;save()}
+ if(S.mv!==X.VER){if(S.g>0||S.wlc)post('تحديث '+X.VER,'فريقك أذكى: يدافع عن أبراجه، ولا يقف بلا عمل، ويلزم كل بطل مساره. الأبراج في وسط الطريق وضربتها أقوى، ويلتف بطلك حولها بدل أن يتوقف. ويرسم لك أول المباراة طريق كل بطل، وصار إعلان القتل شريطًا رفيعًا في الأعلى.',{g:200,d:10},'top');else post('أهلًا بك في VALORYX','نتمنى لك وقتًا ممتعًا. هذه هدية البداية. ابدأ بالتدريب إن كانت هذه أول مرة لك.',{g:300,d:10},'top');S.mv=X.VER;save()}
  const mNew=()=>S.mail.some(m=>!m.o||m.r&&!m.g);let mT='all',mS=null;
  const mList=()=>S.mail.filter(m=>mT==='all'||(mT==='gift'?m.r:m.k===mT));
  const ago=t=>{const d=Math.floor((new Date().setHours(0,0,0,0)-new Date(t).setHours(0,0,0,0))/864e5);return d<1?'وصلت اليوم':d===1?'أمس':`قبل ${d} أيام`};

@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import {Sim,XPN} from './sim.js';
 import {HEROES,MON,ITEM,MODES} from './data.js';
-import {buildWorld,setLayout,THEME,CORE,SPAWN,height,px} from './world.js';
+import {buildWorld,setLayout,THEME,CORE,SPAWN,LANES,TOWERS,CAMPS,along,laneLen,path,height,px} from './world.js';
 import {HeroModel} from './heroes.js';
 import {Ribbon} from './motion.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -14,6 +14,7 @@ import {tr} from './i18n.js';
 import {Beast,Building} from './beasts.js';
 import {V,M,Builder,loft,surf,strand,gemGeo,ball,cyl,box,ring,blade,charMaterial,lerp,clamp,setDetail} from './kit.js';
 const PI=Math.PI,R=Math.random;
+export const WAYC={top:'#ff9a4a',mid:'#c79bff',bot:'#ffd84a',jungle:'#6dff8a',roam:'#6fd8ff'};const wayO=new THREE.Object3D();
 const BIG=h=>h==='borgan'||h==='dahham'||h==='orun'||h==='aldren';
 /* what each close skill really hits: wedges by half-angle cosine and reach, Borgan's hammer as the circle it lands in */
 const SHAPE={azar0:{cos:.35,l:4.9},kairn0:{cos:.2,l:4.9},ziren0:{cos:.25,l:4.7},lotara1:{cos:.45},layal1:{cos:.5},aldren2:{cos:.88,l:11.5},borgan0:{d:2.6,r:3.6}};
@@ -161,7 +162,7 @@ export class Match{
    case'level':if(see(d)){f.ring(d.x,d.z,3,'#ffd24a',.7);f.burst(d.x,.4,d.z,'#ffd24a',18,{v:4,up:3,g:-2,k:1,l:.9})}if(d===me){sfx('level',.9);this.ui.level(d)}break;
    case'gold':if(d.h===me){this.nums.push({x:d.u.x,y:2,z:d.u.z,t:'+'+Math.round(d.g),c:'#ffd24a',s:.9,a:0,vx:0,coin:1});sfx('gold',.7)}break;
    case'kill':this.ui.kill(d);if(d.u===me){sfx('dead',.9);if(!(this.dl>this.time)){this.dl=this.time+30;voice(me.hid+'5',3)}}else if(d.killer===me){sfx(me.multi>1?'multi':'kill',.9);this.kick=1;this.slow=me.multi>2?.75:.32;f.shake=Math.max(f.shake,.55)}else sfx('kill',.3);{const v=this.views.get(d.u.id);v?.h.play('die',.7);this.unbub(d.u);if(see(d.u))f.burst(d.u.x,1.2,d.u.z,TC[d.u.team],26,{v:7,g:-1,l:1.1})}break;
-   case'respawn':{const v=this.views.get(d.id);if(v){v.h.dur=0;v.h.anim='idle';v.h.opacity(1);v.h.play('rise',.8)}if(see(d))f.burst(d.x,1,d.z,TC[d.team],20,{v:5,up:2,g:-1});if(d===me){this.foc.x=d.x;this.foc.z=d.z;this.ui.respawn()}break}
+   case'respawn':{const v=this.views.get(d.id);if(v){v.h.dur=0;v.h.anim='idle';v.h.opacity(1);v.h.play('rise',.8)}if(see(d)){f.burst(d.x,1,d.z,TC[d.team],20,{v:5,up:2,g:-1});f.homeFx(d)}if(d===me){this.foc.x=d.x;this.foc.z=d.z;this.ui.respawn()}break}
    case'rez':if(!see(d))break;f.ring(d.x,d.z,4,'#ffd24a',.9);f.burst(d.x,1,d.z,'#ffe07a',40,{v:7,up:2,k:1,g:-1,l:1.2});sfx('level');break;
    case'die':{const u=d.u,v=this.views.get(u.id);if(v)v.dt=0;if(u.kind==='min'&&see(u))f.burst(u.x,.8,u.z,TC[u.team],7,{v:4,s:.4});if(u.kind==='mon'&&see(u))f.burst(u.x,1.2,u.z,'#ffd9a0',22,{v:7});if(u.kind==='tower'||u.kind==='core'){f.boom({x:u.x,z:u.z,r:u.kind==='core'?9:5,c:u.team});for(let i=0;i<26;i++)f.part({x:u.x+(R()-.5)*3,y:R()*6,z:u.z+(R()-.5)*3,vx:(R()-.5)*7,vz:(R()-.5)*7,vy:R()*6,c:'#c9bda6',s:1.4,s1:3,l:1.5,k:2,ad:0,a:.7,g:2});this.snd('towerFall',u);f.shake=Math.max(f.shake,.9*this.near(u.x,u.z))}break}
    case'tower':this.ui.tower(d);break;
@@ -175,12 +176,12 @@ export class Match{
    case'item':{const v=this.views.get(d.u.id);if(d.u===me){sfx('click',.6);this.buzz(18)}if(!see(d.u))break;if(d.id==='stasis'){if(v&&!v.icb){v.icb=new THREE.Mesh(this.iceG||(this.iceG=gemGeo(1.5,1.5,5)),new THREE.MeshStandardMaterial({color:'#bfeaff',emissive:'#3fa8e8',emissiveIntensity:.5,transparent:true,opacity:.5,roughness:.12,metalness:.1,depthWrite:false}));this.scene.add(v.icb)}f.burst(d.u.x,1.4,d.u.z,'#bfeaff',26,{v:6,k:1});f.ring(d.u.x,d.u.z,3,'#8fdcff',.6);this.snd('stasis',d.u,1)}else{const c={bulwark:'#ffc24a',gale:'#5ff0d8',banner:'#ff7a4a'}[d.id];for(const h of d.L){f.ring(h.x,h.z,d.id==='banner'&&h===d.u?8:3.2,c,.6);f.burst(h.x,1.2,h.z,c,16,{v:5,up:2,k:1})}this.snd(d.id,d.u,1)}break}
    case'buff':if(d.u===me)this.ui.toast(d.b==='red'?'قوة النار: ضرباتك تحرق':'قوة البلور: طاقة أسرع');if(see(d.u))f.ring(d.u.x,d.u.z,3,d.b==='red'?'#ff5a2a':'#4fb0ff',.8);break;
    case'towerAim':this.ui.toast('البرج يستهدفك!');sfx('warn',.7);break;
-   case'recall':{const v=this.views.get(d.id);if(v&&see(d))tag(d,()=>f.recallFx(d,v.h,d.recall-this.sim.t));if(d===me)this.ui.recall(d.recall-this.sim.t);break}
+   case'recall':{/* the effect itself starts in the frame loop, so it also shows on a hero who comes into view half way */if(d===me)this.ui.recall(d.recall-this.sim.t);break}
    case'spell':if(see(d.u)){tag(d.u,()=>f.spellFx(d));this.snd({smite:'smite',execute:'crit',petrify:'borgan_2',flame:'azar_1',aegis:'shield',vengeance:'azar_2',inspire:'level',arrival:'flash',sprint:'aylin_2',purify:'heal',regen:'heal'}[d.k]||'click',d.u,.8)}break;
    case'pas':if(see(d))f.pas(d);break;
    case'petals':if(see(d.u))f.petals('petal',d.u.x,1.2,d.u.z,14,{v:4,up:4,s:.5,l:1.1,c:['#ff9db0','#ffd0c4','#ffffff']});break;
    case'chain':if(see(d.a)){f.chain(d);this.snd('smite',d.a,.3)}break;
-   case'recallStop':case'recalled':{if(t==='recalled'){if(see(d))f.homeFx(d);if(d===me){this.foc.x=d.x;this.foc.z=d.z;sfx('flash',.7)}}if(d===me)this.ui.recall(0);break}
+   case'recallStop':case'recalled':{if(t==='recalled'){const g=this.views.get(d.id)?.g?.position;if(g&&see({...d,x:g.x,z:g.z}))f.homeFx({hid:d.hid,x:g.x,z:g.z});if(see(d))f.homeFx(d);if(d===me){this.foc.x=d.x;this.foc.z=d.z;sfx('flash',.7)}}if(d===me)this.ui.recall(0);break}
    case'skillUp':case'buy':case'sell':if(d.u===me)this.ui.dirty();break;
    case'noTarget':this.ui.toast(d.k==='min'?'لا جنود قريبون':'لا مبنى قريب يمكن ضربه');break;
    case'aimAt':this.tgt=d;this.tgtT=.25;break;
@@ -213,6 +214,7 @@ export class Match{
    let da=u.face-v.r;da=Math.atan2(Math.sin(da),Math.cos(da));v.r+=da*Math.min(1,pd*16);if(v.h&&pd)v.h.turn=da*Math.min(1,pd*16)/pd;
    if(u===me&&pd&&v.h&&!u.dead){const n=Math.floor(v.h.ph/PI);if(u.moving&&n!==v.sn&&!u.dash&&!(v.h.lift>.3))sfx('step',.55+R()*.3);v.sn=n;/* a word on the road, when nothing else is going on */if(u.moving&&S.t-(u.combat||-99)>12&&S.t-(u.lastHit||-99)>12&&this.time>(this.wl||18)){this.wl=this.time+45+R()*25;voice(u.hid+'6',1)}}
    if(v.h){const stl=u.st.stealth>S.t,hid=u.team!==me.team&&!S.vis(u,me.team);v.g.visible=!hid&&!(u.dead&&S.t-u.deadT>2.6)&&!far;v.ring.visible=v.g.visible&&!u.dead;const vis=v.g.visible;{let ox=0,oz=0;if(v.lu>0){v.lu=Math.max(0,v.lu-pd);const q=Math.sin(v.lu/.22*PI)*.42;ox+=Math.sin(v.r)*q;oz+=Math.cos(v.r)*q}else if(v.lu<0){v.lu=Math.min(0,v.lu+pd);const q=Math.sin(v.lu/.16*PI)*.16;ox+=Math.sin(v.r)*q;oz+=Math.cos(v.r)*q}if(v.rc){ox+=v.rc.x;oz+=v.rc.z;const k=Math.exp(-pd*13);v.rc.x*=k;v.rc.z*=k;if(Math.abs(v.rc.x)+Math.abs(v.rc.z)<.01)v.rc=null}const sp=u.moving&&!u.dead&&!(u.spin>S.t)?1:0;v.ln=(v.ln||0)+((sp?clamp(-da*.5,-.2,.2):0)-(v.ln||0))*Math.min(1,pd*9);v.g.position.set(x+ox,y-(u.dead?Math.max(0,S.t-u.deadT-1.4)*1.2:0),z+oz);v.g.rotation.set(0,v.r,v.ln,'YXZ')}v.ring.position.set(x,y+.05,z);if(v.bl){v.bl.visible=vis;v.bl.position.set(x,.03,z)}
+     if(vis&&u.recall&&!u.dead&&v.rcT!==u.recall){v.rcT=u.recall;this.fx.recallFx(u,v.h,Math.max(.4,u.recall-S.t))}
      if(vis){v.h.opacity(stl?.38:u.bush>=0?.72:1);const sp=u.moving&&!u.dead?Math.hypot(u.vx||0,u.vz||0):0;v.h.dsh=!!u.dash;const lo=u.spin>S.t?'spin':u.recall?'recall':S.over?S.over===u.team?'win':'lose':u.st.stun>S.t&&!u.dead?'stun':u.dash?'dash':sp>.6?'run':'idle';if(lo==='stun'&&v.h.anim==='atk')v.h.dur=0;if(u.spin>S.t)v.h.dur=0;v.h.update(u.st.ice>S.t?0:pd,Math.min(sp,11),lo);
        if(BLADE.has(u.hid)&&!stl){const q=v.rib||(v.rib=this.ribbon(...(u.hid==='azar'?['#ffb050','#ff4a08']:[new THREE.Color(HC[u.hid]).lerp(new THREE.Color('#fff'),.25),HC[u.hid]]))),A=this._ea||(this._ea=V(0,0,0)),B=this._eb||(this._eb=V(0,0,0));if(v.h.cutting&&pd)v.h.edge(A,B);if(pd)q.update(pd,v.h.cutting,A,B,x,z)}}else v.rib?.clear()
      const fm=u.st.fox>S.t?'wolf':u.st.poly>S.t?'toad':'';if(fm!==(v.fm||'')&&!u.dead||v.fm&&u.dead){if(v.fb){v.g.remove(v.fb.group);v.fb.dispose();v.fb=null;if(vis)f.wave(x,z,2,'nawara',.35)}v.fm=u.dead?'':fm;v.h.mesh.visible=!v.fm;if(v.h.head)v.h.head.visible=!v.fm;if(v.fm){const b=v.fb=new Beast(fm,this.low);b.group.scale.setScalar((fm==='toad'?.46:.62)/2.02);if(fm==='wolf'){b.mat.color.set('#ffb066');b.mat.emissive.set('#ff9a3c');b.mat.emissiveIntensity=1}v.g.add(b.group)}}
@@ -249,7 +251,7 @@ export class Match{
    else if(k.aim==='unit'){}
    else{this.aCirc.visible=true;this.aCirc.position.set(mx,.09,mz);this.aCirc.scale.setScalar((k.rng||2)*2)}}
   this.tgtT=(this.tgtT||0)-dt;const pin=S.pinned(me),T=lock||pin||(this.tgtT>0&&this.tgt&&!this.tgt.dead&&S.vis(this.tgt,me.team)?this.tgt:null);this.aTgt.material.color.set(T&&T===pin?'#ffc94a':'#ff5a4a');this.aTgt.visible=!!T;if(T){this.aTgt.position.set(T.rx??T.x,.07,T.rz??T.z);this.aTgt.scale.setScalar((T.r+.7)*(lock?2.9+.25*Math.sin(this.time*9):2.2))}
-  this.goA=Math.max(0,(this.goA||0)-dt*2.4);this.aGo.visible=this.goA>0;this.aGo.material.opacity=this.goA;this.aGo.scale.setScalar(.6+this.goA*1.5);
+  this.wayTick(dt);this.goA=Math.max(0,(this.goA||0)-dt*2.4);this.aGo.visible=this.goA>0;this.aGo.material.opacity=this.goA;this.aGo.scale.setScalar(.6+this.goA*1.5);
   /* shadows are drawn anew at every other picture, or every third on a hot phone: half the work and no visible difference */
   this.shN=(this.shN||0)+1;if(this.r.shadowMap&&this.shN%(this.cool===2?3:2)===0||this.shN<3)if(this.r.shadowMap)this.r.shadowMap.needsUpdate=true;
   if(this.cool!==this._cool){this._cool=this.cool;this.fx.cap=[480,680,1100,1100][this.set.gfx??2]*(this.cool===2?.5:this.cool===1?.75:1)}
@@ -272,6 +274,15 @@ export class Match{
  say(u,t){const v=this.views.get(u.id);if(v)v.say={t:tr(t),a:this.time+3.6}}
  /* a mark the whole team sees, on the ground and on the small map */
  ping(k,at,c){this.pings.push({k,x:at.x,z:at.z,c,t:this.time});if(this.pings.length>5)this.pings.shift();const f=this.fx;f.rune('slot',at.x,at.z,6,3.4,{c,sp:1.6});for(let i=0;i<3;i++)f.after(i*420,()=>f.mark('ring',c,{x:at.x,z:at.z,s:.1,l:.75,up:(m,q)=>{m.scale.setScalar(.5+9*q);m.material.opacity=(1-q)}}));const P=f.pillar(at.x,at.z,.7,'azar',11,1.3,{top:1}).material.uniforms;P.c1.value.set(c);P.c2.value.set(c).multiplyScalar(.6)}
+ /* ---- the way of every hero at the start: from the base to his lane, his first camps, or the lane he helps ---- */
+ routes(){const o=[];if(this.sim.lab||this.sim.mode.lab)return o;for(const h of this.sim.heroes){if(h.team!==this.me.team)continue;const T=h.team,S=SPAWN[T],w=T==='B',P=[{x:S.x,z:S.z}],walk=q=>{const a=P[P.length-1];P.push(...path(a,q))};
+   if(h.lane==='jungle'){const C=CAMPS.filter(c=>c.t===T).sort((a,b)=>Math.hypot(a.x-S.x,a.z-S.z)-Math.hypot(b.x-S.x,b.z-S.z)).slice(0,2);for(const c of C)walk({x:c.x,z:c.z})}
+   else{const l=h.lane==='roam'?'bot':h.lane,L=laneLen(LANES[l]),f=TOWERS.find(t=>t.t===T&&t.lane===l&&t.tier===0),at=d=>along(LANES[l],w?d:L-d);let e=9,b=1e9;for(let d=9;d<L*.6;d+=1){const p=at(d),q=Math.hypot(p.x-f.x,p.z-f.z);if(q<b){b=q;e=d}}const s=h.lane==='roam'?-2.2:0,off=p=>({x:p.x-p.dz*s,z:p.z+p.dx*s});walk(off(at(10)));for(let d=11;d<=e+3;d+=1)P.push(off(at(d)))}
+   const Q=[];let left=0;for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],n=Math.hypot(b.x-a.x,b.z-a.z);if(n<.01)continue;for(let d=left;d<n;d+=.5)Q.push({x:a.x+(b.x-a.x)*d/n,z:a.z+(b.z-a.z)*d/n});left=(Math.ceil((n-left)/.5)*.5+left)-n}
+   for(const q of Q)for(const t of TOWERS){const x=q.x-t.x,z=q.z-t.z,m=Math.hypot(x,z);if(m<2.9){const k=2.9/(m||1);q.x=t.x+(m?x*k:2.9);q.z=t.z+z*k}}o.push({h,p:Q})}return o}
+ wayMarks(){this.way=[];const sh=new THREE.Shape();sh.moveTo(-.62,-.5);sh.lineTo(0,.12);sh.lineTo(.62,-.5);sh.lineTo(.62,-.02);sh.lineTo(0,.6);sh.lineTo(-.62,-.02);sh.closePath();const G=new THREE.ShapeGeometry(sh);G.rotateX(PI/2);for(const r of this.routes()){if(r.p.length<12)continue;const mine=r.h===this.me,n=Math.floor(r.p.length/(mine?5:8)),m=new THREE.InstancedMesh(G,new THREE.MeshBasicMaterial({color:WAYC[r.h.lane],transparent:true,opacity:0,depthWrite:false,side:2,toneMapped:false}),n);m.frustumCulled=false;m.renderOrder=3;this.scene.add(m);this.way.push({...r,m,n,mine})}this.wayT=0}
+ wayTick(dt){if(!this.way)return;const t=this.wayT+=dt,me=this.me,O=wayO;let on=0;for(const w of this.way){const e=w.p[w.p.length-1],u=w.h;if(!w.end&&(Math.hypot(u.x-e.x,u.z-e.z)<7||t>(w.mine?34:20)))w.end=t;const a=Math.min(1,t*1.4)*(w.end?Math.max(0,1-(t-w.end)*1.2):1);w.a=a;w.m.visible=a>0;if(!a)continue;on=1;w.m.material.opacity=a*(w.mine?.92:.42);const L=w.p.length-1,st=L/w.n;for(let i=0;i<w.n;i++){const d=(i*st+t*(w.mine?9:6))%L,k=d|0,p=w.p[k],q=w.p[Math.min(L,k+2)],f=d-k,x=p.x+(w.p[k+1].x-p.x)*f,z=p.z+(w.p[k+1].z-p.z)*f,s=(w.mine?1.15:.72)*Math.min(1,d/3,(L-d)/3);O.position.set(x,Math.max(height(x,z),0)+.13,z);O.rotation.y=Math.atan2(q.x-p.x,q.z-p.z);O.scale.setScalar(Math.max(.001,s));O.updateMatrix();w.m.setMatrixAt(i,O.matrix)}w.m.instanceMatrix.needsUpdate=true}
+  if(!on){for(const w of this.way){this.scene.remove(w.m);w.m.material.dispose();w.m.dispose();w.m.geometry.dispose()}this.way=null}}
  goMark(p){this.aGo.position.set(p.x,.08,p.z);this.goA=1}
  ground(sx,sy,W,H){const v=V(sx/W*2-1,1-sy/H*2,.5).unproject(this.cam).sub(this.cam.position).normalize(),t=-this.cam.position.y/v.y;return{x:this.cam.position.x+v.x*t,z:this.cam.position.z+v.z*t}}
  pickHero(p){const me=this.me,s=this.sim,f=u=>u.kind==='hero'&&u.team!==me.team&&s.canHit(u)&&s.vis(u,me.team);return s.closest(p,1.5,f)||s.closest({x:p.x,z:p.z+1.6},1.3,f)}

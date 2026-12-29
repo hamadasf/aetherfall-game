@@ -139,3 +139,11 @@ html[lang=en] .sheet>header .x[data-a=back]{transform:none}.emp{padding:3rem;tex
 @keyframes bdg{from{transform:scale(2.6);opacity:0}}@keyframes ray{to{transform:rotate(1turn)}}
 
 .rbn.me .chgh{display:flex;align-items:center;gap:.35rem;font-style:normal;font-size:.95rem;font-weight:700;color:#3a2206;background:#ffd978;padding:.3rem .7rem;border-radius:.3rem}.rbn.me .chgh svg{width:1.1rem;height:1.1rem;fill:none;stroke:#3a2206;stroke-width:2.2}.rbn.me .bg{width:4rem;height:4rem}.rf.lk{opacity:.6}.rf.lk i{background:rgba(10,20,60,.7)}.rf.lk i svg{position:static;width:1.4rem;height:1.4rem;margin:0}.rmw aside .seg button{flex:1}.rmw aside .seg{margin:.4rem 0}
+
+/* announcements are one thin strip under the score: the fight stays in view */
+.ann,.ann.big{display:flex;flex-wrap:nowrap;align-items:center;justify-content:center;gap:.55rem;top:3.25rem;padding:.05rem 2.6rem;height:2.2rem;border:0;background:linear-gradient(90deg,transparent,var(--k,var(--c,rgba(16,40,104,.82))) 24% 76%,transparent)}
+.ann>img,.ann.big>img{width:1.8rem;height:1.8rem;border-width:.1rem}.ann b,.ann.big>b{font-size:1.2rem;line-height:1;margin:0;text-shadow:0 .08rem .2rem #000}
+.ann.big .bdg,.ann.g4 .bdg,.ann.g5 .bdg{width:2.9rem;height:2.9rem;margin:-.3rem 0;order:0}.ann.big .bdg u{display:none}.ann.big .bdg img{filter:none}
+.ann p,.ann.big p{flex-basis:auto;gap:.2rem;margin:0}.ann p small{display:none}.ann p img{width:1.3rem!important;height:1.3rem!important;border-width:.08rem}
+@keyframes an{0%{opacity:0;transform:translateX(-50%) scaleX(.6)}8%,84%{opacity:1;transform:translateX(-50%)}100%{opacity:0;transform:translateX(-50%) translateY(-.4rem)}}
+.team .rcl img{border-color:#bff2ff;box-shadow:0 0 .1rem .16rem rgba(120,220,255,.75);animation:rcl .8s ease-in-out infinite alternate}@keyframes rcl{to{filter:brightness(1.7)}}

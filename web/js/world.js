@@ -36,7 +36,7 @@ export const lineD=(l,x,z)=>{let d=1e9;for(let i=0;i<l.length-1;i++)d=Math.min(d
 export const laneD=(x,z)=>LAY==='brawl'?lineD(LANES.mid,x,z):Math.min(lineD(LANES.top,x,z),lineD(LANES.mid,x,z),lineD(LANES.bot,x,z));
 export const laneLen=l=>{let s=0;for(let i=0;i<l.length-1;i++)s+=Math.hypot(l[i+1].x-l[i].x,l[i+1].z-l[i].z);return s};
 export function along(l,d){for(let i=0;i<l.length-1;i++){const a=l[i],b=l[i+1],L=Math.hypot(b.x-a.x,b.z-a.z);if(d<=L||i===l.length-2){const t=d/L;return{x:lerp(a.x,b.x,t),z:lerp(a.z,b.z,t),dx:(b.x-a.x)/L,dz:(b.z-a.z)/L}}d-=L}}
-for(const k of['top','mid','bot']){const L=laneLen(LANES[k]),f=k==='mid'?[.06,.2,.335]:[.055,.24,.385];f.forEach((q,i)=>{for(const T of['B','R']){const p=along(LANES[k],T==='B'?q*L:L-q*L);const s=k==='mid'?(T==='B'?1:-1):k==='top'?1:-1;TOWERS.push({t:T,lane:k,tier:2-i,x:p.x-p.dz*s*2.1,z:p.z+p.dx*s*2.1})}})}
+for(const k of['top','mid','bot']){const L=laneLen(LANES[k]),f=k==='mid'?[.06,.2,.335]:[.055,.24,.385];f.forEach((q,i)=>{for(const T of['B','R']){const p=along(LANES[k],T==='B'?q*L:L-q*L);TOWERS.push({t:T,lane:k,tier:2-i,x:p.x,z:p.z,nx:-p.dz,nz:p.dx})}})}
 const baseD=(x,z)=>Math.min(Math.hypot(x-BASE.B.x,z-BASE.B.z),Math.hypot(x-BASE.R.x,z-BASE.R.z));
 export const riverD=(x,z)=>lineD(RIVER,x,z);
 /* three pools joined by narrow water; below zero is water */
@@ -63,6 +63,8 @@ buildField();
 export function setLayout(k){if(k===LAY)return;LAY=k;TRAILS=k==='brawl'?[]:TR0;BUSH=k==='brawl'?BUSHB:BUSH0;buildField()}
 const samp=(FD,x,z)=>{const u=clamp((x-FO)/FS,0,FN-.001),v=clamp((z-FO)/FS,0,FN-.001),i=u|0,j=v|0,a=u-i,b=v-j,o=j*(FN+1)+i;return(FD[o]*(1-a)+FD[o+1]*a)*(1-b)+(FD[o+FN+1]*(1-a)+FD[o+FN+2]*a)*b};
 export const wallD=(x,z)=>samp(FD,x,z);
+/* a tower stands in the middle of its road, with the same room to pass on both sides */
+for(const t of TOWERS){const room=s=>{let r=0;while(r<8.6&&Math.max(Math.abs(t.x+t.nx*s*r),Math.abs(t.z+t.nz*s*r))<60.6&&wallD(t.x+t.nx*s*r,t.z+t.nz*s*r)<0)r+=.1;return r};const k=clamp((room(1)-room(-1))/2,-1.6,1.6);t.x+=t.nx*k;t.z+=t.nz*k}
 /* rock that is drawn as rock, without the carved walls */
 const rockD=(x,z)=>samp(FV,x,z);
 /* pushes a point out of the rock, keeping r away from the edge */
