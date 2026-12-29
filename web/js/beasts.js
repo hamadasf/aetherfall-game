@@ -1,13 +1,13 @@
-// Jungle monsters, towers, cores and shop carts as real 3D models. Monsters carry a small skeleton moved by code.
+// Jungle monsters, towers and cores as real 3D models. Monsters carry a small skeleton moved by code.
 import * as THREE from 'three';
 import {charMaterial} from './kit.js';
 import {texImg} from './assets.js';
 const PI=Math.PI,sin=Math.sin,cl=(v,a=0,b=1)=>v<a?a:v>b?b:v,sm=x=>x*x*(3-2*x);
 export const BK={};
 /* world size of the longest side */
-const SZ={wolf:4.3,toad:3.5,golem:4.4,bird:4.7,treant:5.7,crystal:5.5,cobra:7.6,dragon:10,cart:4.6,tower:6.5,core:7.4};
-export const BEASTS=['wolf','toad','golem','bird','treant','crystal','cobra','dragon','cart','tower','core'];const TEAM=new Set(['cart','tower','core']);
-export const beastFiles=BEASTS.length*2+3;
+const SZ={wolf:4.3,toad:3.5,golem:4.4,bird:4.7,treant:5.7,crystal:5.5,cobra:7.6,dragon:10,tower:6.5,core:7.4};
+export const BEASTS=['wolf','toad','golem','bird','treant','crystal','cobra','dragon','tower','core'];const TEAM=new Set(['tower','core']);
+export const beastFiles=BEASTS.length*2+2;
 export async function loadBeast(id,tick){const T=n=>texImg(`a/u_${n}.webp`).then(t=>(tick?.(),t));const[h,...tx]=await Promise.all([fetch(`a/u_${id}.json`).then(r=>{if(!r.ok)throw new Error(id);return r.json()}).then(j=>(tick?.(),j)),...(TEAM.has(id)?[T(id+'B'),T(id+'R')]:[T(id)])]);
  const s=atob(h.data),by=new Uint8Array(s.length);for(let i=0;i<s.length;i++)by[i]=s.charCodeAt(i);let o=0;const take=(C,n)=>{const a=new C(by.buffer,o,n);o+=Math.ceil(a.byteLength/4)*4;return a},n=h.n,P=take(Uint16Array,n*4),N=take(Int8Array,n*4),U=take(Uint16Array,n*2),I=[take(Uint16Array,h.i0),take(Uint16Array,h.i1)];
  const k=SZ[id],p=new Float32Array(n*3);for(let i=0;i<n;i++)for(let j=0;j<3;j++)p[i*3+j]=(P[i*4+j]/65535*h.sc+h.mn[j])*k;const at={position:new THREE.BufferAttribute(p,3),normal:new THREE.BufferAttribute(N,4,true),uv:new THREE.BufferAttribute(U,2,true)};if(h.b){at.skinIndex=new THREE.BufferAttribute(take(Uint8Array,n*4),4);at.skinWeight=new THREE.BufferAttribute(take(Uint8Array,n*4),4,true)}

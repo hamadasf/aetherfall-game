@@ -1,6 +1,6 @@
 // Match simulation (no graphics). Fixed 30 Hz step; talks to the outside through emit().
 import {HEROES,IDS,ITEM,ITEMS,BUILD,MON,MODES,SPELLS,MYSPELL,BASIC,priceOf,emStats,TAL,TALLV,TALDEF} from './data.js';
-import {CORE,SPAWN,LANES,TOWERS,CAMPS,OBST,along,laneLen,path,okPos,keepIn,initNav,CART,outWall,bushAt,wallD,BUSH} from './world.js';
+import {CORE,SPAWN,LANES,TOWERS,CAMPS,OBST,along,laneLen,path,okPos,keepIn,initNav,outWall,bushAt,wallD,BUSH} from './world.js';
 const D=(a,b)=>{const x=a.x-b.x,z=a.z-b.z;return Math.sqrt(x*x+z*z)},clamp=(v,a=0,b=1)=>v<a?a:v>b?b:v,foe=t=>t==='B'?'R':'B';
 /* the fight has its own random stream: effects on screen cannot change it, and a seed plays the same match again */
 let rs=0;const R=()=>{rs=rs+0x6D2B79F5|0;let t=Math.imul(rs^rs>>>15,1|rs);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
@@ -23,7 +23,7 @@ export class Sim{
   if(!this.mode.brawl&&!this.mode.lab)CAMPS.forEach((c,i)=>this.later.push({t:MON[c.k].boss?this.bossAt[c.k]:16,boss:MON[c.k].boss,k:c.k,f:()=>{this.monster(c,i);if(MON[c.k].boss)this.emit('bossUp',{k:c.k})}}))}
  add(u){u.id=this.id++;u.mhp=u.hp;u.px=u.x;u.pz=u.z;u.face=u.face??(u.team==='B'?Math.PI*.75:-Math.PI*.25);u.cd=0;u.arm=u.arm||0;u.st={};if(u.kind==='tower'||u.kind==='core')this.stale=true;this.u.push(u);this.emit('spawn',u);return u}
  hero(id,team,i,lane){const h=HEROES[id],s=SPAWN[team],a=i*1.26;const u=this.add({kind:'hero',hid:id,team,x:s.x+Math.cos(a)*2,z:s.z+Math.sin(a)*2,r:.75,hp:h.hp,ranged:h.ranged,range:h.range,lane,idx:i,skin:0,name:NAMES[(team==='B'?0:5)+i],lv:1,xp:0,gold:400,net:400,items:[],sl:[0,0,0],pts:1,scd:[0,0,0],sp:[0,0],mp:400,mmp:400,k:0,d:0,a:0,dmg:0,tkn:0,hld:0,bd:0,fb:0,mm:[0,0,0,0,0,0],cs:0,streak:0,multi:0,multiT:-99,hitBy:{},ai:{next:R()*.3,brave:.85+R()*.3},rez:0,skinSet:0,spell:lane==='jungle'?'smite':MYSPELL[id]==='smite'?'execute':MYSPELL[id],pn:0,mk:null});this.heroes.push(u);if(this.mode.brawl||this.mode.may||this.mode.lv4){u.lv=4;u.pts=4;u.gold=1300;u.net=1300}this.stats(u);u.hp=u.mhp;return u}
- monster(c,i){const m=MON[c.k],g=1+this.t/600;return this.add({face:.35*((i%3)-1),kind:'mon',mk:c.k,team:'N',camp:i,x:c.x,z:c.z,hx:c.x,hz:c.z,r:m.r,hp:m.hp*g*(m.boss?this.mode.k:1),atk:m.atk*g,arm:m.boss?40:20,range:m.r+(m.boss?4:1.9),as:.75,spd:5,boss:m.boss,ranged:m.boss})}
+ monster(c,i){const m=MON[c.k],g=1+this.t/600;return this.add({face:.35*((i%3)-1),kind:'mon',mk:c.k,team:'N',camp:i,x:c.x,z:c.z,hx:c.x,hz:c.z,r:m.r,hp:m.hp*g*(m.boss?this.mode.k:1),atk:m.atk*g,arm:m.boss?40:20,range:m.r+(m.boss?4:1.9),as:.75,spd:4.2,boss:m.boss,ranged:m.boss})}
  stats(u){const h=HEROES[u.hid],L=u.lv-1,s={atk:h.atk+h.atkL*L,ap:(h.ap||0)+(h.apL||0)*L,hp:h.hp+h.hpL*L,mp:400+45*L,arm:h.arm+h.armL*L,spd:h.spd,as:h.as*(1+L*.022),crit:0,cdr:0,ls:0,reg:5+L*.9,pen:0,mpen:0,thorn:0,rez:0,apk:0,hunt:0,exe:0,wind:0,dusk:0,bolt:0,frost:0,healk:0,wings:0,aura:0,roam:0,jg:0};
   for(const i of u.items)for(const[k,v]of Object.entries(ITEM[i].s))k==='as'?s.as+=h.as*v:s[k]+=v;
   if(u.em){const ad=v=>{if(s.ap>s.atk*.4||h.rk==='mage'||h.rk==='sup')s.ap+=v*1.7;else s.atk+=v},P=(k,v)=>k==='as'?s.as+=h.as*v:k==='ad'?ad(v):s[k]+=v;for(const[k,v]of emStats(u.em.id,u.em.lv))P(k,v);for(const i of[0,1]){const T=u.em.lv>=TALLV[i]&&TAL[i][u.em.t[i]];if(T)for(const k in T.s)P(k,T.s[k])}}
@@ -143,7 +143,7 @@ export class Sim{
   if(u.kind==='core'){this.over=foe(u.team);this.emit('end',{win:this.over})}}
  /* the beaten lord comes back for the winners and walks down a lane until he falls */
  lord(T){const l=[...this.ln].sort((a,b)=>(this.gap(T,a)-this.gap(T,b))*3+this.far(T,b)-this.far(T,a))[0],L=LL[l],d=T==='B'?L*.4:L*.6,p=along(LANES[l],d),g=1+this.t/900,up=this.t>this.bossAt.cobra*1.6?1.3:1;
-  const u=this.add({kind:'min',mt:'lord',lord:1,mk:'cobra',up:up>1,team:T,lane:l,d,off:0,x:p.x,z:p.z,r:1.9,hp:9600*g*up*this.mode.k/2.6,atk:210*g*up,arm:40,range:5.2,ranged:1,as:.8,spd:3.5,g:260,xp:300,cob:0});this.emit('lord',{u,T,l,up:up>1});return u}
+  const u=this.add({kind:'min',mt:'lord',lord:1,mk:'cobra',up:up>1,team:T,lane:l,d,off:0,x:p.x,z:p.z,r:1.9,hp:9600*g*up*this.mode.k/2.6,atk:210*g*up,arm:40,range:5.2,ranged:1,as:.8,spd:2.9,g:260,xp:300,cob:0});this.emit('lord',{u,T,l,up:up>1});return u}
  /* when each boss is due, for the small map and the team: 0 = already there */
  due(k){if(this.mode.brawl)return null;if(this.u.some(u=>u.kind==='mon'&&u.mk===k&&!u.dead))return 0;const L=this.later.filter(l=>l.k===k);return L.length?Math.max(0,Math.min(...L.map(l=>l.t))-this.t):null}
  /* the outer towers wear plates in the first minutes: every one that breaks pays whoever stands by */
@@ -155,11 +155,11 @@ export class Sim{
  labLevel(u,l){u.lv=clamp(Math.round(l),1,15);u.xp=0;let n=u.sl.reduce((a,b)=>a+b,0);while(n>u.lv||u.sl.some((s,i)=>i===2?s>Math.floor(u.lv/4):s>Math.ceil(u.lv/2))){const i=u.sl.findIndex((s,i)=>i===2?s>Math.floor(u.lv/4):s>Math.ceil(u.lv/2)),k=i<0?u.sl.indexOf(Math.max(...u.sl)):i;u.sl[k]--;n--}u.pts=u.lv-n;this.stats(u);u.hp=u.mhp;u.mp=u.mmp}
  /* a target heals once it is left alone; the moving one walks up and down */
  dummy(u,dt){const t=this.t;if(t-(u.lastHit||-9)>2.5)u.hp=Math.min(u.mhp,u.hp+u.mhp*dt);if(u.dash){const d=u.dash;this.place(u,u.x+d.dx*d.v*dt,u.z+d.dz*d.v*dt);u.moving=2;if(t>=d.end)u.dash=null;return}
-  if(u.st.stun>t)return;const k=u.dum===2&&this.lab.move?Math.sin(t*.55)*7:0,x=u.hx+u.ax*k,z=u.hz+u.az*k;if(Math.hypot(x-u.x,z-u.z)>.35)this.step(u,x-u.x,z-u.z,dt,Math.min(this.speed(u),5.2))}
+  if(u.st.stun>t)return;const k=u.dum===2&&this.lab.move?Math.sin(t*.55)*7:0,x=u.hx+u.ax*k,z=u.hz+u.az*k;if(Math.hypot(x-u.x,z-u.z)>.35)this.step(u,x-u.x,z-u.z,dt,Math.min(this.speed(u),4))}
  waves(){if(this.t<this.nextWave)return;this.wave++;this.nextWave=this.t+this.mode.wave;const g=1+this.t/420;
   for(const t of['B','R'])for(const l of this.ln){const q=['m','m','m','r'];if(this.wave%3===0)q.push('s');const cob=this.cobra[t]>this.t;
    q.forEach((k,i)=>this.later.push({t:this.t+i*.75,f:()=>{const L=LL[l],d=l==='mid'?9:6,p=along(LANES[l],t==='B'?d:L-d);const b={m:[430,24,1.9,42,.7,20],r:[300,34,7,44,.65,22],s:[850,60,7.5,80,.5,38]}[k];
-     this.add({kind:'min',mt:k,team:t,lane:l,d:t==='B'?d:L-d,off:((i%3)-1)*1.15,x:p.x,z:p.z,r:k==='s'?.85:.55,hp:b[0]*g*(cob?1.25:1),atk:b[1]*g*(cob?1.3:1),range:b[2],ranged:k!=='m',as:b[4],spd:4.7,g:b[3]+Math.floor(this.t/60),xp:b[5]*1.5,cob})}}))}}
+     this.add({kind:'min',mt:k,team:t,lane:l,d:t==='B'?d:L-d,off:((i%3)-1)*1.15,x:p.x,z:p.z,r:k==='s'?.85:.55,hp:b[0]*g*(cob?1.25:1),atk:b[1]*g*(cob?1.3:1),range:b[2],ranged:k!=='m',as:b[4],spd:3.7,g:b[3]+Math.floor(this.t/60),xp:b[5]*1.5,cob})}}))}}
  /* ---- movement ---- */
  speed(u){let s=u.kind==='hero'?u.s.spd:u.spd||0;const t=this.t;if(u.st.haste>t)s*=1+u.st.hasteK;if(u.st.slow>t&&!(u.st.free>t))s*=1-u.st.slowK;return s}
  step(u,dx,dz,dt,s){const L=Math.hypot(dx,dz);if(L<1e-4)return;dx/=L;dz/=L;const v=(s??this.speed(u))*dt;let x=u.x+dx*v,z=u.z+dz*v;u.face=Math.atan2(dx,dz);u.moving=2;this.place(u,x,z)}
@@ -167,7 +167,7 @@ export class Sim{
   const push=(ox,oz,r)=>{const a=x-ox,b=z-oz,q=a*a+b*b,m=r+u.r*.75;if(q<m*m&&q>1e-6){const d=Math.sqrt(q);x=ox+a/d*m;z=oz+b/d*m}};
   if(u.kind!=='min'){for(const o of OBST)push(o.x,o.z,o.r);const q=outWall({x,z},u.r*.8);x=q.x;z=q.z}for(const t of this.solid)push(t.x,t.z,t.r);const k=keepIn(x,z);u.x=k?k.x:x;u.z=k?k.z:z}
  /* walking but not getting anywhere for half a second: slide off the wall for a moment and look for the way again */
- free(u,p,dt){const t=this.t;if(!(t-(u.gL||-9)<.1)){u.gx=u.x;u.gz=u.z;u.gT=t+.5;u.sg=0}u.gL=t;if(u.sg>t){this.step(u,u.sx,u.sz,dt);return true}if(t<u.gT)return false;const m=Math.hypot(u.x-u.gx,u.z-u.gz);u.gx=u.x;u.gz=u.z;u.gT=t+.5;if(m>.35||this.speed(u)<2)return false;const e=.6,w=wallD(u.x,u.z);let ax=wallD(u.x-e,u.z)-wallD(u.x+e,u.z),az=wallD(u.x,u.z-e)-wallD(u.x,u.z+e);u.sS=-(u.sS||1);const l=Math.hypot(p.x-u.x,p.z-u.z)||1;if(w<-3||Math.hypot(ax,az)<.05){ax=0;az=0}const n=Math.hypot(ax,az)||1;u.sx=ax/n*1.2-(p.z-u.z)/l*u.sS;u.sz=az/n*1.2+(p.x-u.x)/l*u.sS;u.sg=t+.4;u.way=null;return true}
+ free(u,p,dt){const t=this.t;if(!(t-(u.gL||-9)<.1)){u.gx=u.x;u.gz=u.z;u.gT=t+.5;u.sg=0}u.gL=t;if(u.sg>t){this.step(u,u.sx,u.sz,dt);return true}if(t<u.gT)return false;const m=Math.hypot(u.x-u.gx,u.z-u.gz);u.gx=u.x;u.gz=u.z;u.gT=t+.5;if(m>.35||this.speed(u)<1.5)return false;const e=.6,w=wallD(u.x,u.z);let ax=wallD(u.x-e,u.z)-wallD(u.x+e,u.z),az=wallD(u.x,u.z-e)-wallD(u.x,u.z+e);u.sS=-(u.sS||1);const l=Math.hypot(p.x-u.x,p.z-u.z)||1;if(w<-3||Math.hypot(ax,az)<.05){ax=0;az=0}const n=Math.hypot(ax,az)||1;u.sx=ax/n*1.2-(p.z-u.z)/l*u.sS;u.sz=az/n*1.2+(p.x-u.x)/l*u.sS;u.sg=t+.4;u.way=null;return true}
  goTo(u,p,dt,stop=.4){const d=D(u,p);if(d<stop)return true;if(this.free(u,p,dt))return false;if(!u.way||u.wayT<this.t||Math.hypot(u.wx-p.x,u.wz-p.z)>2.2){u.way=path(u,p);u.wx=p.x;u.wz=p.z;u.wayT=this.t+1.6+R()*.6}
   let q=u.way[0];while(q&&u.way.length>1&&D(u,q)<.7){u.way.shift();q=u.way[0]}if(!q)return true;this.step(u,q.x-u.x,q.z-u.z,dt);return false}
  /* ---- attacks ---- */
@@ -225,7 +225,7 @@ export class Sim{
  startRecall(u){if(u.dead||u.recall||this.mode.brawl||this.t-(u.lastHit||-9)<1)return;u.recall=this.t+5;u.tp=null;u.tpT=0;u.way=null;this.emit('recall',u)}
  levelSkill(u,i){const l=u.sl[i];if(u.pts<=0)return false;if(i===2?(l>=3||u.lv<4+l*4):(l>=5||l>=Math.ceil(u.lv/2)))return false;u.pts--;u.sl[i]++;this.emit('skillUp',{u,i});return true}
  canLevel(u,i){const l=u.sl[i];return u.pts>0&&(i===2?(l<3&&u.lv>=4+l*4):(l<5&&l<Math.ceil(u.lv/2)))}
- inShop(u){return u.dead||this.lab||D(u,SPAWN[u.team])<9||D(u,CART[u.team])<7}
+ inShop(u){return u.dead||this.lab||D(u,SPAWN[u.team])<9}
  cost(u,id){return priceOf(id,u.items).c}
  canBuy(u,id){const it=ITEM[id],p=priceOf(id,u.items);if(u.gold<p.c)return'gold';if(u.items.length-p.use.length>=6)return'full';if(it.need&&u.spell!==it.need)return'need';if(it.cat==='move'&&u.items.some(x=>ITEM[x].cat==='move'&&!p.use.includes(x)))return'move';if(u.items.includes(id)&&!BASIC.includes(id))return'have';return''}
  buy(u,id){if(this.canBuy(u,id))return false;const p=priceOf(id,u.items);for(const k of p.use)u.items.splice(u.items.indexOf(k),1);u.gold-=p.c;u.items.push(id);this.stats(u);this.emit('buy',{u,id});return true}

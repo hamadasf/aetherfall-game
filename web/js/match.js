@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import {Sim,XPN} from './sim.js';
 import {HEROES,MON,ITEM,MODES} from './data.js';
-import {buildWorld,setLayout,THEME,CORE,SPAWN,CART,height,px} from './world.js';
+import {buildWorld,setLayout,THEME,CORE,SPAWN,height,px} from './world.js';
 import {HeroModel} from './heroes.js';
 import {Ribbon} from './motion.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -41,7 +41,6 @@ export class Match{
  build(env){TC.R=this.o.set?.cb?'#ffb21e':'#ff4a4a';const th=this.th=THEME[this.o.map]||THEME.forest,MD={...(MODES[this.o.mode]||{}),...(this.o.custom||{})};setLayout(MD.brawl?'brawl':'full');this.set=this.o.set||{};const s=this.scene=new THREE.Scene();s.background=new THREE.Color(th.bg);s.environment=env;s.environmentIntensity=.72;
   const d=this.sun=new THREE.DirectionalLight(...th.sun);s.add(d,d.target,new THREE.HemisphereLight(...th.hem));if(!this.low&&this.set.shd!==0){d.castShadow=true;d.shadow.mapSize.set(this.set.gfx>2?2048:1536,this.set.gfx>2?2048:1536);const c=d.shadow.camera;c.left=-27;c.right=27;c.top=24;c.bottom=-24;c.near=4;c.far=80;d.shadow.bias=-.0008;d.shadow.normalBias=.05}
   this.world=buildWorld(s,{low:this.low,theme:this.o.map});this.fx=new FX(s,this.cam,this.low);this.setQuat();
-  for(const t of['B','R']){const m=new Building('cart',t,this.low).group;m.position.set(CART[t].x,height(CART[t].x,CART[t].z),CART[t].z);m.rotation.y=-.35;s.add(m);if(this.low)this.blob(CART[t].x,CART[t].z,5)}
   const T=tex();for(const t of['B','R']){const e=this.fx.mark('magic',TC[t],{x:SPAWN[t].x,z:SPAWN[t].z,s:9,l:1e9,a:.55,up:(m,k,e)=>{m.rotation.y=e.t*.3}})}
   const mm=(q,c,a)=>{const m=new THREE.Mesh(this.fx.plane,new THREE.MeshBasicMaterial({map:T[q],color:c,transparent:true,opacity:a,depthWrite:false,toneMapped:false,blending:THREE.AdditiveBlending}));m.renderOrder=-4;m.visible=false;s.add(m);return m};
   this.aRange=mm('ring','#7fe0ff',.5);this.aLine=mm('line','#6fe4ff',.95);this.aCirc=mm('magic','#6fe4ff',.95);this.aTgt=mm('ring','#ff5a4a',.95);this.aGo=mm('ring',ME,0);
