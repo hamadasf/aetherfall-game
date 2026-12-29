@@ -1,9 +1,11 @@
 using UnityEngine;
 [System.Serializable] public class BeastArt { public string n; public GameObject g; public Material m; public AnimationClip[] c; }
+[System.Serializable] public class HeroArt { public string id; public GameObject g; public Material m, wm; public AnimationClip[] c; public Sprite[] k; public Sprite card; }
 /// Everything the arena is made of. Filled in by the editor script, so nothing is looked up by name while playing.
 public class VAssets : ScriptableObject {
-  public GameObject hero, tower, solM, solR, tree, cliff, core;
-  public AnimationClip[] clips, clipsM, clipsR; public AudioClip[] snd; public Mesh[] towerBits; public Vector3[] towerAt; public Mesh rock;
-  public Material azar, azarRed, sword, towerB, towerR, solMB, solMR, solRB, solRR, treeM, cliffM, ground, grass, glow, star, ring, slash, flame, smoke, leaf, scorch, rockM, aim, rune, rune2, beam, coreB, coreR;
-  public Sprite atk, s1, s2, s3, face, disc, uiRing, mini, flash, recall, red, blue; public BeastArt[] beasts; public TextAsset field, map;
+  public HeroArt[] heroes; public Sprite[] t; public Sprite coin, logo, lobby, atk2; public HeroArt Art(string id) { foreach (var h in heroes) if (h.id == id) return h; return heroes[0]; } public Sprite Item(string id) { foreach (var s in t) if (s.name == "t_" + id) return s; return null; }
+  public GameObject tower, solM, solR, tree, cliff, core;
+  public AnimationClip[] clipsM, clipsR; public AudioClip[] snd; public Mesh[] towerBits; public Vector3[] towerAt; public Mesh rock;
+  public Material towerB, towerR, solMB, solMR, solRB, solRR, treeM, cliffM, ground, grass, glow, star, ring, slash, flame, smoke, leaf, scorch, rockM, aim, rune, rune2, beam, chain, petal, flameW, glowS, ray, coreB, coreR;
+  public Sprite atk, disc, uiRing, mini, flash, recall, red, blue; public BeastArt[] beasts; public TextAsset field, map;
 }

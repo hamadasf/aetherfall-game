@@ -39,6 +39,8 @@ Shader "Valoryx/Lit" {
    InputData d=(InputData)0;d.positionWS=i.w;d.normalWS=N;d.viewDirectionWS=GetWorldSpaceNormalizeViewDir(i.w);d.shadowCoord=TransformWorldToShadowCoord(i.w);d.fogCoord=i.fog;d.bakedGI=SampleSH(N);d.normalizedScreenSpaceUV=GetNormalizedScreenSpaceUV(i.p);d.shadowMask=half4(1,1,1,1);
    SurfaceData s=(SurfaceData)0;s.albedo=alb;s.metallic=m.r;s.smoothness=m.a*_Smooth;s.occlusion=m.g;s.alpha=1;
    half4 c=UniversalFragmentPBR(d,s);
+   // light goes a little way into skin and comes out warm
+   if(m.b>.02&&_VCol<.5){Light L=GetMainLight(d.shadowCoord);half q=dot(N,L.direction),wr=saturate(q*.6+.4);c.rgb+=alb*L.color*m.b*(half3(.62,.24,.14)*(wr*wr-saturate(q)*.55)*(.45+.55*L.shadowAttenuation)+half3(.07,.035,.025));}
    half r=pow(1-saturate(dot(N,d.viewDirectionWS)),3)*saturate(N.y*.5+.65);c.rgb+=_Rim.rgb*r*_RimK*(alb+.12)+_RimT.rgb*pow(1-saturate(dot(N,d.viewDirectionWS)),3)*.24;
    c.rgb+=alb*_Fill*(.55+.45*saturate(dot(N,d.viewDirectionWS)));c.rgb+=_Flash.rgb*_Flash.a*(.35+.65*r+luminance_(alb));{float3 q=_VL.xyz-i.w;float m=length(q),a=saturate(1-m/max(_VL.w,.01));c.rgb+=(alb+.06)*_VC.rgb*a*a*(.3+.7*saturate(dot(N,q/max(m,.01))));}c.rgb+=em+burn*half3(3.2,1.1,.25);c.rgb=MixFog(c.rgb,i.fog);return half4(c.rgb,1);}
   ENDHLSL }

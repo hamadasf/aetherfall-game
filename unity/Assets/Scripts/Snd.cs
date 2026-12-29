@@ -8,6 +8,8 @@ public class Snd : MonoBehaviour {
   /// the hero's own voice: a new cry waits for the last unless it matters more
   public static void Talk(string n, float v = .9f, bool over = false) { if (!I || !I.c.TryGetValue(n, out var a) || (I.talk.isPlaying && !over)) return; I.talk.Stop(); I.talk.clip = a; I.talk.volume = v; I.talk.pitch = n.StartsWith("v_") ? Random.Range(.94f, 1.05f) : 1; I.talk.Play(); }
   public static bool Talking => I && I.talk.isPlaying;
+  /// a sound for a finger on the glass
+  public static void Tap(string n) { if (I && I.c.TryGetValue(n, out var a)) { var q = I.s[I.k++ % 20]; q.panStereo = 0; q.pitch = 1; q.volume = .7f; q.clip = a; q.Play(); } }
   /// a sound that lasts as long as something is being done
   AudioSource held; public static void Hold(string n, float v, bool on) { if (!I) return; if (!I.held) I.held = I.gameObject.AddComponent<AudioSource>(); if (!on) { I.held.Stop(); return; } if (!I.c.TryGetValue(n, out var a)) return; I.held.clip = a; I.held.volume = v; I.held.Play(); }
   void Update() { if (!tell.isPlaying && line.Count > 0) { tell.clip = c[line.Dequeue()]; tell.volume = 1; tell.Play(); } float w = tell.isPlaying ? .08f : .2f; music.volume = Mathf.MoveTowards(music.volume, w, Time.unscaledDeltaTime * .4f); }

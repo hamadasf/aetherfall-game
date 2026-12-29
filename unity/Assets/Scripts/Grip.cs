@@ -1,14 +1,14 @@
 using UnityEngine;
 /// Both hands on the sword: he carries it low at his side while he runs, and plants it in the ground on his way home.
 [DefaultExecutionOrder(12)] public class Grip : MonoBehaviour {
-  class Arm { public Transform up, lo, ha, wp; public float a, b; } Arm L, R; Transform chest; float S; bool ok; public float run, stand, step; float w, s;
+  class Arm { public Transform up, lo, ha, wp; public float a, b; } Arm L, R; Transform chest; float S; bool ok; public float run, stand, step, back = .125f; float w, s;
   public void Init(Transform root) { Transform F(string n) { foreach (var t in root.GetComponentsInChildren<Transform>()) if (t.name == n) return t; return null; } Arm A(string k) { var a = new Arm { up = F("sh" + k), lo = F("el" + k), ha = F("ha" + k), wp = F("wp" + k) }; a.a = (a.lo.position - a.up.position).magnitude; a.b = (a.ha.position - a.lo.position).magnitude; return a; } L = A("L"); R = A("R"); chest = F("chest"); S = root.lossyScale.x; ok = true; }
   void LateUpdate() {
     if (!ok) return; float dt = Time.deltaTime; w = Mathf.MoveTowards(w, run, dt * (run > w ? 5.5f : 11)); s = Mathf.MoveTowards(s, stand, dt * (stand > s ? 4 : 9)); float k = Mathf.Max(w, s); if (k < .002f) return; k = k * k * (3 - 2 * k); float m = s / Mathf.Max(.001f, w + s);
     Vector3 f = transform.forward, r = transform.right, u = Vector3.up, c = chest.position; float b = Mathf.Sin(step * 2) * .022f, y = Mathf.Sin(step) * .03f;
     // running: hands together before the right hip, the blade trailing low behind it. standing: the point in the ground before him
     Vector3 p1 = c + S * (r * (.17f + y) + u * (-.34f + b) + f * .27f), d1 = (r * .62f - f * .74f + u * (.1f + b * 3)).normalized, p2 = c + S * (u * -.2f + f * .37f), d2 = (Vector3.down + f * .06f).normalized; Vector3 p = Vector3.Lerp(p1, p2, m), d = Vector3.Slerp(d1, d2, m);
-    Set(R, p, d, k, (r * .55f - u * .7f - f * .3f)); Vector3 q = R.wp.position - R.wp.forward * (.125f * S); Set(L, q, R.wp.forward, k, (-r * .75f - u * .6f - f * .1f));
+    Set(R, p, d, k, (r * .55f - u * .7f - f * .3f)); Vector3 q = R.wp.position - R.wp.forward * (back * S); Set(L, q, R.wp.forward, k, (-r * .75f - u * .6f - f * .1f));
   }
   /// two bones to a point, the elbow kept to its own side
   void Set(Arm a, Vector3 at, Vector3 blade, float k, Vector3 pole) {

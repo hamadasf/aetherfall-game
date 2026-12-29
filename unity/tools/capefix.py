@@ -1,0 +1,4 @@
+import cv2,numpy as np,sys
+for id,h,f in(('aylin',1.95,lambda x,y,z:(y<1.27)&(y>.36)&(z<-.17-(1.4-y)*.05)),('borgan',1.95,lambda x,y,z:(y<1.08)&(y>.17)&(z<-.14))):
+    a=cv2.imread(f'{id}_p.png').astype(np.float32);t=np.load(f'{id}_uv.npz');q=t['tp']*h/1.936;y=(t['tp'][...,1]+.968)*h/1.936;m=f(q[...,0],y,q[...,2])&t['have'];b,g,r=a[...,0],a[...,1],a[...,2];blue=(b>r*1.45)&(b>g*1.12)&(b>28);bad=m&~blue;bad=(cv2.dilate(bad.astype(np.uint8),np.ones((5,5)))>0)&m;ok=(m&~bad).astype(np.float32)
+    s=cv2.GaussianBlur(a*ok[...,None],(0,0),14);c=cv2.GaussianBlur(ok,(0,0),14)[...,None];mean=a[ok>0].mean(0);fill=np.where(c>.05,s/np.maximum(c,1e-4),mean);a[bad]=fill[bad];e=(cv2.dilate(m.astype(np.uint8),np.ones((9,9)))>0)&~t['have'];a[e]=fill[e];cv2.imwrite(f'{id}_p.png',a.clip(0,255).astype(np.uint8));print(id,m.sum(),bad.sum())

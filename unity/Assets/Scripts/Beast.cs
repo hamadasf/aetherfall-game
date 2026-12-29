@@ -13,7 +13,7 @@ public class Beast : Unit {
   }
   float Reach => k.boss ? 4.4f : 1.5f; float To(Unit u) => Flat(u.transform.position - transform.position).magnitude - u.radius - radius;
   protected override void Update() {
-    base.Update(); float dt = Time.deltaTime; if (gone >= 0) { Fade(dt); return; } if (Dead) return; cd -= dt; Vector3 p = transform.position, go = Vector3.zero, face = Vector3.zero; if (tg && (tg.Dead || tg.Hidden(team))) tg = null;
+    base.Update(); float dt = Time.deltaTime; if (gone >= 0) { Fade(dt); return; } if (Dead) return; if (Stunned && !k.boss) { an.CrossFade("idle", .15f, PlayMode.StopSameLayer); return; } cd -= dt; Vector3 p = transform.position, go = Vector3.zero, face = Vector3.zero; if (tg && (tg.Dead || tg.Hidden(team))) tg = null;
     if (lane < 0) { float leash = k.boss ? 9 : 8; if (tg && (Flat(p - home).magnitude > leash || Flat(tg.transform.position - home).magnitude > leash + 5)) tg = null; if (!tg) { hp = Mathf.Min(mhp, hp + mhp * .09f * dt); Vector3 h = Flat(home - p); if (h.magnitude > .5f) go = h; else face = new Vector3(-home.x, 0, -home.z - 12); } }
     else { seek -= dt; if (seek <= 0) { seek = .35f; tg = Nearest(p, team, 8.5f, u => u.isTower ? -3 : u.isHero ? 3 : 0); } if (!tg) { float s = team == 0 ? 1 : -1; scan -= dt; if (scan <= 0) { scan = .4f; d = World.Proj(lane, p, out _); } bool last = team == 0 ? d > World.Len[lane] - 3 : d < 3; go = last ? Flat(World.Core[1 - team] - p) : Flat(World.Along(lane, Mathf.Clamp(d + s * 4, 0, World.Len[lane]), out _) - p); } }
     if (tg) { face = Flat(tg.transform.position - p); if (To(tg) > Reach) go = face; else if (cd <= 0 && act <= 0) Strike(); }
@@ -26,6 +26,8 @@ public class Beast : Unit {
     if (++blows % 4 != 0) { Game.I.Shoot(this, tg, atk * (tg.isTower ? 1.5f : 1), tint, 1); return; } fx.Boom(transform.position + transform.forward * 2, 4.6f, tint); if (Game.I.Near(transform.position) < 14) Game.I.Shake(.4f, Vector3.down); Snd.Play("boom", .6f, transform.position); foreach (var u in All.ToArray()) if (u.team != team && !u.wild && !u.Dead && !u.isTower && To(u) < 4.6f) u.Hit(atk * 1.15f, this, false, new Color(1, .4f, .3f), 9);
   }
   public override void Knock(Vector3 v) { if (!k.boss) base.Knock(v * .3f); }
+  public override void Stun(float t, bool hard = false) { if (!k.boss) base.Stun(t, hard); }
+  public override void Drag(Vector3 to, float t, float high) { if (!k.boss) base.Drag(to, t, high); }
   public override void Slow(float a, float t) { if (!k.boss) base.Slow(a, t); }
   public override void Hit(float d, Unit by, bool crit, Color c, float push = 2, Vector3? from = null) { if (lane < 0 && by && !tg) { tg = by; if (Time.time > cry) { cry = Time.time + 6; Snd.Play(k.boss ? "roar" : "growl0", k.boss ? .9f : .6f, transform.position, k.boss ? 1 : 1.2f - radius * .15f); } } base.Hit(d, by, crit, c, push, from); }
   protected override void Die(Unit by) { if (lane < 0) Game.I.Beaten(this, by as Hero, k.xp, k.buff); Unlist(); if (Game.I.sim || Game.I.Near(transform.position) > 28) { Destroy(gameObject); return; } gone = 0; an["die"].time = 0; an["die"].layer = 2; an.CrossFade("die", .08f, PlayMode.StopAll); db = new MaterialPropertyBlock(); Game.I.fx.After(.5f, () => { if (this) Game.I.fx.Dust(transform.position, radius * 1.3f, 9); }); if (k.boss) Snd.Play("roar", 1, transform.position, .8f); }
