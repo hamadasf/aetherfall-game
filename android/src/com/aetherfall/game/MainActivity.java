@@ -1,14 +1,20 @@
 package com.aetherfall.game;
 
 import android.app.Activity;
+import android.content.ContentValues;
+import android.content.Intent;
 import android.graphics.Color;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.provider.MediaStore;
+import android.util.Base64;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.ValueCallback;
 import android.webkit.WebResourceRequest;
@@ -19,6 +25,7 @@ import android.webkit.WebViewClient;
 import android.widget.Toast;
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -63,9 +70,32 @@ public class MainActivity extends Activity {
     s.setSupportZoom(false);
     s.setUserAgentString(s.getUserAgentString() + " AetherfallApp");
     web.setWebViewClient(new Files());
+    web.addJavascriptInterface(new Host(), "AFHost");
     setContentView(web, new ViewGroup.LayoutParams(-1, -1));
     hideBars();
     web.loadUrl(HOME);
+  }
+
+  /** The only thing the page may ask of the phone: put the picture of a result in the gallery and offer to share it. */
+  private class Host {
+    @JavascriptInterface public boolean share(String jpeg) {
+      if (Build.VERSION.SDK_INT < 29 || jpeg == null || jpeg.length() > 6000000) return false;
+      try {
+        ContentValues c = new ContentValues();
+        c.put("_display_name", "Aetherfall-" + System.currentTimeMillis() + ".jpg");
+        c.put("mime_type", "image/jpeg");
+        c.put("relative_path", "Pictures/Aetherfall");
+        Uri u = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, c);
+        if (u == null) return false;
+        OutputStream o = getContentResolver().openOutputStream(u);
+        try { o.write(Base64.decode(jpeg, Base64.DEFAULT)); } finally { o.close(); }
+        final Intent i = new Intent(Intent.ACTION_SEND).setType("image/jpeg").putExtra(Intent.EXTRA_STREAM, u).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        runOnUiThread(new Runnable() { @Override public void run() { startActivity(Intent.createChooser(i, "Aetherfall")); } });
+        return true;
+      } catch (Exception e) {
+        return false;
+      }
+    }
   }
 
   private class Files extends WebViewClient {

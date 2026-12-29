@@ -327,7 +327,7 @@ export function poseFor(st,anim,t,p,spd,time){
     if(st!=='gun'&&st!=='tank'){add3(o,'shL',s*.65);add3(o,'elL',-.35)}
     if(st==='dual'){o.hr[0]=.42;add3(o,'shL',.7,0,.1);add3(o,'shR',.7,0,-.1);add3(o,'head',-.18)}
     if(st==='cast'){o.hr[0]=.1}
-  }else{add3(o,'hipL',-.06,.12,.09);add3(o,'hipR',.1,-.14,-.09);add3(o,'knL',.1);add3(o,'knR',.08);o.hy=-.012+br*.006;add3(o,'chest',br*.018);add3(o,'shL',0,0,br*.02);add3(o,'shR',0,0,-br*.02);add3(o,'head',-br*.012,sin(time*.7)*.07);
+  }else{add3(o,'hipL',-.06,.12,.09);add3(o,'hipR',.1,-.14,-.09);add3(o,'knL',.1);add3(o,'knR',.08);o.hy=-.012+br*.006;add3(o,'chest',br*.018);add3(o,'shL',0,0,br*.02);add3(o,'shR',0,0,-br*.02);add3(o,'head',-br*.012,sin(time*.7)*.07);{/* the weight goes from one leg to the other, and now and then the hero looks around */const w=sin(time*.55),q=Math.max(0,sin(time*.31)-.82)/.18;o.hr[2]+=.022*w;add3(o,'spine',0,.03*w,-.02*w);add3(o,'knL',Math.max(0,w)*.07);add3(o,'knR',Math.max(0,-w)*.07);add3(o,'head',-.05*q,.45*q*(sin(time*.155)>0?1:-1));add3(o,'chest',0,.14*q*(sin(time*.155)>0?1:-1))}
     if(st==='dual'){add3(o,'hipL',-.25,0,.1);add3(o,'hipR',.15,0,-.1);add3(o,'knL',.45);add3(o,'knR',.35);o.hy-=.05}
     if(st==='tank'){add3(o,'hipL',0,0,.08);add3(o,'hipR',0,0,-.08)}}
   const w=seg(t,0,.3),h=seg(t,.3,.45),r=1-seg(t,.62,1),A=w*r,H=h*r;
@@ -357,7 +357,10 @@ export function poseFor(st,anim,t,p,spd,time){
     if(st==='staff'){o.shR=[-1.15,0,-.12];o.elR=[-.5,0,0];o.haR=[.12,0,0];o.shL=[-1.0,0,-.12];o.elL=[-.95,0,-.3];o.head=[-.28+.05*w,0,0];o.hipL=[.1,0,.03];o.hipR=[.26,0,-.03];o.knR=[.5,0,0];o.anL=[.5,0,0];o.anR=[.6,0,0]}
     if(st==='bow'){o.shL=[-.4,0,1.35+.12*w];o.shR=[-.4,0,-1.35-.12*w];o.elL=[-.25,0,0];o.elR=[-.25,0,0];o.head=[-.35,0,0];o.chest=[-.16,0,0];o.hipL=[.1,0,.02];o.hipR=[.28,0,-.02];o.knR=[.6,0,0];o.anL=[.5,0,0];o.anR=[.6,0,0]}}
   if(anim==='win'){const j=Math.abs(sin(time*4));o.hy=j*.12;add3(o,'shR',-2.2,0,-.2);add3(o,'head',-.15)}
-  if(anim==='stun'){add3(o,'chest',.35);add3(o,'head',.45,sin(time*5)*.2);add3(o,'knL',.4);add3(o,'knR',.4);o.hy=-.08}
+  if(anim==='stun'){const w=sin(time*5);o.hr=[.1,0,.07*w];add3(o,'chest',.35,0,-.05*w);add3(o,'head',.45,w*.2,.12*w);add3(o,'hipL',-.32);add3(o,'hipR',-.32);add3(o,'knL',.62);add3(o,'knR',.62);add3(o,'anL',-.28);add3(o,'anR',-.28);add3(o,'shL',.15,0,.2);add3(o,'shR',.15,0,-.2);o.hy=-.09}
+  if(anim==='lose'){const w=sin(time*1.6);o.hr=[.16,0,0];o.hy=-.36;o.hipL=[-1.3,.1,.1];o.knL=[1.5,0,0];o.hipR=[.32,0,-.1];o.knR=[1.4,0,0];o.anR=[.5,0,0];o.shR=[-.35,0,-.15];o.elR=[-.6,0,0];o.shL=[-.75,0,-.1];o.elL=[-.9,0,0];o.chest=[.28+.03*w,0,0];o.head=[.5+.02*w,.05*w,0]}
+  if(anim==='rise'){const k=1-seg(t,.15,1);o.hy-=.4*k;add3(o,'hipL',-1.25*k);add3(o,'knL',1.45*k);add3(o,'hipR',.3*k);add3(o,'knR',1.3*k);add3(o,'anR',.4*k);add3(o,'chest',.4*k);add3(o,'head',.45*k-.25*seg(t,.4,.7)*(1-seg(t,.75,1)))}
+  if(anim==='dash'){o.hr=[.62,0,0];add3(o,'head',-.5);add3(o,'shL',.75,0,.2);add3(o,'shR',.75,0,-.2);o.hipL=[-1.25,0,.05];o.knL=[.95,0,0];o.hipR=[.35,0,-.05];o.knR=[.45,0,0];o.anR=[.5,0,0];o.hy=-.14}
   if(st==='tank')o.wpL=[-(o.shL[0]+o.elL[0]+(o.chest?.[0]||0)+(o.spine?.[0]||0)+o.hr[0])-.05,.45,0];
   if(anim==='die'){const k=seg(t,0,.6);o.hr=[-1.5*k,0,.2*k];o.hy=-.86*k;add3(o,'shL',-.6*k,0,.9*k);add3(o,'shR',-.5*k,0,-.8*k);add3(o,'knL',.6*k);add3(o,'head',-.2*k)}
   return o}
@@ -449,7 +452,7 @@ export class HeroModel{
     const h=this.b.hips,hr=h.rotation;hr.x+=(P.hr[0]-hr.x)*k;if(a==='spin'||(a==='recall'&&this.st==='dual'))hr.y=P.hr[1]%(PI*2);else hr.y+=(P.hr[1]-hr.y)*k;hr.z+=(P.hr[2]-hr.z)*k;this.hy+=(P.hy-this.hy)*k;h.position.y=1+this.hy;
   }
   /* legs and upper body blend on their own, so a hero can cut while the feet keep running */
-  smooth(dt,spd,a,t,SM){const G=this.G||(this.G=legSize(this.id)),b=this.b,mv=spd>.5&&a!=='die'&&a!=='spin'&&a!=='recall';this.cutting=false;let P;
+  smooth(dt,spd,a,t,SM){const G=this.G||(this.G=legSize(this.id)),b=this.b,mv=spd>.5&&!this.dsh&&!['die','spin','recall','stun','lose','rise','dash'].includes(a);this.cutting=false;let P;
     const st=this.st,idle=()=>poseFor(st,'idle',0,0,0,this.time);this.side='R';
     if(a==='run'){P=idle();runBody(P,this.id,st,SM,this.ph,spd)}
     else if(a==='atk'&&hasCut(st)){P=idle();const R={f:[.05,-.05,-.012],hr:[0,0,0]};for(const k of['shR','elR','haR','shL','elL','haL','chest','spine','head'])R[k]=P[k]||Z3;this.side=cutHand(st,this.sw?0:1);this.cutting=cut(P,G,st,this.sw?0:1,t,this.hit,R)}
@@ -459,6 +462,10 @@ export class HeroModel{
     // a hard hit rocks the trunk back; a sharp turn at speed leans into the bend
     if(this.fl>0){this.fl=Math.max(0,this.fl-dt);if(a!=='die'){const q=sin(this.fl/.2*PI)*this.fk;add3(P,'chest',-.34*q,.16*q*this.fs);add3(P,'head',.22*q)}}
     this.bank=(this.bank||0)+((mv?clamp((this.turn||0)*spd*.018,-.2,.2):0)-(this.bank||0))*Math.min(1,dt*9);P.hr[2]-=this.bank;
+    /* setting off tips the body forward, stopping tips it back for a moment */
+    this.lag=(this.lag??spd)+(spd-(this.lag??spd))*(1-Math.exp(-dt*8));if(mv||a==='idle'||a==='atk'){const q=clamp((Math.min(spd,8)-Math.min(this.lag,8))*.045,-.2,.2);P.hr[0]+=q;add3(P,'chest',q*.35);add3(P,'head',-q*.9)}
+    /* a dash skill is a lunge, not a very fast run */
+    if(this.dsh&&a[0]==='c'&&a!=='c3'){plant(P,G,.4,-.52,-.15,P.hr[0]+.3);P.hr[0]+=.3;add3(P,'head',-.25)}
     if(st==='tank'&&a!=='die')P.wpL=[-(P.shL[0]+P.elL[0]+(P.chest?.[0]||0)+(P.spine?.[0]||0)+P.hr[0])-.05,.45,0];
     if(mv){if(a!=='run')P.hr[0]+=.1;runLegs(P,G,SM,this.ph,spd,P.hr[0],BUILDS[this.id]?.h||1)}
     const U=this.bu||(this.bu=new Blend()),L=this.bl||(this.bl=new Blend()),up=UP.filter(n=>b[n]);
