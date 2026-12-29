@@ -250,6 +250,9 @@ export class Match{
    else{this.aCirc.visible=true;this.aCirc.position.set(mx,.09,mz);this.aCirc.scale.setScalar((k.rng||2)*2)}}
   this.tgtT=(this.tgtT||0)-dt;const pin=S.pinned(me),T=lock||pin||(this.tgtT>0&&this.tgt&&!this.tgt.dead&&S.vis(this.tgt,me.team)?this.tgt:null);this.aTgt.material.color.set(T&&T===pin?'#ffc94a':'#ff5a4a');this.aTgt.visible=!!T;if(T){this.aTgt.position.set(T.rx??T.x,.07,T.rz??T.z);this.aTgt.scale.setScalar((T.r+.7)*(lock?2.9+.25*Math.sin(this.time*9):2.2))}
   this.goA=Math.max(0,(this.goA||0)-dt*2.4);this.aGo.visible=this.goA>0;this.aGo.material.opacity=this.goA;this.aGo.scale.setScalar(.6+this.goA*1.5);
+  /* shadows are drawn anew at every other picture, or every third on a hot phone: half the work and no visible difference */
+  this.shN=(this.shN||0)+1;if(this.r.shadowMap&&this.shN%(this.cool===2?3:2)===0||this.shN<3)if(this.r.shadowMap)this.r.shadowMap.needsUpdate=true;
+  if(this.cool!==this._cool){this._cool=this.cool;this.fx.cap=[480,680,1100,1100][this.set.gfx??2]*(this.cool===2?.5:this.cool===1?.75:1)}
   this.soldiers();this.r.render(this.scene,this.cam);this.bars(ov,W,H,dt)}
  weather(dt=1/60){
   const credit=(this._weatherCredit||0)+Math.min(.1,Math.max(0,dt))*(this.low?30:60); // weather is the first thing to thin out on low graphics

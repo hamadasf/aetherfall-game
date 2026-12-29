@@ -76,8 +76,19 @@ public class MainActivity extends Activity {
     web.loadUrl(HOME);
   }
 
-  /** The only thing the page may ask of the phone: put the picture of a result in the gallery and offer to share it. */
+  /** What the page may ask of the phone: how warm it is, and to keep and share the picture of a result. */
   private class Host {
+    /** 0 cool to 6, as Android 10 and later report it. Older phones cannot tell and answer 0. */
+    @JavascriptInterface public int heat() {
+      if (Build.VERSION.SDK_INT < 29) return 0;
+      try {
+        Object p = getSystemService("power");
+        return (Integer) p.getClass().getMethod("getCurrentThermalStatus").invoke(p);
+      } catch (Exception e) {
+        return 0;
+      }
+    }
+
     @JavascriptInterface public boolean share(String jpeg) {
       if (Build.VERSION.SDK_INT < 29 || jpeg == null || jpeg.length() > 6000000) return false;
       try {
