@@ -9,6 +9,7 @@ export const SIGHT=Object.freeze({hero:15,min:8.5,tower:12.5,core:14});
 const LL={top:laneLen(LANES.top),mid:laneLen(LANES.mid),bot:laneLen(LANES.bot)};
 export const NAMES=['ShadowX','NightFox','Luna','IronKing','Vexa','StormRider','Mira','Blaze','Echo','Titan'];
 export const XPN=l=>80+l*62;
+export const HVH=.8;
 export class Sim{
  constructor(o,emit){rs=(o.seed??Math.random()*4294967296)|0;this.emit=emit;this.o=o;this.mode={...(MODES[o.mode]||MODES.classic),...(o.custom||{})};this.ln=this.mode.brawl?['mid']:['top','mid','bot'];this.t=0;this.id=1;this.u=[];this.proj=[];this.zones=[];this.later=[];this.wave=0;this.nextWave=6;this.over=null;this.kills={B:0,R:0};this.first=false;this.dragons={B:0,R:0};this.cobra={B:0,R:0};this.plan={B:null,R:null};this.diff=this.mode.diff??o.diff??1;
   initNav();this.nT=0;this.heroes=[];
@@ -84,6 +85,8 @@ export class Sim{
   if(src?.kind==='hero'){v*=this.pasDmg(src,u,o);if(S.exe&&u.hp<u.mhp*.5&&!st)v*=1.25;if(src.st.roamA>this.t)v*=1.08}
   if(u.kind==='hero'){if(u.s.wings&&u.hp<u.mhp*.4)v*=.7;if(u.st.veng>this.t){v*=.65;if(src?.kind==='hero'&&!o.refl)this.hurt(u,src,v*.45,{type:'mag',refl:1})}}
   if(!this.mode.fair&&src?.kind==='hero'&&!src.human&&u.human)v*=[.55,.82,1.05][this.diff];if(!this.mode.fair&&src?.human&&u.kind==='hero')v*=[1.2,1.05,1][this.diff];
+  /* a fight between heroes lasts long enough to answer it */
+  if(!this.mode.brawl&&src?.kind==='hero'&&u.kind==='hero')v*=HVH;
   if(this.mode.brawl&&src?.kind==='hero'&&u.kind==='hero'){const d=this.kills[u.team]-this.kills[src.team];v*=1+Math.max(-.3,Math.min(.45,d*.035))}
   if(u.kind==='hero'&&src&&v>0){if(u.wall?.end>this.t&&(src.x-u.x)*u.wall.dx+(src.z-u.z)*u.wall.dz>0)v*=.6;
    if(u.hid==='aldren'&&src.kind==='hero'&&!o.pas&&!o.refl){u.gd=(u.gd||0)+1;if(u.gd>=5){u.gd=0;v*=.2;this.emit('block',{u,g:1})}}
@@ -120,7 +123,8 @@ export class Sim{
  slow(u,k,t){if(u.st.free>this.t||u.kind==='tower'||u.kind==='core')return;u.st.slow=this.t+t;u.st.slowK=k}
  burn(src,u,v,t){if(u.kind==='tower'||u.kind==='core')return;u.st.burn=this.t+t;u.burnV=v;u.burnS=src;u.burnN=this.t+.5}
  gold(h,g){g*=this.mode.gold;h.gold+=g;h.net+=g}
- xp(h,x){if(h.lv>=15)return;h.xp+=x*(this.mode.xp||(this.mode.gold>1.3?2.1:1.55));while(h.lv<15&&h.xp>=XPN(h.lv)){h.xp-=XPN(h.lv);h.lv++;h.pts++;this.stats(h);this.emit('level',h)}}
+ /* whoever fell behind the rest learns faster, so no hero stays small for the whole match */
+ xp(h,x){if(h.lv>=15)return;let m=0;for(const q of this.heroes)m+=q.lv;m=m/this.heroes.length-h.lv;h.xp+=x*(1+clamp(m*.22,-.2,.9))*(this.mode.xp||(this.mode.gold>1.3?2.1:1.55));while(h.lv<15&&h.xp>=XPN(h.lv)){h.xp-=XPN(h.lv);h.lv++;h.pts++;this.stats(h);this.emit('level',h)}}
  die(u,src){if(u.kind==='tower'||u.kind==='core')this.stale=true;u.hp=0;u.dead=true;u.deadT=this.t;let killer=src?.kind==='hero'?src:null;
   if(u.kind==='hero'){
    if(u.s.rez&&!(u.rezT>this.t)){u.rezT=this.t+180;u.dead=false;u.hp=u.mhp*.45;u.st={stun:this.t+1.2};this.emit('rez',u);return}
@@ -283,6 +287,11 @@ export class Sim{
   else g={x:by.x,z:by.z};
   const near=[...L].sort((a,b)=>D(a,by)-D(b,by));for(const h of near){if(!can(h)){no.push(h);continue}if(k==='help'&&ok.length>=2)continue;ok.push(h);if(h.recall&&k!=='back'){h.recall=0;this.emit('recallStop',h)}h.ai.lk=null;h.ai.next=t+.15+R()*.4;h.ai.ord=k==='push'?null:{k,by,x:g.x,z:g.z,end:t+({lord:45,gather:16,help:11,back:8,def:18}[k]||10)}}
   return{ok,no,at:g}}
+ /* giving up: four and a half minutes in at the earliest, once every two minutes. Each of the team votes by how the match stands; three of five end it */
+ canSurrender(){return this.t<270?Math.ceil(270-this.t):this.svT>this.t?Math.ceil(this.svT-this.t):0}
+ surrender(by){if(this.over||this.canSurrender())return false;const T=by.team,F=foe(T),sum=(t,f)=>this.heroes.reduce((a,h)=>a+(h.team===t?f(h):0),0),tw=t=>this.u.filter(u=>u.kind==='tower'&&!u.dead&&u.team===t).length;this.svT=this.t+120;
+  const g=(sum(F,h=>h.net)-sum(T,h=>h.net))/Math.max(1,sum(F,h=>h.net)),s=g*4+(this.kills[F]-this.kills[T])*.05+(tw(F)-tw(T))*.22,V=this.heroes.filter(h=>h.team===T).map(h=>({u:h,yes:h===by||s+(h.d-h.k)*.06>.8+(h.idx%3)*.22})),yes=V.filter(v=>v.yes).length,ok=yes>V.length/2;
+  this.emit('vote',{T,V,ok});if(ok){this.gaveUp=T;this.over=F;this.emit('end',{win:F})}return true}
  /* carry out a call. True when it decided this moment */
  obey(u,en){const A=u.ai,O=A.ord,T=u.team,S=SPAWN[T];if(!O||O.end<this.t||O.by.dead&&(O.k==='gather'||O.k==='help')){A.ord=null;return false}
   if(O.k==='lord'){const b=this.plan[T]?.u;if(!b||b.dead){A.ord=null;return false}if(en.length&&D(en[0],u)<9&&this.heroes.filter(h=>h.team===T&&!h.dead&&D(h,u)<12).length>=en.length)return false;if(D(u,b)<15){const w=this.heroes.filter(h=>h.team===T&&!h.dead&&h!==O.by&&h.ai?.ord?.k==='lord'),g=this.heroes.filter(h=>h.team===T&&!h.dead&&D(h,b)<15).length;if(g>=Math.max(2,Math.min(4,w.length))||b.hp<b.mhp*.5||O.end-this.t<26&&g>1){A.m='fight';A.tg=b;if(R()<.6)this.useSkills(u,b,1);this.botSpell(u,'mon',b);if(u.hp<u.mhp*.5)this.spell(u,1);return true}}A.m='go';A.tg=null;A.p={x:b.x+(S.x-b.x)*.09+(u.idx-2)*1.2,z:b.z+(S.z-b.z)*.09};A.stop=1.5;return true}
@@ -330,7 +339,7 @@ export class Sim{
   if(home&&(hp<.92||u.mp<u.mmp*.7)&&t>8){A.m='go';A.p={x:S.x,z:S.z};A.tg=null;return}
   const en=this.heroes.filter(h=>h.team!==T&&!h.dead&&this.vis(h,T)&&D(h,u)<14),al=this.heroes.filter(h=>h.team===T&&!h.dead&&D(h,u)<13);const tow=this.closest(u,12.5,q=>q.kind==='tower'&&q.team!==T||q.kind==='core'&&q.team!==T);const inT=tow&&D(tow,u)<tow.range+1.2;const mt=tow?this.u.filter(m=>m.kind==='min'&&!m.dead&&m.team===T&&D(m,tow)<tow.range).length:0;
   const pa=al.reduce((s,h)=>s+this.power(h),0),pe=en.reduce((s,h)=>s+this.power(h),0)+(inT&&mt<2?4500:0);
-  const e0=en[0]&&[...en].sort((a,b)=>D(a,u)-D(b,u))[0];if(e0)this.botItem(u,A.m==='flee'?'flee':'fight',e0);/* a runner turns round once his team has the upper hand */const low=hp<(A.m==='flee'&&!(al.length>1&&hp>.33&&pa>pe*1.35)?.55:.2);const lose=en.length&&pe>pa*1.7*A.brave&&hp<.62;
+  const e0=en[0]&&[...en].sort((a,b)=>D(a,u)-D(b,u))[0];if(e0)this.botItem(u,A.m==='flee'?'flee':'fight',e0);/* a runner turns round once his team has the upper hand */const low=hp<(A.m==='flee'&&!(al.length>1&&hp>.33&&pa>pe*1.35)?.55:.27);const lose=en.length&&pe>pa*1.5*A.brave&&hp<.7;
   if(low||lose){A.m='flee';A.tg=null;const near=this.closest(u,200,q=>q.kind==='tower'&&q.team===T&&D(q,S)<D(u,S));A.p=near&&low&&D(near,u)>3&&D(near,u)<30&&en.length?{x:near.x+(S.x-near.x)*.12,z:near.z+(S.z-near.z)*.12}:{x:S.x,z:S.z};
    if(en.length&&D(en[0],u)<8){if(HEROES[u.hid].sk[1].dash)this.cast(u,1,{x:A.p.x-u.x,z:A.p.z-u.z});else if(this.ready(u,1)&&u.hid!=='nyra')this.cast(u,1);else if(u.hid==='nyra')this.cast(u,1);if(hp<.2&&D(en[0],u)<5){this.botSpell(u,'flee')}if(hp<.45)this.spell(u,1)}
    if(low&&!en.length&&!inT&&!home&&t-(u.lastHit||-9)>1.6)this.startRecall(u);return}
@@ -345,18 +354,18 @@ export class Sim{
   const hot=en.map(h=>({h,s:(1-h.hp/h.mhp)*1.6+(w?al.filter(q=>q!==u&&q.ai.tg===h).length*.18*w:0)+(h.ranged?.3:0)-D(h,u)*.06-(h.human&&this.diff===0?.5:0)})).sort((a,b)=>b.s-a.s)[0]?.h;
   /* in a group fight the soft heroes let the front line go in first */
   if(w&&hot&&!front&&en.length>1&&al.length>2&&hot.hp>hot.mhp*.35&&t-(u.lastHit||-9)>1){const F=al.filter(h=>h!==u&&!h.dead&&h.hp>h.mhp*.35&&(HEROES[h.hid].rk==='tank'||HEROES[h.hid].rk==='fight')).sort((a,b)=>D(a,hot)-D(b,hot))[0];const d=D(hot,u);if(F&&d<13&&D(F,hot)>d-1.5&&D(F,hot)>4.5&&!(A.hold>t+2.6)){if(!(A.hold>t))A.hold=t+3.2;if(A.hold>t+.4){A.m='go';A.tg=null;const b=Math.hypot(S.x-F.x,S.z-F.z)||1;A.p={x:F.x+(S.x-F.x)/b*3.2+(u.idx-2)*.8,z:F.z+(S.z-F.z)/b*3.2};A.stop=1;if(R()<.35)this.useSkills(u,hot,0);return}}}
-  if(hot&&(pa*A.brave>pe*.66||hot.hp/hot.mhp<.25)&&!(inT&&mt<2&&hot.hp/hot.mhp>.2)&&(!tow||D(tow,hot)>tow.range||mt>1||hot.hp/hot.mhp<.2)&&D(hot,u)<(u.ranged?14:12)){A.m='fight';A.tg=hot;A.strafe=R()<.4?(R()<.5?1:-1):0;this.useSkills(u,hot,1);this.botSpell(u,'fight',hot);if(hp<.6)this.spell(u,1);return}
+  if(hot&&(pa*A.brave>pe*.8||hot.hp/hot.mhp<.25)&&!(inT&&mt<2&&hot.hp/hot.mhp>.2)&&(!tow||D(tow,hot)>tow.range||mt>1||hot.hp/hot.mhp<.2)&&D(hot,u)<(u.ranged?14:12)){A.m='fight';A.tg=hot;A.strafe=R()<.4?(R()<.5?1:-1):0;this.useSkills(u,hot,1);this.botSpell(u,'fight',hot);if(hp<.6)this.spell(u,1);return}
   if(hot&&D(hot,u)<9&&R()<[.12,.3,.5][this.diff]&&u.mp>u.mmp*.45)this.useSkills(u,hot,0);
   if(w&&en.length>al.length&&pe>pa*1.5&&D(en[0],u)<11&&!inT){const b=this.closest(u,60,q=>q.team===T&&(q.kind==='tower'||q.kind==='hero'&&q!==u&&D(q,u)>6)&&D(q,S)<D(u,S)+2)||S;A.m='go';A.tg=null;A.p={x:b.x+(S.x-b.x)*.05,z:b.z+(S.z-b.z)*.05};A.stop=1.5;return}
   if(w&&!en.length&&!this.plan[T]?.o){const g=this.guard(u);if(g){A.m='go';A.tg=null;A.p={x:g.x+(S.x-g.x)*.06,z:g.z+(S.z-g.z)*.06};A.stop=2;if(D(u,g)>9)return;const z=this.near(u.x,u.z,u.range+7,T,q=>q.kind==='min').sort((a,b)=>a.hp-b.hp)[0];if(z){A.m='fight';A.tg=z;if(u.mp>u.mmp*.3)this.useSkills(u,z,0,1);return}}}
   // jungle route
-  const P=this.plan[T];const early=!P?.k;
+  const P=this.plan[T];const early=!P?.k;/* one throw of the dice for each plan: thrown again at every thought, a hero turned back and forth between two lanes */if(A.pp!==P){A.pp=P;A.pr=R()}
   /* the boss is due: be there early, out of sight in the grass on our side of the pit */
   if(P?.k==='setup'&&hp>.5&&!en.length){const who=P.n>=5?1:u.lane==='jungle'||u.lane==='roam'||u.lane==='mid'||u.lane===P.near;if(who&&D(u,P)<80){const b=P.b?.[u.idx%Math.max(1,P.b.length)]||P;A.m='go';A.tg=null;A.p={x:b.x+(P.b?.length?0:(u.idx-2)*1.3),z:b.z};A.stop=P.b?.length?.9:1.6;return}}
   if(P?.k==='boss'&&!P.u.dead&&D(u,P.u)<70){const grp=this.heroes.filter(h=>h.team===T&&!h.dead&&D(h,P.u)<13).length;if(D(u,P.u)<11&&(grp>=3||P.u.hp<P.u.mhp*.4)){A.m='fight';A.tg=P.u;if(R()<.5)this.useSkills(u,P.u,1);this.botSpell(u,'mon',P.u)}else{A.m='go';A.tg=null;A.p={x:P.u.x+(S.x-P.u.x)*.09+(u.idx-2)*1.2,z:P.u.z+(S.z-P.u.z)*.09};A.stop=1.5}return}
-  if(u.lane==='jungle'&&(early||u.idx%2===0&&R()<.6)){const c=this.u.filter(m=>m.kind==='mon'&&!m.boss&&!m.dead&&D(m,S)<D(m,SPAWN[foe(T)])+6).sort((a,b)=>D(a,u)-D(b,u))[0];const gank=this.heroes.filter(h=>h.team!==T&&!h.dead&&this.vis(h,T)&&h.hp/h.mhp<.6&&D(h,u)<38&&D(h,S)<D(h,SPAWN[foe(T)])+14)[0];if(gank&&hp>.6){A.m='go';A.p={x:gank.x,z:gank.z};A.tg=null;return}if(c&&hp>.38){A.m='fight';A.tg=c;if(D(c,u)<5){this.useSkills(u,c,1,1);this.botSpell(u,'mon',c)}return}}
+  if(u.lane==='jungle'&&(early||u.idx%2===0&&A.pr<.6)){const c=this.u.filter(m=>m.kind==='mon'&&!m.boss&&!m.dead&&D(m,S)<D(m,SPAWN[foe(T)])+6).sort((a,b)=>D(a,u)-D(b,u))[0];const gank=this.heroes.filter(h=>h.team!==T&&!h.dead&&this.vis(h,T)&&h.hp/h.mhp<.6&&D(h,u)<38&&D(h,S)<D(h,SPAWN[foe(T)])+14)[0];if(gank&&hp>.6){A.m='go';A.p={x:gank.x,z:gank.z};A.tg=null;return}if(c&&hp>.38){A.m='fight';A.tg=c;if(D(c,u)<5){this.useSkills(u,c,1,1);this.botSpell(u,'mon',c)}return}}
   if(u.lane==='roam'&&!(A.rt>t)){A.rt=t+16+R()*10;const c=this.heroes.filter(h=>h!==u&&h.team===T&&!h.dead&&h.lane in LL).map(h=>({l:h.lane,s:(1-h.hp/h.mhp)*1.4+(this.closest(h,13,q=>q.kind==='hero'&&q.team!==T&&this.vis(q,T))?.8:0)+(h.lane==='bot'?.5:0)+R()*.7})).sort((a,b)=>b.s-a.s)[0];A.rl=c?.l||'mid'}
-  let l=P?.k==='push'?P.l:u.lane==='jungle'?'mid':u.lane==='roam'?A.rl||'bot':u.lane;if(P?.k==='push'){const th=this.closest(CORE[T],34,q=>q.kind==='min'&&q.team!==T);if(th&&u.idx===4)l=th.lane;if(u.idx===3&&R()<.7)l=this.ln.find(k=>k!==P.l)||'mid'}
+  let l=P?.k==='push'?P.l:u.lane==='jungle'?'mid':u.lane==='roam'?A.rl||'bot':u.lane;if(P?.k==='push'){const th=this.closest(CORE[T],34,q=>q.kind==='min'&&q.team!==T);if(th&&u.idx===4)l=th.lane;if(u.idx===3&&A.pr<.7)l=this.ln.find(k=>k!==P.l)||'mid'}
   const f=this.front(T,l),s=T==='B'?1:-1,Ln=LL[l];
   const tw=this.closest(u,u.range+4,q=>(q.kind==='tower'||q.kind==='core')&&q.team!==T&&this.canHit(q));if(tw&&mt>=1&&(!en.some(e=>D(e,u)<7)||w&&pa>pe*(w>1?1.15:1.4)&&hp>.4&&tw.hp<tw.mhp*(w>1?.7:.4))){const targeted=tw.tg===u;if(targeted&&hp<.7){A.m='go';A.tg=null;A.p={x:u.x+(S.x-u.x)*.2,z:u.z+(S.z-u.z)*.2};return}A.m='fight';A.tg=tw;return}
   const mins=u.lane==='roam'&&al.length>1&&R()<.7?[]:this.near(u.x,u.z,u.range+3.5,T,q=>q.kind==='min'&&(!tow||D(q,tow)>3||mt>1)).sort((a,b)=>a.hp-b.hp);
