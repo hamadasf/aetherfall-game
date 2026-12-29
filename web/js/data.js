@@ -191,6 +191,12 @@ export const MODES={
  custom:{n:'مخصصة',s:'كما تحب',d:'اختر عدد اللاعبين والخريطة والذهب وقوة الأعداء.',gold:1.05,wave:24,k:1.25,plate:200},
  train:{n:'تدريب',s:'أعداء سهلون',d:'جرّب أي بطل، حتى الذي لم تشترِه بعد.',gold:1.6,wave:24,k:.8,diff:0}};
 export const MAPS={forest:{n:'غابة الأثير',s:'صباح مشمس'},desert:{n:'واحة الرمال',s:'رمال وحرارة'},ice:{n:'قمم الجليد',s:'ثلوج متساقطة'},night:{n:'ليل الكسوف',s:'ضوء قمر ويراعات'}};
+/* measured strength: found by playing 340 matches in which winners were weakened and losers strengthened a little each time. It goes into life and damage, so what the hero pages show is what the hero has */
+const EVEN={aylin:1.064,azar:1.107,nyra:0.925,borgan:0.915,zafir:1.094,cela:1.007,sidra:0.923,dahham:0.98,sarmad:1.037,yazan:0.973,nawara:0.972,layal:1.051,kairn:0.964,orun:1.012,ziren:1.089,liora:0.935,lotara:0.991,aldren:1.021,neris:0.985};
+for(const h in EVEN)for(const k of['hp','hpL','atk','atkL','ap','apL'])if(HEROES[h][k])HEROES[h][k]=+(HEROES[h][k]*EVEN[h]).toFixed(k.endsWith('L')?2:0);
 export const FREE=['aylin','azar','nyra','borgan'],HPRICE={kairn:{g:2400,d:130},orun:{g:2000,d:110},ziren:{g:2000,d:110},liora:{g:2000,d:110},lotara:{g:2400,d:130},aldren:{g:2000,d:110},neris:{g:2400,d:130},dahham:{g:2000,d:110},sarmad:{g:2400,d:130},yazan:{g:2400,d:130},nawara:{g:2000,d:110},layal:{g:2400,d:130},zafir:{g:1600,d:90},cela:{g:1600,d:90},sidra:{g:2000,d:110},aylin:{g:1200,d:70},azar:{g:1200,d:70},nyra:{g:1200,d:70},borgan:{g:1200,d:70}};
+/* how well a hero is known: points from matches, wins and kills. A look and a small gift, never strength */
+export const MAST=[[0,'مبتدئ'],[60,'متمرّس'],[180,'محترف'],[400,'خبير'],[800,'أستاذ'],[1500,'أسطورة']];
+export const mastOf=q=>{const p=q?q.g*8+q.w*12+q.k*2:0;let l=0;while(l<MAST.length-1&&p>=MAST[l+1][0])l++;return{p,l,n:MAST[l][1],next:MAST[l+1]?.[0]||0,from:MAST[l][0]}};
 export const DIFF=['سهل','متوسط','صعب'];
 export const MON={wolf:{n:'ذئب الظل',hp:900,atk:62,g:75,x:90,r:1.2,h:3.7},toad:{n:'ضفدع البلور',hp:1150,atk:70,g:85,x:100,r:1.4,h:3.6},golem:{n:'غول الصخر',hp:1350,atk:76,g:95,x:110,r:1.5,h:4.2},bird:{n:'طائر الجمر',hp:900,atk:74,g:80,x:95,r:1.3,h:4},treant:{n:'حارس الغابة',hp:2000,atk:98,g:120,x:150,r:1.7,h:5.4,buff:'red'},crystal:{n:'عملاق البلور',hp:2000,atk:92,g:120,x:150,r:1.7,h:5.2,buff:'blue'},cobra:{n:'الكوبرا الملكية',hp:9500,atk:235,g:260,x:420,r:2.6,h:8.6,boss:1},dragon:{n:'تنين الحمم',hp:5000,atk:185,g:190,x:320,r:2.7,h:8.4,boss:1}};

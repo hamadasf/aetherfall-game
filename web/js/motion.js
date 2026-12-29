@@ -4,7 +4,9 @@ import * as THREE from 'three';
 const PI=Math.PI,sin=Math.sin,cos=Math.cos,clamp=(v,a=0,b=1)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,ss=t=>{t=clamp(t);return t*t*(3-2*t)};
 /* lean: how far the body tips when running. lift: how high the free foot rises. A heavy hero does less of both */
 const RUN={sword:[.24,.34],bow:[.17,.38],tank:[.17,.26],dual:[.42,.42],cast:[.12,.3],staff:[.13,.3],gun:[.18,.34]};
-export const smoothOf=(id,st)=>{const[lean,lift]=RUN[st];return{lean:id==='orun'||id==='borgan'?.2:lean,lift}};
+/* each hero's own gait: how much of the lean and the step height of his weapon he keeps, how the shoulders swing, how the hips sway, how he bounces */
+const GAIT={aylin:[1.05,1.05,.9,1.25,1],azar:[1.1,1.05,1.15,.9,1.05],nyra:[.8,.8,.7,1.5,.7],borgan:[1.15,.85,1.25,1.3,1.35],zafir:[1.15,1.1,.8,.7,.75],cela:[1,1.1,.9,1.2,1],sidra:[.85,.9,.85,1.35,.8],dahham:[1.25,.9,1.3,1.4,1.3],sarmad:[.55,.75,.6,.8,.6],yazan:[1.3,1.35,1.4,1.1,1.4],nawara:[1.35,1.4,1.2,1.4,1.5],layal:[1.1,.9,.6,1,.7],kairn:[1.05,1,1,.8,.85],orun:[1.1,.9,1.1,1.1,1.2],ziren:[1.15,1.2,1.1,.9,1.05],liora:[1.1,1.25,1.05,1.2,1.2],lotara:[.75,.8,.75,1.6,.7],aldren:[1,.95,.85,.8,1.05],neris:[1.2,1.15,1.1,1.1,1]};
+export const smoothOf=(id,st)=>{const[lean,lift]=RUN[st],[a,b,sw,sy,bo]=GAIT[id]||[1,1,1,1,1];return{lean:(id==='orun'||id==='borgan'?.2:lean)*a,lift:lift*b,sw,sy,bo}};
 /* seconds from the press to the moment a skill lands or leaves the hand, as the simulation has it. null: many beats, keep the old timing */
 const IMP={aylin:[.16,.12,.55],azar:[.2,.16,null],nyra:[.18,.6,.45],borgan:[.27,.14,.28],zafir:[.1,.14,null],sidra:[.2,.16,.4],dahham:[.22,.16,null],sarmad:[.26,.3,.2],yazan:[.16,.12,.2],nawara:[.18,.22,.3],layal:[.12,.1,null],kairn:[.18,.12,.2],orun:[.28,.16,.6],ziren:[.2,.1,null],liora:[.2,.12,.4],lotara:[.18,.16,.4],aldren:[.14,.14,.28],neris:[.14,.12,null]};
 export const beat=(id,a,t,dur)=>{const h=IMP[id]?.[+a[1]-1];if(!h)return t;const k=Math.min(.8,h/dur);return t<k?t/k*.42:.42+(t-k)/(1-k)*.58};
@@ -21,11 +23,11 @@ function footAt(u,step,lift){const f=step*.44,b=step*.56;
   const w=(u-DUTY)/(1-DUTY),v=-step*(1-DUTY)/DUTY*.55,w2=w*w,w3=w2*w;
   return{z:(2*w3-3*w2+1)*-b+(w3-2*w2+w)*v+(-2*w3+3*w2)*f+(w3-w2)*v,y:.075*(1-w)**2+lift*sin(PI*w**.82)**1.25,p:lerp(.62,-.22,ss(w*1.15))+.55*sin(PI*w)*(1-w)}}
 export function runLegs(o,G,S,p,v,pitch,size=1){const k=clamp(v/7,.35,1.25),step=DUTY*stride(v,size)/(SC*size),u=((p/(2*PI))%1+1)%1,L=footAt(u,step,S.lift*k),R=footAt((u+.5)%1,step,S.lift*k);
-  const hy=-.035-.012*k-.028*k*cos(4*PI*(u-DUTY*.5)),y0=G.anY-(G.hipY+hy);leg(o,'L',G,L.z,y0+L.y,L.p,pitch,-.02);leg(o,'R',G,R.z,y0+R.y,R.p,pitch,-.02);o.hy=hy;return u}
+  const hy=-.035-.012*k-.028*k*(S.bo??1)*cos(4*PI*(u-DUTY*.5)),y0=G.anY-(G.hipY+hy);leg(o,'L',G,L.z,y0+L.y,L.p,pitch,-.02);leg(o,'R',G,R.z,y0+R.y,R.p,pitch,-.02);o.hy=hy;return u}
 /* both feet planted, zL and zR ahead of the hips, body sunk by hy */
 export function plant(o,G,zL,zR,hy,pitch,out=.1){const y=G.anY-(G.hipY+hy);leg(o,'L',G,zL,y,0,pitch,out);leg(o,'R',G,zR,y+(zR<-.2?.03:0),zR<-.2?.35:0,pitch,out);o.hy=hy}
 /* gun, staff and spell hands keep their own hold; only the trunk and the free arm move with the steps */
-export function runBody(o,id,st,S,p,v){const k=clamp(v/7,.35,1.2),s=sin(p-.35),c=cos(p-.35);o.hr=[S.lean*k,.13*s*k,.035*c*k];o.spine=[.04,-.1*s*k,0];o.chest=[.03,-.2*s*k,-.03*c*k];o.head=[-S.lean*k-.02,.16*s*k,0];
+export function runBody(o,id,st,S,p,v){const k=clamp(v/7,.35,1.2),s=sin(p-.35)*(S.sw??1),c=cos(p-.35)*(S.sy??1);o.hr=[S.lean*k,.13*s*k,.035*c*k];o.spine=[.04,-.1*s*k,-.012*c*k];o.chest=[.03,-.2*s*k,-.03*c*k];o.head=[-S.lean*k-.02,.16*s*k,0];
   if(st==='sword'){o.shR=[.42+.2*s*k,0,-.42];o.elR=[-.5-.1*s*k,0,0];o.haR=[-.75,.2,-.15];o.shL=[.62*s*k-.05,0,.2];o.elL=[-1.05-.35*s*k,0,0]}
   else if(st==='bow'){o.shR=[-.62*s*k+.05,0,-.16];o.elR=[-1.1+.3*s*k,0,0];o.shL=[.1+.26*s*k,0,.3];o.elL=[-.75-.12*s*k,0,0];o.haL=[.1,0,0]}
   else if(st==='dual'){o.shR=[.95-.18*s*k,0,-.5];o.elR=[-.75,0,0];o.haR=[-.35,0,0];o.shL=[.95+.18*s*k,0,.5];o.elL=[-.75,0,0];o.haL=[-.35,0,0];o.chest[0]=.1;o.head[0]=-S.lean*k-.06}
