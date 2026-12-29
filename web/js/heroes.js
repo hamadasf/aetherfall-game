@@ -433,11 +433,13 @@ export class HeroModel{
     this.mesh.frustumCulled=false;this.mesh.castShadow=true;const B=BUILDS[id];if(B&&this.rig){this.mesh.scale.set(B.w,B.h,B.w);this.b.head.scale.setScalar(B.head)}this.group.add(this.mesh);this.time=Math.random()*9;this.ph=0;this.anim='idle';this.t=0;this.dur=1;this.spd=0;this.hy=0}
   play(a,dur=.5,hit=.34){if(!(dur>0))dur=.5;if(!(hit>0&&hit<1))hit=.34;if(a==='atk'){this.hit=hit;this.sw=!this.sw}this.anim=a;this.t=0;this.dur=dur;this.n=(this.n||0)+1}
   update(dt,spd=0,loco='idle'){
-    const SM=this.rig&&(this.sm||(this.sm=smoothOf(this.id,this.st)));this.time+=dt;this.spd=spd;this.ph+=dt*spd*(SM?2*PI/stride(spd,BUILDS[this.id]?.h||1):1.55);const u=this.mat.userData.u;u.uPulse.value=.85+.25*sin(this.time*3);if(u.uFlash.value>0){u.uFlash.value=Math.max(0,u.uFlash.value-dt*4)}this.fmat.userData.u.uFlash.value=u.uFlash.value*.6;if(this.wm)for(const m of this.wm){m.userData.u.uFlash.value=u.uFlash.value*.5;m.userData.u.uPulse.value=u.uPulse.value}
+    const SM=this.rig&&(this.sm||(this.sm=smoothOf(this.id,this.st)));this.time+=dt;this.spd=spd;this.ph+=dt*spd*(SM?2*PI/stride(spd,BUILDS[this.id]?.h||1):1.55);const u=this.mat.userData.u;u.uPulse.value=.85+.25*sin(this.time*3);if(u.uFlash.value>0){u.uFlash.value=Math.max(0,u.uFlash.value-dt*(u.uFlash.value>.4?2.4:6))}this.fmat.userData.u.uFlash.value=u.uFlash.value*.6;if(this.wm)for(const m of this.wm){m.userData.u.uFlash.value=u.uFlash.value*.5;m.userData.u.uPulse.value=u.uPulse.value}
     let a=loco,t=0;if(this.dur){this.t+=dt/this.dur;if(this.t<1||this.anim==='die')t=Math.min(this.t,1);else this.dur=0;if(this.dur)a=this.anim}
     if(SM)this.smooth(dt,spd,a,t,SM);else this.ease(dt,spd,a,t);
     const fl=clamp(spd/7),T=this.time,wv=.05+.09*fl;
-    const cp=(n,x,z)=>{const r=this.b[n].rotation;r.x+=(x-r.x)*Math.min(1,dt*7);r.z+=(z-r.z)*Math.min(1,dt*7)};
+    /* cloak and hair hang on springs: they lag when the body sets off, swing out in a turn, carry on when it stops, and a blow throws them */
+    const sv=this.sv||(this.sv={}),acc=dt?clamp((spd-(this.ls??spd))/dt*.02,-1,1):0,tw=clamp((this.turn||0)*.05,-.5,.5);this.ls=spd;const kick=this.kn!==this.n&&this.dur&&this.anim!=='die'?(this.kn=this.n,1):0,st0=Math.min(dt,.05),sub=st0>.02?3:st0>.01?2:1,h=st0/sub;
+    const cp=(n,x,z)=>{const r=this.b[n].rotation,s=sv[n]||(sv[n]=[0,0]),i=+n[1],K=[0,95,70,52][i],B=[0,11,8.5,6.5][i];x+=acc*.22*i;z-=tw*.3*i;if(kick){s[0]+=1.6*i;s[1]+=(this.sw?1:-1)*1.3*i}for(let q=0;q<sub;q++){s[0]+=((x-r.x)*K-s[0]*B)*h;s[1]+=((z-r.z)*K-s[1]*B)*h;r.x=clamp(r.x+s[0]*h,-.35,1.5);r.z=clamp(r.z+s[1]*h,-.8,.8)}};
     cp('c1',.1+.62*fl+wv*sin(T*3.1),wv*.5*sin(T*1.7));cp('c2',.06+.22*fl+wv*1.4*sin(T*3.1-.9),wv*sin(T*1.7-.6));cp('c3',.04+.1*fl+wv*2*sin(T*3.1-1.8),wv*1.3*sin(T*1.7-1.2));
     cp('h1',.04+.4*fl+wv*.6*sin(T*2.6),wv*.5*sin(T*1.9));cp('h2',.03+.25*fl+wv*1.2*sin(T*2.6-.8),wv*sin(T*1.9-.7));cp('h3',.03+.15*fl+wv*1.6*sin(T*2.6-1.6),wv*1.4*sin(T*1.9-1.4));
     if(!this.whole())this.mend();
@@ -469,7 +471,7 @@ export class HeroModel{
     if(st==='tank'&&a!=='die')P.wpL=[-(P.shL[0]+P.elL[0]+(P.chest?.[0]||0)+(P.spine?.[0]||0)+P.hr[0])-.05,.45,0];
     if(mv){if(a!=='run')P.hr[0]+=.1;runLegs(P,G,SM,this.ph,spd,P.hr[0],BUILDS[this.id]?.h||1)}
     const U=this.bu||(this.bu=new Blend()),L=this.bl||(this.bl=new Blend()),up=UP.filter(n=>b[n]);
-    const act=a!=='run'&&a!=='idle';U.start(a+(act?this.n:''),b,up,act?(a==='atk'?.05:.09):.17);L.start(mv?'run':a+(act?this.n:''),b,LEGS,mv||!act?.15:.08,this.hy);U.step(dt);L.step(dt);
+    const act=a!=='run'&&a!=='idle';U.start(a+(act?this.n:''),b,up,act?(a==='atk'?.07:.1):.22);L.start(mv?'run':a+(act?this.n:''),b,LEGS,mv||!act?.15:.08,this.hy);U.step(dt);L.step(dt);
     for(const n of up)if(n!=='hips')U.put(b,n,P[n]||Z3);U.put(b,'hips',P.hr);for(const n of LEGS)L.put(b,n,P[n]||Z3);this.hy=L.val(P.hy);b.hips.position.y=1+this.hy}
   /* where the cutting edge is now, from guard to point, in world space */
   edge(a,b){const w='wp'+this.side,C=WPN[this.id].find(q=>q[0]===w)||WPN[this.id][0],z=(.5-C[3][2])*C[2];this.group.updateWorldMatrix(true,true);this.b[w].localToWorld(a.set(0,0,z*.32));this.b[w].localToWorld(b.set(0,0,z*.98))}

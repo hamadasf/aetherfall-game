@@ -76,7 +76,7 @@ public class MainActivity extends Activity {
     web.loadUrl(HOME);
   }
 
-  /** What the page may ask of the phone: how warm it is, and to keep and share the picture of a result. */
+  /** What the page may ask of the phone: how warm it is, how fast the screen runs, and to keep and share the picture of a result. */
   private class Host {
     /** 0 cool to 6, as Android 10 and later report it. Older phones cannot tell and answer 0. */
     @JavascriptInterface public int heat() {
@@ -87,6 +87,20 @@ public class MainActivity extends Activity {
       } catch (Exception e) {
         return 0;
       }
+    }
+
+    /** The screen speed that fits the number of pictures the game draws. 0 leaves it to the phone. */
+    @JavascriptInterface public void rate(final int hz) {
+      if (hz < 0 || hz > 240) return;
+      runOnUiThread(new Runnable() {
+        @Override public void run() {
+          try {
+            WindowManager.LayoutParams p = getWindow().getAttributes();
+            p.preferredRefreshRate = hz;
+            getWindow().setAttributes(p);
+          } catch (Exception ignored) { }
+        }
+      });
     }
 
     @JavascriptInterface public boolean share(String jpeg) {

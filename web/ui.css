@@ -147,3 +147,8 @@ html[lang=en] .sheet>header .x[data-a=back]{transform:none}.emp{padding:3rem;tex
 .ann p,.ann.big p{flex-basis:auto;gap:.2rem;margin:0}.ann p small{display:none}.ann p img{width:1.3rem!important;height:1.3rem!important;border-width:.08rem}
 @keyframes an{0%{opacity:0;transform:translateX(-50%) scaleX(.6)}8%,84%{opacity:1;transform:translateX(-50%)}100%{opacity:0;transform:translateX(-50%) translateY(-.4rem)}}
 .team .rcl img{border-color:#bff2ff;box-shadow:0 0 .1rem .16rem rgba(120,220,255,.75);animation:rcl .8s ease-in-out infinite alternate}@keyframes rcl{to{filter:brightness(1.7)}}
+
+/* a press answers at once with a ring of light; a skill that is ready again shines once. Only scale and opacity move, so it costs the phone next to nothing */
+.sb::after,.sb::before{content:"";position:absolute;inset:-.3rem;border-radius:50%;pointer-events:none;opacity:0}.sb::after{border:.22rem solid #fff3c4;box-shadow:0 0 1.1rem .2rem #ffd45e,inset 0 0 .9rem #ffe9a8}.sb::before{background:radial-gradient(circle,#fff,rgba(150,215,255,.75) 38%,transparent 70%)}
+.sb.glo::after{animation:glo .32s ease-out}.sb.glo::before{animation:glb .18s ease-out}.sb.rdy::after{animation:rdy .55s ease-out}
+@keyframes glo{0%{opacity:1;transform:scale(.86)}100%{opacity:0;transform:scale(1.38)}}@keyframes glb{0%{opacity:.75}100%{opacity:0}}@keyframes rdy{0%{opacity:0;transform:scale(1.35)}45%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.05)}}
