@@ -1,10 +1,10 @@
 Shader "Valoryx/Lit" {
- Properties { _BaseMap("Colour",2D)="white"{} _NMap("Relief",2D)="bump"{} _MMap("Metal, shade, smooth",2D)="black"{} _Color("Tint",Color)=(1,1,1,1) _Relief("Relief",Range(0,2))=1 _Rim("Rim",Color)=(.5,.65,1,1) _RimK("Rim strength",Range(0,2))=.5 _Flash("Flash",Color)=(1,.3,.25,0) _Smooth("Smooth",Range(0,1))=1 _VCol("Vertex colour",Float)=0 _Cut("Cut",Range(0,1))=0 _Team("Red team",Float)=0 _Emis("Fire in the picture",Float)=0 _Fade("See through",Range(0,1))=0 _RimT("Team edge",Color)=(0,0,0,0) _Diss("Burning away",Range(0,1))=0 _Fill("Fill light",Range(0,1))=0 [Enum(Off,0,Back,2)]_Cull("Cull",Float)=2 }
+ Properties { _BaseMap("Colour",2D)="white"{} _NMap("Relief",2D)="bump"{} _MMap("Metal, shade, smooth",2D)="black"{} _Color("Tint",Color)=(1,1,1,1) _Relief("Relief",Range(0,2))=1 _Rim("Rim",Color)=(.5,.65,1,1) _RimK("Rim strength",Range(0,2))=.5 _Flash("Flash",Color)=(1,.3,.25,0) _Smooth("Smooth",Range(0,1))=1 _VCol("Vertex colour",Float)=0 _Cut("Cut",Range(0,1))=0 _Team("Red team",Float)=0 _Emis("Fire in the picture",Float)=0 _Cloth("Cloak",Color)=(0,0,0,0) _Fade("See through",Range(0,1))=0 _RimT("Team edge",Color)=(0,0,0,0) _Diss("Burning away",Range(0,1))=0 _Fill("Fill light",Range(0,1))=0 [Enum(Off,0,Back,2)]_Cull("Cull",Float)=2 }
  SubShader { Tags{"RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" "Queue"="Geometry"}
  HLSLINCLUDE
  #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
  CBUFFER_START(UnityPerMaterial)
- float4 _BaseMap_ST,_Color,_Rim,_Flash; float _Relief,_RimK,_Smooth,_VCol,_Cut,_Cull,_Fill,_Team,_Emis,_Diss,_Fade;float4 _RimT;
+ float4 _BaseMap_ST,_Color,_Rim,_Flash; float _Relief,_RimK,_Smooth,_VCol,_Cut,_Cull,_Fill,_Team,_Emis,_Diss,_Fade;float4 _RimT,_Cloth;
  CBUFFER_END
  TEXTURE2D(_BaseMap);SAMPLER(sampler_BaseMap);TEXTURE2D(_NMap);SAMPLER(sampler_NMap);TEXTURE2D(_MMap);SAMPLER(sampler_MMap);
  ENDHLSL
@@ -32,6 +32,7 @@ Shader "Valoryx/Lit" {
     float3 q=UnpackNormal(SAMPLE_TEXTURE2D(_NMap,sampler_NMap,i.uv));q.xy*=_Relief;
     float3 dx=ddx(i.w),dy=ddy(i.w);float2 ux=ddx(i.uv),uy=ddy(i.uv);float3 a=cross(dy,N),b=cross(N,dx);float3 T=a*ux.x+b*uy.x,B=a*ux.y+b*uy.y;float k=rsqrt(max(dot(T,T),max(dot(B,B),1e-12)));N=normalize(T*k*q.x+B*k*q.y+N*q.z);}
    half3 em=0;if(_Emis>0){half f=saturate((alb.r-alb.b)*2.2-.75)*saturate(alb.r*2-.7);em=alb*alb*half3(1.5,.8,.4)*f*_Emis*(.8+.35*sin(_Time.y*5+i.w.y*4));}
+   if(_Cloth.a>.5){half k=saturate((alb.r-alb.g*2.3)*9);half v=dot(alb,half3(.75,.15,.1));alb=lerp(alb,_Cloth.rgb*v*2.6+v*v*.35,k);}
    if(_Team>.5){half b=saturate((alb.b-max(alb.r,alb.g*.86))*7);alb=lerp(alb,half3(alb.b*1.12,alb.r*.42+alb.b*.06,alb.r*.4+alb.b*.05),b);}
    half burn=0;if(_Diss>0){float n=n3(i.w*7)*.65+n3(i.w*19)*.35;clip(n-_Diss*1.05);burn=smoothstep(.13,0,n-_Diss*1.05);}
    alb*=_Color.rgb;

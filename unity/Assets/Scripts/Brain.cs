@@ -1,0 +1,50 @@
+using UnityEngine;
+using System.Collections.Generic;
+/// How a computer hero plays: holds his lane with his soldiers, counts heads before a fight, falls back when hurt, comes to a tower that is in danger.
+public class Brain {
+  readonly Hero h; float t, repath, lazy; readonly List<Vector3> path = new List<Vector3>(); int pi; Vector3 goal, asked; float stop; bool back; public string mode = ""; Unit tgt;
+  public Brain(Hero h) { this.h = h; t = Random.value * .3f; } public void Wake() { path.Clear(); back = false; t = 0; }
+  static float Dist(Vector3 a, Vector3 b) => Unit.Flat(a - b).magnitude;
+  void Go(Vector3 g, float near, string m) { goal = g; stop = near; mode = m; }
+  Vector3 OnLane(int l, float d, float side = 0) { Vector3 p = World.Along(l, Mathf.Clamp(d, 4, World.Len[l] - 4), out var f); return p + new Vector3(-f.z, 0, f.x) * side; }
+  public void Think(float dt) {
+    t -= dt; if (t <= 0) { t = .2f + Random.value * .1f; tgt = null; Decide(); } h.focus = tgt && !tgt.Dead ? tgt : null; h.wantAtk = h.focus; Vector3 p = h.transform.position; if (h.Recalling) { h.input = Vector3.zero; return; }
+    Vector3 g = h.focus ? h.focus.transform.position : goal; float near = h.focus ? h.focus.radius + 1.55f : stop; float m = Dist(p, g); if (m <= near) { h.input = Vector3.zero; path.Clear(); return; }
+    repath -= dt; if (path.Count == 0 || repath <= 0 || Dist(asked, g) > 2.5f) { World.Path(p, g, path); pi = 0; asked = g; repath = 1.1f + Random.value * .4f; } while (pi < path.Count - 1 && Dist(p, path[pi]) < .8f) pi++; h.input = pi < path.Count ? Unit.Flat(path[pi] - p).normalized : Vector3.zero;
+  }
+  void Decide() {
+    var G = Game.I; Vector3 p = h.transform.position; int T = h.team; float hp = h.hp / h.mhp; int s = T == 0 ? 1 : -1; Hero foe = null; float mine = 0, theirs = 0, best = 1e9f, close = 1e9f; int foes = 0;
+    foreach (var q in G.heroes) { if (q.Dead) continue; float m = Dist(p, q.transform.position), w = (q.hp / q.mhp + .15f) * (1 + .13f * q.lvl); if (q.team == T) { if (m < 11) mine += w; continue; } if (!q.seen) continue; close = Mathf.Min(close, m); if (m < 12) { theirs += w; foes++; float v = m + q.hp / q.mhp * 7; if (m < 9.5f && v < best) { best = v; foe = q; } } }
+    Tower danger = null; foreach (var w in G.towers) if (w.team != T && !w.Dead && Dist(w.transform.position, p) < Tower.Reach + 1.5f) danger = w; int shield = 0; if (danger) foreach (var u in Unit.All) if (u is Minion && u.team == T && !u.Dead && Dist(u.transform.position, danger.transform.position) < Tower.Reach) shield++;
+    // hurt: home, and a recall once nobody is near
+    if (back && hp > .92f) back = false; if (!back && (hp < .2f || hp < .36f && foes > 0 && theirs > mine * .8f)) back = true;
+    if (back) { if (h.Recalling && close > 9) return; float home = Dist(p, World.Spawn[T]); if (home > 22 && close > 13 && !danger) { h.Recall(); if (h.Recalling) return; } if (foe && best < 11 && Dist(p, foe.transform.position) < 5 && h.cd[1] <= 0) h.Cast(1, World.Spawn[T] - p); if (foe && hp < .2f && Dist(p, foe.transform.position) < 4.5f) h.Blink((World.Spawn[T] - p).normalized); Go(World.Spawn[T], home < 7 ? 6 : 1, "home"); return; }
+    if (h.Recalling) return;
+    // a fight worth taking
+    if (foe) {
+      bool weak = foe.hp / foe.mhp < .3f, tower = false; foreach (var w in G.towers) if (w.team != T && !w.Dead && Dist(w.transform.position, foe.transform.position) < Tower.Reach - .5f) tower = true; bool yes = mine >= theirs * (tower ? 1.45f : .88f) || weak && hp > .35f && (!tower || hp > .7f); if (tower && shield == 0 && hp < .55f) yes = false; float m = Dist(p, foe.transform.position);
+      if (yes) { tgt = foe; mode = "fight"; if (h.act <= 0 && Random.value < .5f) { if (m < 6.4f && h.lvl >= 4 && h.cd[2] <= 0 && (foes > 1 || foe.hp < foe.mhp * .6f)) h.Cast(2); else if (m < 5.6f && h.cd[0] <= 0) h.Cast(0); else if (m > 2.6f && m < 7.5f && h.cd[1] <= 0) h.Cast(1); } return; }
+      if (theirs > mine * 1.2f && m < 8.5f) { if (m < 5.8f && h.cd[0] <= 0 && Random.value < .3f) h.Cast(0); float me_ = World.Proj(h.lane, p, out _); Go(OnLane(h.lane, me_ - s * 9), .5f, "yield"); return; }
+    }
+    // a tower of ours under attack, and nobody nearer to help
+    Tower help = null; float hb = 46; foreach (var w in G.towers) { if (w.team != T || w.Dead || w.guard) continue; int en = 0, al = 0; foreach (var q in G.heroes) if (!q.Dead) { float m = Dist(q.transform.position, w.transform.position); if (q.team != T && m < 10 && q.seen) en++; else if (q.team == T && q != h && m < Dist(p, w.transform.position)) al++; } float md = Dist(p, w.transform.position); if (en > 0 && al < en && md > 7 && md < hb) { hb = md; help = w; } }
+    if (help) { Go(help.transform.position + (World.Spawn[T] - help.transform.position).normalized * 3, 2.5f, "defend"); Near(p, 5); return; }
+    int l = h.lane; if (G.plan[T] >= 0 && !(h.lane != G.plan[T] && !h.roam && h.lane != 1 && G.time < 600)) l = G.plan[T]; else if (h.roam) { float bd = 1e9f; for (int k = 0; k < 3; k++) { float f = G.Front(T, k), e = f < 0 ? World.Len[k] * .5f : f; float need = (T == 0 ? e : World.Len[k] - e) + (k == roamAt ? -9 : 0); if (need < bd) { bd = need; roamAt = k; } } l = roamAt; }
+    Lane(l, p, s, T, danger, shield);
+  }
+  int roamAt = 1;
+  bool Near(Vector3 p, float r) { Unit b = null; float bd = r; foreach (var u in Unit.All) if (u is Minion && u.team != h.team && !u.Dead) { float m = Dist(u.transform.position, p) + u.hp / u.mhp * 1.6f; if (m < bd) { bd = m; b = u; } } if (b) tgt = b; return b; }
+  void Lane(int l, Vector3 p, int s, int T, Tower danger, int shield) {
+    var G = Game.I; float len = World.Len[l], at = World.Proj(l, p, out float off), front = G.Front(T, l), foeF = G.Front(1 - T, l); Tower next = null; float nd = 0; foreach (var w in G.towers) if (w.team != T && w.lane == l && !w.Dead && !w.guard) { next = w; nd = World.Proj(l, w.transform.position, out _); } if (!next && !G.core[1 - T].guard) { next = G.core[1 - T]; nd = T == 0 ? len : 0; }
+    if (next) { shield = 0; foreach (var u in Unit.All) if (u is Minion && u.team == T && !u.Dead && Dist(u.transform.position, next.transform.position) < Tower.Reach - .3f) shield++; }
+    if (off > 9 && Dist(p, OnLane(l, at)) > 9) { float to = front >= 0 ? front - s * 2 : Hold(T, l, len); Go(OnLane(l, to), 1.5f, "walk"); return; }
+    if (front < 0) { Go(OnLane(l, Hold(T, l, len), Mathf.Sin(Time.time * .5f + h.lane + h.roamSeed) * 2.4f), 1, "wait"); if (!danger) Near(p, 5.5f); return; }
+    if (next && shield > 1 && Dist(p, next.transform.position) < Tower.Reach + 6 && next.Mark != h && h.hp > h.mhp * .4f) { if (!Near(p, 3)) { tgt = next; mode = "siege"; } return; }
+    if (danger && (shield == 0 || danger.Mark == h)) { Go(OnLane(l, at - s * 8), .5f, "clear"); return; }
+    float lim = front - s * 1.2f; if (next && (nd - lim) * s < Tower.Reach + 2 && shield == 0) lim = nd - s * (Tower.Reach + 2.5f); if (Near(p, 7)) { mode = "farm"; float td = World.Proj(l, tgt.transform.position, out _); if ((td - lim) * s < 5) { if (h.act <= 0 && h.cd[0] <= 0 && Random.value < .12f && Crowd(tgt.transform.position) > 2) h.Cast(0); return; } tgt = null; }
+    Go(OnLane(l, lim, Mathf.Sin(Time.time * .7f + h.roamSeed) * 1.8f), 1, "march");
+  }
+  int Crowd(Vector3 c) { int n = 0; foreach (var u in Unit.All) if (u is Minion && u.team != h.team && !u.Dead && Dist(u.transform.position, c) < 2.6f) n++; return n; }
+  /// where to wait for the next wave: just in front of the foremost tower that still stands
+  float Hold(int T, int l, float len) { float b = T == 0 ? 10 : len - 10; foreach (var w in Game.I.towers) if (w.team == T && w.lane == l && !w.Dead) { float d = World.Proj(l, w.transform.position, out _); if (T == 0 ? d > b : d < b) b = d; } return b + (T == 0 ? 2.5f : -2.5f); }
+}

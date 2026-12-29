@@ -7,6 +7,7 @@ public class Aim : MonoBehaviour {
   public void Hide() { r.enabled = false; }
   void Put(Vector3 at, float yaw, Vector2 half, float kind, Color c) { r.enabled = true; at.y = .085f; transform.SetPositionAndRotation(at, Quaternion.Euler(0, yaw, 0)); transform.localScale = new Vector3(half.x, 1, half.y); mb.SetColor(T, c); mb.SetVector(S, half); mb.SetFloat(K, kind); r.SetPropertyBlock(mb); }
   public void Ring(Vector3 at, float rad, Color c) => Put(at, 0, Vector2.one * (rad + .12f), 0, c);
+  public void Foot(Vector3 at, Color c) => Put(at, 0, Vector2.one * 1.15f, 3, c);
   public void Circle(Vector3 at, float rad, Color c) => Put(at, 0, Vector2.one * (rad + .12f), 1, c);
   public void Path(Vector3 from, float yaw, float len, float half, Color c) => Put(from + Quaternion.Euler(0, yaw, 0) * Vector3.forward * len * .5f, yaw, new Vector2(half, len * .5f), 2, c);
 }

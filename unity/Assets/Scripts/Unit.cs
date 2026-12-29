@@ -3,7 +3,7 @@ using System.Collections.Generic;
 /// Anything that can be struck: a hero, a soldier, a tower.
 public class Unit : MonoBehaviour {
   public static readonly List<Unit> All = new List<Unit>();
-  public int team; public float hp = 100, mhp = 100, radius = .6f, height = 2f; public bool isHero, isTower; protected Vector3 kb;
+  public int team; public float hp = 100, mhp = 100, radius = .6f, height = 2f; public bool isHero, isTower, guard; protected Vector3 kb;
   Renderer[] rs; MaterialPropertyBlock mb; float fl; Color fc; static readonly int F = Shader.PropertyToID("_Flash");
   public bool Dead => hp <= 0;
   protected virtual void Awake() { All.Add(this); mb = new MaterialPropertyBlock(); }
@@ -13,25 +13,26 @@ public class Unit : MonoBehaviour {
   public virtual void Knock(Vector3 v) { if (v.sqrMagnitude > kb.sqrMagnitude) kb = Flat(v); }
   /// push: how hard the blow throws, in metres a second
   public virtual void Hit(float d, Unit by, bool crit, Color c, float push = 2, Vector3? from = null) {
-    if (Dead) return; hp -= d; bool h = by is Hero; fl = h ? .5f : .3f; fc = c;
+    if (Dead || guard) return; hp -= d; bool h = by is Hero; fl = h ? .5f : .3f; fc = c;
     Vector3 dir = from.HasValue ? Flat(transform.position - from.Value).normalized : by ? Flat(transform.position - by.transform.position).normalized : Vector3.zero; Vector3 at = transform.position + Vector3.up * height * .55f - dir * radius * .7f;
-    Game.I.fx.Hit(at, dir, crit, h ? ((Hero)by).tint : new Color(1, .8f, .5f), h ? 1 : .45f); if (h) Snd.Play("clang" + Random.Range(0, 3), crit ? .75f : .5f, at); if (h) Snd.Play(crit ? "crit" + Random.Range(0, 2) : "hit" + Random.Range(0, 3), crit ? .9f : .6f, at); Knock(dir * push);
+    if (Game.I.Near(at) < 22) Game.I.fx.Hit(at, dir, crit, h ? ((Hero)by).tint : new Color(1, .8f, .5f), h ? 1 : .45f); if (h) Snd.Play("clang" + Random.Range(0, 3), crit ? .75f : .5f, at); if (h) Snd.Play(crit ? "crit" + Random.Range(0, 2) : "hit" + Random.Range(0, 3), crit ? .9f : .6f, at); Knock(dir * push);
     if (by == Game.I.me || this == Game.I.me) Game.I.hud.Number(this, d, crit, this == Game.I.me);
     if (hp <= 0) { hp = 0; Die(by); }
   }
+  public virtual bool Hidden(int to) => false;
   protected virtual void Die(Unit by) { }
   protected virtual void Update() {
     if (kb.sqrMagnitude > .01f) { float m = kb.magnitude; if (!isTower) Move(kb / m, m * Time.deltaTime); kb *= Mathf.Exp(-7.5f * Time.deltaTime); }
     if (fl <= 0 || rs == null) return; fl = Mathf.Max(0, fl - Time.deltaTime * (fl > .4f ? 2.6f : 5f)); Color c = fc; c.a = fl; mb.SetColor(F, c); foreach (var r in rs) if (r) r.SetPropertyBlock(fl > 0 ? mb : null);
   }
   public static Unit Nearest(Vector3 p, int team, float range, System.Func<Unit, float> bias = null) {
-    Unit b = null; float bd = 1e9f; foreach (var u in All) { if (u.team == team || u.Dead) continue; float d = Flat(u.transform.position - p).magnitude - u.radius; if (d > range) continue; float s = d + (bias?.Invoke(u) ?? 0); if (s < bd) { bd = s; b = u; } } return b;
+    Unit b = null; float bd = 1e9f; foreach (var u in All) { if (u.team == team || u.Dead || u.guard || u.Hidden(team)) continue; float d = Flat(u.transform.position - p).magnitude - u.radius; if (d > range) continue; float s = d + (bias?.Invoke(u) ?? 0); if (s < bd) { bd = s; b = u; } } return b;
   }
   public static Vector3 Flat(Vector3 v) { v.y = 0; return v; }
   /// slide round towers instead of stopping at them
   public void Move(Vector3 dir, float dist) {
     if (dir.sqrMagnitude < 1e-6f) return; dir = Flat(dir).normalized; Vector3 p = transform.position;
     foreach (var t in All) { if (!t.isTower || t.Dead || t == this) continue; Vector3 a = Flat(t.transform.position - p); float m = t.radius + radius; if (a.magnitude > m + dist + .05f || Vector3.Dot(a, dir) <= 0) continue; float s = Vector3.Cross(a, dir).y >= 0 ? 1 : -1; Vector3 n = a.normalized; dir = new Vector3(n.z, 0, -n.x) * s; break; }
-    p += dir * dist; p.x = Mathf.Clamp(p.x, -40, 40); p.z = Mathf.Clamp(p.z, -7.5f, 7.5f); transform.position = p;
+    p += dir * dist; transform.position = World.Out(p, radius);
   }
 }
