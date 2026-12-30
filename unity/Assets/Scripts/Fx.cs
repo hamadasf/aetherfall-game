@@ -2,7 +2,7 @@ using UnityEngine;
 using System.Collections.Generic;
 using System.Linq;
 /// Quick to strike, quick to clear. Every effect comes from a pool, nothing is made while fighting.
-public class Fx : MonoBehaviour {
+public partial class Fx : MonoBehaviour {
   VAssets A; ParticleSystem glow, star, spark, ember, flame, flame2, petal, smoke, leaf, rock; Mesh arc, quad, tube, spike; public Mesh Quad => quad; public Mesh Tube => tube; class P { public Transform t; public MeshRenderer r; public float a, l, s0, s1; public Color c; public int k; } readonly List<P> live = new List<P>(); readonly Dictionary<Material, Stack<P>> pool = new Dictionary<Material, Stack<P>>(); MaterialPropertyBlock mb; static readonly int T = Shader.PropertyToID("_Tint"), Pp = Shader.PropertyToID("_P"), VL = Shader.PropertyToID("_VL"), VC = Shader.PropertyToID("_VC");
   readonly List<(float t, System.Action f)> later = new List<(float, System.Action)>(); Vector4 lp; Color lc; float la, ll = 1;
   public void Init(VAssets a) {
@@ -84,7 +84,7 @@ public class Fx : MonoBehaviour {
   public void Tail(Vector3 p, Color c, float s) { Emit(glow, p, Vector3.zero, s, .13f, c); }
   public void Bolt(Vector3 p, Color c, float s) { Emit(glow, p, Vector3.zero, s * 1.25f, .05f, Color.white); if (Random.value < .5f) Emit(ember, p, Random.onUnitSphere * .8f, .09f, .4f, c); }
   void Update() {
-    float dt = Time.deltaTime; for (int i = later.Count - 1; i >= 0; i--) { var e = later[i]; e.t -= dt; if (e.t <= 0) { later.RemoveAt(i); try { e.f(); } catch (System.NullReferenceException) { } catch (MissingReferenceException) { } } else later[i] = e; }
+    float dt = Time.deltaTime; Acts(dt); for (int i = later.Count - 1; i >= 0; i--) { var e = later[i]; e.t -= dt; if (e.t <= 0) { later.RemoveAt(i); try { e.f(); } catch (System.NullReferenceException) { } catch (MissingReferenceException) { } } else later[i] = e; }
     la = Mathf.Max(0, la - Time.unscaledDeltaTime / ll); Shader.SetGlobalVector(VL, lp); Shader.SetGlobalColor(VC, lc * la * la);
     for (int i = live.Count - 1; i >= 0; i--) { var p = live[i]; p.a += dt / p.l; if (p.a >= 1) { p.t.gameObject.SetActive(false); pool[p.r.sharedMaterial].Push(p); live.RemoveAt(i); continue; } float e = 1 - Mathf.Pow(1 - p.a, 3); p.t.localScale = p.k == 5 ? new Vector3(p.s1, p.s0 * Mathf.Min(1, p.a * 9) * (p.a > .7f ? (1 - p.a) / .3f : 1), p.s1) : p.k == 6 ? new Vector3(p.s0 * (1 - p.a * p.a), 1, p.s1) : p.k == 4 ? new Vector3(Mathf.Lerp(p.s0, p.s1, p.a * p.a), 13, Mathf.Lerp(p.s0, p.s1, p.a * p.a)) : Vector3.one * Mathf.Lerp(p.s0, p.s1, p.k == 2 ? Mathf.Min(1, p.a * 14) : e); Color c = p.c; c.a = p.k == 2 ? 1 - Mathf.SmoothStep(0, 1, (p.a - .55f) / .45f) : 1 - p.a * p.a; mb.SetColor(T, c); mb.SetFloat(Pp, p.k == 1 ? Mathf.Lerp(.12f, 1.95f, e) : p.k == 2 ? p.a : 2); p.r.SetPropertyBlock(mb); }
   }
