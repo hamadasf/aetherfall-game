@@ -1,4 +1,4 @@
-# VALORYX Unity trial 0.8
+# VALORYX Unity trial 0.8.1
 A small trial of the game in Unity 6000.7.1f1 (URP): three lanes, 5 v 5 against the computer, 21 heroes, gold and an item shop. Arabic and English.
 It is separate from the web game and does not replace it (app id `com.valoryx.unitytest`).
 
@@ -13,3 +13,4 @@ It is separate from the web game and does not replace it (app id `com.valoryx.un
 - State 0.7: the match screen laid out afresh: small map with the heroes' faces, towers and camps (a tap makes it large, with both teams beside it), score, gold and shop at the top right, calls to the team, a glass attack button by kind of weapon, a stick on each held skill. Rest for every hero, twelve battle spells with new pictures and names, a new recall effect, a mark that shows which way a hero faces, flagstone lanes, towers further apart with a clear reach. New painted portraits for every hero and a new loading page. Valerius has three new blood skills and the passive Overflowing. The attack button has new pictures by kind of weapon with the skills in an arc round it.
 - State 0.7.1: the waits of the twelve battle spells and the numbers of the skills of Valerius (harm, mana and wait for each level) follow the tables that were given; both are shown in the game.
 - State 0.8: Dravok and Valerius move and strike by new timing. Seven clips of theirs were written by hand (`tools/moves`: `moves.py` holds the poses, `pose.py` solves arms and legs and writes them into the model, `tex.py` paints the pictures). `Magic.cs` holds the great effects: the bat that dives, the fangs that close, wings of shadow, the disc of the tide. The anchor holds its catch before the pull. Magic harm is written in violet; small blows that showed no number now do.
+- State 0.8.1: a new run and stand for all 21 heroes (`tools/moves/gait.py`): hips turn against shoulders, weight goes from foot to foot, the stride fits the ground speed; heroes look into a turn first. The second skill of Valerius is aimed with a long field and strikes exactly inside it. The words over a held skill are gone from the match.

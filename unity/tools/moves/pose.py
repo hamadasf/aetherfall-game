@@ -23,7 +23,7 @@ class Rig:
         s.par={}
         for i,n in enumerate(s.j['nodes']):
             for c in n.get('children',[]): s.par[s.j['nodes'][c]['name']]=n['name']
-        s.order=[k for k in s.n if k not in('body',) and not k.startswith('weapon')]
+        s.order=[k for k in s.n if k not in('body',) and not k.startswith(('weapon','sword'))]
         s.foot0=[s.rest('anL'),s.rest('anR')]
     def rest(s,k):
         p=np.zeros(3)
@@ -36,7 +36,7 @@ class Rig:
         G={'root':np.eye(3)};P={'root':np.zeros(3)}
         def put(n,R): p=s.par[n]; P[n]=P[p]+G[p]@s.T[n]; G[n]=G[p]@R
         P['hips']=s.T['hips']+np.array(k['hip']); G['hips']=eu(k['hr']); put('spine',eu(np.array(k['sp'])*.45)); put('chest',eu(np.array(k['sp'])*.55)); put('neck',eu(np.array(k['hd'])*.4)); put('head',eu(np.array(k['hd'])*.6))
-        C,cp=G['chest'],P['chest']; H=G['hips']; yw=ax('y',k['hr'][1])
+        C,cp=G['chest'],P['chest']; H=G['hips']; yw=np.eye(3) if k.get('flat') else ax('y',k['hr'][1])
         for S,sg in (('L',1),('R',-1)):
             sh=s.T['sh'+S]; A=np.linalg.norm(s.T['el'+S])+np.linalg.norm(s.T['ha'+S]); q=np.array(k[S]); t=cp+C@(sh+q*A); s.limb(G,P,'sh'+S,'el'+S,'ha'+S,t,C@np.array(k.get('p'+S,[.5*sg,-.7,-.5])),C,cp)
             if S=='R' or 'wL' in k:
@@ -111,15 +111,19 @@ class Rig:
     def mesh(s):
         if hasattr(s,'M'): return s.M
         b=[n for n in s.j['nodes'] if n.get('name')=='body'][0]; p=s.j['meshes'][b['mesh']]['primitives'][0]; sk=s.j['skins'][b['skin']]; a=p['attributes']; w=acc(s.j,s.B,a['WEIGHTS_0']).astype(float)
-        w/=w.sum(1,keepdims=True); wn=[n for n in s.j['nodes'] if n.get('name','').startswith('weapon')][0]; q=s.j['meshes'][wn['mesh']]['primitives'][0]
-        s.M=(acc(s.j,s.B,a['POSITION']).astype(float),acc(s.j,s.B,a['JOINTS_0']).astype(int),w,acc(s.j,s.B,p['indices']).reshape(-1,3).astype(int),[s.j['nodes'][i]['name'] for i in sk['joints']],acc(s.j,s.B,q['attributes']['POSITION']).astype(float),acc(s.j,s.B,q['indices']).reshape(-1,3).astype(int)); return s.M
+        w/=w.sum(1,keepdims=True); ws=[]
+        for n in s.j['nodes']:
+            if n.get('name','').startswith(('weapon','sword')) and 'mesh' in n: q=s.j['meshes'][n['mesh']]['primitives'][0]; ws.append(('wpL' if n['name'].endswith('L') else 'wpR',acc(s.j,s.B,q['attributes']['POSITION']).astype(float),acc(s.j,s.B,q['indices']).reshape(-1,3).astype(int)))
+        s.M=(acc(s.j,s.B,a['POSITION']).astype(float),acc(s.j,s.B,a['JOINTS_0']).astype(int),w,acc(s.j,s.B,p['indices']).reshape(-1,3).astype(int),[s.j['nodes'][i]['name'] for i in sk['joints']],ws); return s.M
     def draw(s,G,P,W=250,H=250,yaw=65,pitch=38,z=88):
-        v,J,w,ix,names,wv,wi=s.mesh(); M=np.zeros((len(names),3,4))
+        v,J,w,ix,names,ws=s.mesh(); M=np.zeros((len(names),3,4))
         G=dict(G);P=dict(P)
         for k in s.order:
             if k not in G: p=s.par.get(k); G[k]=G[p]; P[k]=P[p]+G[p]@s.T[k]
         for i,n in enumerate(names): R=G.get(n,np.eye(3)); M[i,:,:3]=R; M[i,:,3]=P[n]-R@s.rest(n)
-        h=np.c_[v,np.ones(len(v))]; X=np.einsum('ni,nijk,nk->nj',w,M[J],h); Y=(G['wpR']@wv.T).T+P['wpR']; V=np.r_[X,Y]; I=np.r_[ix,wi+len(X)]; C=ax('x',pitch)@ax('y',yaw); q=(C@V.T).T; im=Image.new('RGB',(W,H),(92,124,70)); d=ImageDraw.Draw(im)
+        h=np.c_[v,np.ones(len(v))]; X=np.einsum('ni,nijk,nk->nj',w,M[J],h); V=X; I=ix
+        for b,wv,wi in ws: I=np.r_[I,wi+len(V)]; V=np.r_[V,(G[b]@wv.T).T+P[b]]
+        wi=I[len(ix):]; C=ax('x',pitch)@ax('y',yaw); q=(C@V.T).T; im=Image.new('RGB',(W,H),(92,124,70)); d=ImageDraw.Draw(im)
         g=(C@np.array([[np.cos(a)*.45,0,np.sin(a)*.45] for a in np.linspace(0,6.3,24)]).T).T; d.polygon([(W/2+a*z,H*.72-b*z) for a,b,_ in g],fill=(70,98,54)); f=(C@np.array([0,0,1.])); d.line([(W/2,H*.72),(W/2+f[0]*z,H*.72-f[1]*z)],fill=(255,240,90),width=2)
         t=q[I]; n=np.cross(t[:,1]-t[:,0],t[:,2]-t[:,0]); n/=np.linalg.norm(n,axis=1,keepdims=True)+1e-9; sh=np.clip(.45+.55*np.abs(n@nz([.4,.7,.6])),0,1); o=np.argsort(t[:,:,2].mean(1)); nb=len(ix)
         hue=np.where(np.arange(len(I))>=nb,1,0); jl=J[I[:nb,0],np.argmax(w[I[:nb,0]],1)]; lr=np.array([2 if names[a].endswith('L') and names[a][:2] in('sh','el','ha','hi','kn','an') else 0 for a in jl]+[1]*len(wi))

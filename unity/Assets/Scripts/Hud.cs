@@ -19,7 +19,7 @@ public partial class Hud : MonoBehaviour {
   }
   static readonly Vector2 PX = new Vector2(-330, 438);
   static bool Fps => PlayerPrefs.GetInt("o_inf2", 1) == 1;
-  void Cheats() { if (Game.I.mode != Modes.Practice) return; Ui.Btn(root, new Vector2(.5f, 1), new Vector2(-250, -26), new Vector2(110, 40), "LV +1", new Color(.2f, .4f, .75f), () => { var m = Game.I.me; if (m.lvl < 15) m.Gain(m.NeedNow); }, 18); Ui.Btn(root, new Vector2(.5f, 1), new Vector2(-372, -26), new Vector2(120, 40), "+1000", new Color(.75f, .52f, .14f), () => Game.I.me.Earn(1000), 18); }
+  void Cheats() { if (Game.I.mode != Modes.Practice) return; Ui.Btn(root, new Vector2(.5f, 1), new Vector2(-250, -98), new Vector2(110, 40), "LV +1", new Color(.2f, .4f, .75f), () => { var m = Game.I.me; if (m.lvl < 15) m.Gain(m.NeedNow); }, 18); Ui.Btn(root, new Vector2(.5f, 1), new Vector2(-372, -98), new Vector2(120, 40), "+1000", new Color(.75f, .52f, .14f), () => Game.I.me.Earn(1000), 18); }
   // ---- score, clock, the small map, and what is said at the end
   Text clock, recT; Image recB, recF; RectTransform mapR; readonly Dictionary<Unit, Image> dots = new Dictionary<Unit, Image>(); float dotT;
   void Match() {
@@ -84,11 +84,11 @@ public partial class Hud : MonoBehaviour {
   void AimDraw() {
     var me = Game.I.me; if (me.wantAtk && !me.Dead && !me.bot) { if (!atkR) atkR = Aim.Make(A.aim, "AtkReach"); atkR.Ring(me.P, me.Rng + .55f, new Color(1, .86f, .45f, .5f)); } else if (atkR) atkR.Hide();
     if (aim < 0) { if (tapK < 0) return; tapT -= Time.unscaledDeltaTime; if (tapT <= 0 || me.Dead) { tapK = -1; reach.Hide(); return; } float r = Reach(tapK); if (r > 0) reach.Ring(me.P, r, new Color(.62f, .95f, 1, .85f * Mathf.Clamp01(tapT / .25f))); return; }
-    if (me.Dead) { AimStop(); return; } held += Time.unscaledDeltaTime; TipDraw(aim, held > .4f); cancel.gameObject.SetActive(pulled); cancel.color = over ? new Color(1, .15f, .1f, 1) : new Color(.5f, .06f, .06f, .85f); cancel.rectTransform.localScale = Vector3.one * (over ? 1.18f : 1);
+    if (me.Dead) { AimStop(); return; } held += Time.unscaledDeltaTime; cancel.gameObject.SetActive(pulled); cancel.color = over ? new Color(1, .15f, .1f, 1) : new Color(.5f, .06f, .06f, .85f); cancel.rectTransform.localScale = Vector3.one * (over ? 1.18f : 1);
     var (d, dist) = Way(aim); Vector3 p = me.transform.position; float yaw = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg; Color c = over ? new Color(1, .25f, .2f, .9f) : new Color(.22f, .82f, 1, 1), soft = new Color(.6f, .95f, 1); soft.a = .8f; float R = Reach(aim); if (R > 0) reach.Ring(p, R, soft); else reach.Hide();
     if (aim < 3) { var sk = me.kit.s[aim]; switch (sk.aim) {
       case Aims.Dir: path.Path(p, yaw, Mathf.Min(sk.rng, 18), Mathf.Max(.55f, sk.w), c); break;
-      case Aims.Point: spot.Circle(p + d * Mathf.Min(dist, sk.rng), sk.w, c); break;
+      case Aims.Point: if (sk.boxL > 0) { path.Box(p, d, yaw, Mathf.Min(dist, sk.rng), sk.boxL, sk.boxW, over ? c : new Color(.1f, .92f, 1, 1)); reach.Hide(); Unit fb = null; float fm = 99; foreach (var u in me.InBox(p + d * Mathf.Min(dist, sk.rng), d, sk.boxL, sk.boxW)) if (u.isHero && !u.Hidden(me.team)) { float z = (u.P - p).sqrMagnitude; if (z < fm) { fm = z; fb = u; } } if (fb) spot.Ring(fb.P, .95f, new Color(1, .22f, .16f, 1)); else spot.Hide(); } else spot.Circle(p + d * Mathf.Min(dist, sk.rng), sk.w, c); break;
       case Aims.Self: spot.Circle(p, sk.w, c); break;
       case Aims.Unit: { Unit b = null; float bd = 1e9f; foreach (var u in Unit.All) if (u.team != me.team && !u.Dead && !u.isTower && !u.Hidden(me.team) && (u.isHero || !sk.heroes)) { Vector3 q = Unit.Flat(u.P - p); if (q.magnitude - u.radius > sk.rng + .3f) continue; float z = Vector3.Angle(q, d) + q.magnitude * 2 - (u.isHero ? 25 : 0); if (z < bd) { bd = z; b = u; } } if (b) spot.Circle(b.P, b.radius + .55f, c); else spot.Hide(); break; } } }
     else if (me.spell.id == "flash") { Vector3 e = me.Landing(d); float m = (e - p).magnitude; if (m > .6f) path.Path(p, yaw, m, .75f, c); else path.Hide(); spot.Circle(e, .95f, c); }
