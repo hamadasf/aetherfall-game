@@ -78,9 +78,9 @@ public enum Modes { Classic, Ranked, Brawl, Custom, Practice }
 public class Spell { public string id, n, d; public float cd, r; public bool aim; }
 public static class Spells {
   public static readonly Spell[] All = {
-    new Spell { id = "flash", n = "Flash", d = "Jumps 4.6 metres at once, through walls too.", cd = 70, r = Hero.RB, aim = true }, new Spell { id = "sprint", n = "Sprint", d = "Runs 50% faster for 6 seconds and cannot be slowed.", cd = 70 }, new Spell { id = "heal", n = "Mend", d = "Gives you back 22% of your health, and 12% to friends near you.", cd = 60, r = 7 }, new Spell { id = "smite", n = "Smite", d = "Heavy pure damage to the nearest beast. A hero is hurt less but slowed.", cd = 32, r = 5 },
+    new Spell { id = "flash", n = "Flicker", d = "Jumps 4.6 metres at once, through walls too.", cd = 70, r = Hero.RB, aim = true }, new Spell { id = "sprint", n = "Sprint", d = "Runs 50% faster for 6 seconds and cannot be slowed.", cd = 70 }, new Spell { id = "heal", n = "Revitalize", d = "Opens a spring for 4 seconds that heals you and the friends who stand in it.", cd = 60, r = 7 }, new Spell { id = "smite", n = "Retribution", d = "Heavy pure damage to the nearest beast. A hero is hurt less but slowed.", cd = 32, r = 5 },
     new Spell { id = "execute", n = "Execute", d = "Pure damage to the nearest hero, stronger the weaker he is. A kill cuts the wait by 40%.", cd = 68, r = 5 }, new Spell { id = "aegis", n = "Aegis", d = "A strong shield for 5 seconds, for you and the friend nearest to you.", cd = 62, r = 8 }, new Spell { id = "purify", n = "Purify", d = "Frees you from stuns and slows, and nothing can hold you for 1.5 seconds.", cd = 72 }, new Spell { id = "petrify", n = "Petrify", d = "Turns the enemies around you to stone for 0.8 seconds, then slows them.", cd = 70, r = 3.4f },
-    new Spell { id = "inspire", n = "Inspire", d = "Strikes 60% faster for 5 seconds.", cd = 58 }, new Spell { id = "vengeance", n = "Vengeance", d = "You take 35% less damage for 4 seconds.", cd = 66 }, new Spell { id = "flame", n = "Flameshot", d = "A bolt of fire that hurts and throws back the first hero it meets.", cd = 48, r = 9.5f, aim = true }, new Spell { id = "arrival", n = "Arrival", d = "After 3 seconds takes you to the foremost tower of your lane.", cd = 80 } };
+    new Spell { id = "inspire", n = "Inspire", d = "Strikes 60% faster for 5 seconds.", cd = 58 }, new Spell { id = "vengeance", n = "Vengeance", d = "You take 35% less damage for 4 seconds, and a quarter of each blow goes back to whoever struck you.", cd = 66 }, new Spell { id = "flame", n = "Flameshot", d = "A bolt of fire: it hurts more from afar and throws back a hero who is near.", cd = 48, r = 9.5f, aim = true }, new Spell { id = "arrival", n = "Arrival", d = "After 3 seconds takes you to the friend or tower you point at, or to the foremost tower of your lane.", cd = 80, aim = true } };
   static Fx G => Game.I.fx;
   /// true when it was used
   public static bool Use(Hero h, Spell s, Vector3 dir) {
@@ -88,16 +88,16 @@ public static class Spells {
     switch (s.id) {
       case "flash": h.Blink(dir); return true;
       case "sprint": h.Haste(.5f, 6); h.Free(6); h.Glow(6); G.Wind(p, h.transform.forward, h.tint); G.Ring(p, 2.4f, new Color(.5f, .9f, 1)); On("swing1", 1.4f); break;
-      case "heal": foreach (var q in h.Friends(p, s.r)) { q.Heal(q.mhp * (q == h ? .22f : .12f), true); } G.Ring(p, 5, new Color(.45f, 1, .5f)); G.Beam(p, 1.6f, new Color(.45f, 1, .5f)); On("buy", .8f); break;
+      case "heal": { Vector3 o = p; float v = h.mhp * .028f; Color g = new Color(.45f, 1, .5f); h.Zone(o, 4.2f, 4, .5f, () => { foreach (var q in h.Friends(o, 4.4f)) q.Heal(q == h ? h.mhp * .03f : Mathf.Max(v, q.mhp * .022f), false); G.Ring(o, 4.2f, g); G.Heals(o + new Vector3(Random.Range(-2f, 2), 0, Random.Range(-2f, 2)), 1); }, 1); G.Beam(p, 1.6f, g); On("heal"); break; }
       case "smite": { Unit b = Unit.Nearest(p, h.team, s.r, u => u.wild ? -9 : u.isHero ? 0 : 999, true); if (!b || !b.wild && !b.isHero) { h.Tell("NO TARGET"); return false; } G.Beam(b.P, 1.8f, gold); G.Boomlet(b.P, gold); h.Pure(b, b.wild ? 900 + h.lvl * 95 : 160 + h.lvl * 24); if (b.isHero) b.Slow(.4f, 2); On("boom", 1.2f); break; }
       case "execute": { var b = Foe(s.r); if (!b) { h.Tell("NO TARGET"); return false; } G.Slash(b.P + Vector3.up * 1.2f, h.Facing, 3, new Color(1, .2f, .2f), 0, 60); G.Boomlet(b.P, new Color(1, .2f, .2f)); h.Pure(b, 150 + h.lvl * 28 + (b.mhp - b.hp) * .13f); On("crit0"); h.SpellCd(s.cd * (b.Dead ? .6f : 1)); return true; }
       case "aegis": { float v = 480 + h.lvl * 75; h.Ward(v, 5); var w = h.Weakest(s.r); if (w) { w.Ward(v * .7f, 5); G.Ring(w.P, 2, gold); } G.Ring(p, 2.6f, gold); G.Boomlet(p, gold); On("clang1", .7f); break; }
       case "purify": h.Cleanse(1.5f); G.Beam(p, 1.7f, new Color(.7f, 1, 1)); G.Ring(p, 2.6f, Color.white); On("level", 1.3f); break;
       case "petrify": foreach (var u in h.Foes(p, s.r)) { u.Stun(.8f); u.Slow(.5f, 2.4f); h.Hurt(u, 90, 0); } G.Ring(p, s.r, new Color(.8f, .75f, .65f)); G.Dust(p, s.r, 16); h.Shk(.3f, Vector3.down); On("boom", .8f); break;
       case "inspire": h.Fast(.6f, 5); h.Glow(5); G.Ring(p, 2.4f, new Color(1, .55f, .2f)); On("level", 1.1f); break;
-      case "vengeance": h.Guard(.35f, 4); h.Glow(4); G.Ring(p, 2.6f, new Color(1, .3f, .25f)); G.Boomlet(p, new Color(1, .3f, .25f)); On("clang0", .7f); break;
-      case "flame": if (dir.sqrMagnitude < .01f) dir = h.transform.forward; h.FaceTo(p + dir); h.Fire(dir, s.r, .7f, 170, m => { m.v = 24; m.size = 1.3f; m.heroes = true; m.boom = 1.4f; m.push = 16; m.c = new Color(1, .45f, .12f); m.slow = .3f; }); On("s1", 1.2f); break;
-      case "arrival": h.Arrive(); break;
+      case "vengeance": h.Guard(.35f, 4); h.Mirror(4); h.Glow(4); G.Ring(p, 2.6f, new Color(1, .3f, .25f)); G.Boomlet(p, new Color(1, .3f, .25f)); On("clang0", .7f); break;
+      case "flame": if (dir.sqrMagnitude < .01f) dir = h.transform.forward; h.FaceTo(p + dir); h.Fire(dir, s.r, .7f, 0, m => { m.v = 24; m.size = 1.3f; m.heroes = true; m.boom = 1.4f; m.c = new Color(1, .45f, .12f); m.on = u => { float far = Mathf.Clamp01(Unit.Flat(u.P - p).magnitude / s.r); h.Pure(u, 120 + h.lvl * 14 + 170 * far); if (far < .5f) u.Knock((u.P - p).normalized * 26); u.Slow(.3f, 1.5f); }; }); On("s1", 1.2f); break;
+      case "arrival": if (!h.Arrive(dir)) return false; break;
     } h.SpellCd(s.cd); return true;
   }
 }
