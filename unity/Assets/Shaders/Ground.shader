@@ -26,7 +26,7 @@ Shader "Valoryx/Ground" {
    [branch]if(max(pv,yard)>.01){float2 q=p/6.4;s=SAMPLE_TEXTURE2D_GRAD(_Stone,sampler_Grass,q,dx/6.4,dy/6.4).rgb;half2 r2=SAMPLE_TEXTURE2D_GRAD(_Nrm,sampler_Grass,q,dx/6.4,dy/6.4).ba*2-1;half sl=dot(s,Y);half t=max(yard,smoothstep(.4,.6,pv+(sl-.42)*1.6));d=lerp(d,lerp(sl.xxx,s,.7)*half3(.86,.77,.62),t);rn=lerp(rn,r2,t);}
    half gl=dot(g,Y),dl=dot(d,Y);g=lerp(gl.xxx,g,.88)*lerp(half3(.5,.66,.58),half3(.8,.8,.66),smoothstep(.3,.7,big));d=lerp(dl.xxx,d,.8)*lerp(half3(.62,.66,.62),half3(.86,.83,.78),big);half ms=smoothstep(.46,.68,n*.55+big*.5)*(1-yard);d=lerp(d,d*half3(.62,.86,.42),ms*.3);
    half ge=smoothstep(-.9,.9,gw+(gl-dl)*2)*(1-yard);half3 c=lerp(d,g,ge);rn*=1-ge;c*=1-.4*smoothstep(1.05,.85,bush);
-   half r=smoothstep(.12,.06,min(abs(b-11.4),abs(b-6.4)));c=lerp(c,half3(.62,.53,.3),r*.85);
+   half r=smoothstep(.12,.06,abs(b-11.4));c=lerp(c,half3(.62,.53,.3),r*.85);
    c*=lerp(1,.4,smoothstep(-.95,.35,wall));half shore=smoothstep(.75,.0,wat+(n-.5)*.9);
    [branch]if(shore>.01){half3 e=SAMPLE_TEXTURE2D_GRAD(_Bed,sampler_Grass,p/3.6,dx/3.6,dy/3.6).rgb;half k=smoothstep(.35,.62,shore+(dot(e,Y)-.25)*.6);c=lerp(c,lerp(dot(e,Y).xxx,e,.7)*half3(.78,.72,.56),k*.75);c*=lerp(1,.5,smoothstep(.6,.08,wat+(n-.5)*.3));rn*=1-k;}
    half3 GN=normalize(half3(rn.x*.8,1,rn.y*.8));
