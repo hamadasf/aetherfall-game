@@ -13,7 +13,7 @@ public class Unit : MonoBehaviour {
   public virtual void Knock(Vector3 v) { if (v.sqrMagnitude > kb.sqrMagnitude) kb = Flat(v); }
   /// push: how hard the blow throws, in metres a second
   public virtual void Hit(float d, Unit by, bool crit, Color c, float push = 2, Vector3? from = null) {
-    if (Dead || guard) return; if (rendT > 0) d *= 1 + rendK; hp -= d; bool h = by is Hero; fl = h ? .5f : .3f; fc = c;
+    if (Dead || guard) return; if (rendT > 0) d *= 1 + rendK; hp -= d; bool h = by is Hero; if (h && isHero) ((Hero)by).dealt += d; fl = h ? .5f : .3f; fc = c;
     Vector3 dir = from.HasValue ? Flat(transform.position - from.Value).normalized : by ? Flat(transform.position - by.transform.position).normalized : Vector3.zero; Vector3 at = transform.position + Vector3.up * height * .55f - dir * radius * .7f;
     if (Game.I.Near(at) < 22) Game.I.fx.Hit(at, dir, crit, h ? ((Hero)by).tint : new Color(1, .8f, .5f), h ? 1 : .45f); if (h && ((Hero)by).kit.Melee) Snd.Play("clang" + Random.Range(0, 3), crit ? .75f : .5f, at); if (h) Snd.Play(crit ? "crit" + Random.Range(0, 2) : "hit" + Random.Range(0, 3), crit ? .9f : .6f, at); Knock(dir * push);
     if (by == Game.I.me || this == Game.I.me) Game.I.hud.Number(this, d, crit, this == Game.I.me);
@@ -22,6 +22,7 @@ public class Unit : MonoBehaviour {
   /// heavier feet for a while; the stronger slow wins
   public virtual void Slow(float k, float t) { if (Dead || isTower) return; bool fresh = slowT <= 0 || slowK <= .25f; if (slowT <= 0 || k >= slowK) slowK = k; slowT = Mathf.Max(slowT, t); if (fresh && k > .25f && Game.I.Near(transform.position) < 20) { Game.I.fx.Ring(transform.position, 1.5f, new Color(.35f, .65f, 1)); if (isHero) Game.I.hud.Word(this, "SLOWED", new Color(.6f, .85f, 1)); } }
   /// cannot move, strike or cast
+  public void Unslow() { slowT = 0; }
   public virtual void Stun(float t, bool hard = false) { if (Dead || isTower) return; bool fresh = stunT <= 0; stunT = Mathf.Max(stunT, t); if (fresh && Game.I.Near(P) < 20 && isHero) Game.I.hud.Word(this, "STUNNED", new Color(1, .85f, .4f)); }
   /// carried through the air to another place
   public virtual void Drag(Vector3 to, float t, float high) { if (Dead || isTower) return; dragA = P; dragA.y = 0; dragB = to; dragB.y = 0; dragS = dragT = t; dragH = high; }

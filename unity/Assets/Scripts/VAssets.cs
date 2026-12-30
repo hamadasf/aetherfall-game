@@ -3,6 +3,7 @@ using UnityEngine;
 [System.Serializable] public class HeroArt { public string id; public GameObject g; public Material m, wm; public AnimationClip[] c; public Sprite[] k; public Sprite card; }
 /// Everything the arena is made of. Filled in by the editor script, so nothing is looked up by name while playing.
 public class VAssets : ScriptableObject {
+  public Font font; public Sprite[] ic, sp, badge, art; public Sprite Ic(string n) { foreach (var s in ic) if (s && s.name == "i_" + n) return s; return null; } public Sprite Sp(string n) { foreach (var s in sp) if (s && s.name == "q_" + n) return s; return flash; } public Sprite Pic(string n) { foreach (var s in art) if (s && s.name == n) return s; return null; }
   public HeroArt[] heroes; public Sprite[] t; public Sprite coin, logo, lobby, atk2; public HeroArt Art(string id) { foreach (var h in heroes) if (h.id == id) return h; return heroes[0]; } public Sprite Item(string id) { foreach (var s in t) if (s.name == "t_" + id) return s; return null; }
   public GameObject tower, solM, solR, tree, cliff, core;
   public AnimationClip[] clipsM, clipsR; public AudioClip[] snd; public Mesh[] towerBits; public Vector3[] towerAt; public Mesh rock;

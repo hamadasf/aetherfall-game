@@ -18,8 +18,8 @@ public class Brain {
     foreach (var q in G.heroes) { if (q.Dead) continue; float m = Dist(p, q.transform.position), w = (q.hp / q.mhp + .15f) * (1 + .13f * q.lvl); if (q.team == T) { if (m < 11) mine += w; continue; } if (!q.seen) continue; close = Mathf.Min(close, m); if (m < 12) { theirs += w; foes++; float v = m + q.hp / q.mhp * 7; if (m < 9.5f && v < best) { best = v; foe = q; } } }
     Tower danger = null; foreach (var w in G.towers) if (w.team != T && !w.Dead && Dist(w.transform.position, p) < Tower.Reach + 1.5f) danger = w; int shield = 0; if (danger) foreach (var u in Unit.All) if (u is Minion && u.team == T && !u.Dead && Dist(u.transform.position, danger.transform.position) < Tower.Reach) shield++;
     // hurt: home, and a recall once nobody is near
-    if (back && hp > .92f) back = false; if (!back && (hp < .2f || hp < .36f && foes > 0 && theirs > mine * .8f)) back = true;
-    if (back) { if (h.Recalling && close > 9) return; float home = Dist(p, World.Spawn[T]); if (home > 22 && close > 13 && !danger) { h.Recall(); if (h.Recalling) return; } if (foe && Dist(p, foe.P) < 5) { for (int i = 0; i < 3; i++) { var k = h.kit.s[i]; if (h.cd[i] > 0) continue; if (k.use == 2 && k.aim == Aims.Dir) { h.Cast(i, World.Spawn[T] - p, k.rng); break; } if (k.use == 1 || k.use == 3) { h.Cast(i); break; } } } if (foe && hp < .2f && Dist(p, foe.transform.position) < 4.5f) h.Blink((World.Spawn[T] - p).normalized); Go(World.Spawn[T], home < 7 ? 6 : 1, "home"); return; }
+    if (back && hp > .92f && h.mp > h.mmp * .7f) back = false; if (!back && h.mp < h.mmp * .07f && foes == 0 && Dist(p, World.Spawn[T]) > 25 && h.kit.mage) back = true; if (!back && (hp < .2f || hp < .36f && foes > 0 && theirs > mine * .8f)) back = true;
+    if (back) { if (h.Recalling && close > 9) return; float home = Dist(p, World.Spawn[T]); if (home > 22 && close > 13 && !danger) { h.Recall(); if (h.Recalling) return; } if (foe && Dist(p, foe.P) < 5) { for (int i = 0; i < 3; i++) { var k = h.kit.s[i]; if (h.cd[i] > 0 || h.sl[i] < 1 || h.mp < h.Cost(i)) continue; if (k.use == 2 && k.aim == Aims.Dir) { h.Cast(i, World.Spawn[T] - p, k.rng); break; } if (k.use == 1 || k.use == 3) { h.Cast(i); break; } } } if (foe && hp < .2f && Dist(p, foe.transform.position) < 4.5f) { if (h.spell.id is "flash" or "sprint" or "purify" or "vengeance" or "aegis" or "heal" or "petrify") h.UseSpell((World.Spawn[T] - p).normalized); } Go(World.Spawn[T], home < 7 ? 6 : 1, "home"); return; }
     if (h.Recalling) return;
     // a fight worth taking
     if (foe) {
@@ -36,12 +36,15 @@ public class Brain {
     int l = h.lane; if (G.plan[T] >= 0 && !(h.lane != G.plan[T] && !h.roam && h.lane != 1 && G.time < 600)) l = G.plan[T]; else if (h.roam) { float bd = 1e9f; for (int k = 0; k < 3; k++) { float f = G.Front(T, k), e = f < 0 ? World.Len[k] * .5f : f; float need = (T == 0 ? e : World.Len[k] - e) + (k == roamAt ? -9 : 0); if (need < bd) { bd = need; roamAt = k; } } l = roamAt; }
     Lane(l, p, s, T, danger, shield);
   }
+  /// the battle spell, when it would matter
+  void Aid(Unit foe, float m) { if (h.BlinkCd > 0) return; float hp = h.hp / h.mhp; bool go = h.spell.id switch { "heal" or "aegis" or "vengeance" => hp < .45f, "smite" => foe.wild ? foe.hp < 900 + h.lvl * 95 || ((Beast)foe).Boss : m < 4.5f && foe.hp < foe.mhp * .35f, "execute" => foe.isHero && m < 4.8f && foe.hp < foe.mhp * .22f, "petrify" => foe.isHero && m < 2.8f, "inspire" => foe.isHero && m < h.Reach_ + .5f, "flame" => foe.isHero && m < 7, "sprint" => foe.isHero && foe.hp < foe.mhp * .3f && m > 4, _ => false }; if (go) h.UseSpell((foe.P - h.P).normalized); }
   /// the skill that fits the moment: the great one when it counts, a leap to close in, strength before the blows
   void Use(Unit foe, float m, int foes) {
-    for (int i = 2; i >= 0; i--) { var k = h.kit.s[i]; if (h.cd[i] > 0 || i == 2 && h.lvl < 4) continue; if (k.heroes && !foe.isHero) continue; float R = h.Range(i); bool big = i == 2 && k.use == 0 && foes < 2 && foe.isHero && foe.hp > foe.mhp * .65f; if (big) continue;
+    Aid(foe, m);
+    for (int i = 2; i >= 0; i--) { var k = h.kit.s[i]; if (h.cd[i] > 0 || h.sl[i] < 1 || h.mp < h.Cost(i)) continue; if (k.heroes && !foe.isHero) continue; float R = h.Range(i); bool big = i == 2 && k.use == 0 && foes < 2 && foe.isHero && foe.hp > foe.mhp * .65f; if (big) continue;
       if (k.use == 0) { if (m < (k.aim == Aims.Self ? k.w * .85f : Mathf.Min(R, 12) * .93f)) { if (h.Cast(i)) return; } } else if (k.use == 1) { if (m < Mathf.Max(h.Reach_ + 2.2f, k.w)) { h.Cast(i); return; } } else if (k.use == 2) { if (m > (h.kit.Melee ? 2.4f : 99) && m < k.rng + 1.6f || !h.kit.Melee && m < 3.4f) { if (h.kit.Melee) h.Cast(i); else h.Cast(i, h.P - foe.P, k.rng); return; } } else { var w = h.Weakest(k.w); if (h.hp < h.mhp * .75f || w && w.hp < w.mhp * .75f) { h.Cast(i); return; } } }
   }
-  void Farm(float m) { for (int i = 0; i < 2; i++) { var k = h.kit.s[i]; if (k.use == 0 && !k.heroes && h.cd[i] <= 0 && m < (k.aim == Aims.Self ? k.w : k.rng) * .9f) { h.Cast(i); return; } } }
+  void Farm(float m) { if (h.mp < h.mmp * .45f) return; for (int i = 0; i < 2; i++) { var k = h.kit.s[i]; if (h.sl[i] > 0 && k.use == 0 && !k.heroes && h.cd[i] <= 0 && m < (k.aim == Aims.Self ? k.w : k.rng) * .9f) { h.Cast(i); return; } } }
   int roamAt = 1;
   bool Near(Vector3 p, float r) { Unit b = null; float bd = r; foreach (var u in Unit.All) if ((u is Minion || u is Beast q && q.lane >= 0) && u.team != h.team && !u.Dead) { float m = Dist(u.transform.position, p) + u.hp / u.mhp * 1.6f; if (m < bd) { bd = m; b = u; } } if (b) tgt = b; return b; }
   void Lane(int l, Vector3 p, int s, int T, Tower danger, int shield) {

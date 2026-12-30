@@ -2,13 +2,13 @@ using UnityEngine;
 using System.Collections.Generic;
 /// One thing in flight: an arrow, a disc, a star, a hook.
 public class Missile {
-  public Hero by; public Vector3 p, dir, from, side; public Unit to, skip; public float v = 20, left = 10, len = 10, w = .6f, dmg, size = .8f, slow, stun, boom, push = 3, wide, age; public Color c; public bool pierce, back, returning, heroes, block, basic, crit, fall; public int look;
+  public Hero by; public Vector3 p, dir, from, side; public Unit to, skip; public float v = 20, left = 10, len = 10, w = .6f, dmg, size = .8f, slow, stun, boom, push = 3, wide, age; public Color c; public bool pierce, back, returning, heroes, block, basic, crit, fall; public int look, sk = -1;
   public System.Action<Unit> on; public System.Action<Hero> friends; public System.Action home; public readonly HashSet<Unit> seen = new HashSet<Unit>(); public Body b;
 }
 public class Body { public GameObject g; public TrailRenderer t; public MeshRenderer q; public Transform tr; }
 /// Everything in flight, the zones on the ground, and the chain of the hook.
 public class Shots : MonoBehaviour {
-  VAssets A; readonly List<Missile> live = new List<Missile>(); readonly Stack<Body> free = new Stack<Body>(); class Zn { public Hero h; public Vector3 p; public float r, left, every, t; public System.Action f; public int look; } readonly List<Zn> zones = new List<Zn>(); class Moon { public Hero h; public int n; public float left, r, dmg, a, cd; } readonly List<Moon> moons = new List<Moon>(); class Hk { public Hero h; public Vector3 dir, tip; public float len, w, dmg, out_; public int st; public Unit u; public LineRenderer l; public GameObject g; } readonly List<Hk> hooks = new List<Hk>(); class Lb { public Vector3 a, b; public float t, s; public System.Action f; public Color c; public Body o; } readonly List<Lb> lobs = new List<Lb>();
+  VAssets A; readonly List<Missile> live = new List<Missile>(); readonly Stack<Body> free = new Stack<Body>(); class Zn { public Hero h; public Vector3 p; public float r, left, every, t; public System.Action f; public int look, sk; } readonly List<Zn> zones = new List<Zn>(); class Moon { public Hero h; public int n; public float left, r, dmg, a, cd; } readonly List<Moon> moons = new List<Moon>(); class Hk { public Hero h; public Vector3 dir, tip; public float len, w, dmg, out_; public int st; public Unit u; public LineRenderer l; public GameObject g; } readonly List<Hk> hooks = new List<Hk>(); class Lb { public Vector3 a, b; public float t, s; public System.Action f; public Color c; public Body o; } readonly List<Lb> lobs = new List<Lb>();
   static readonly int T = Shader.PropertyToID("_Tint"); MaterialPropertyBlock mb; bool sim;
   public void Init(VAssets a) { A = a; mb = new MaterialPropertyBlock(); sim = Game.I.sim; }
   Body Get(Color c, float size, int look) {
@@ -17,7 +17,7 @@ public class Shots : MonoBehaviour {
   }
   void Drop(Body b) { if (b == null) return; b.g.SetActive(false); free.Push(b); }
   public void Add(Missile m) { m.from = m.p; m.side = new Vector3(m.dir.z, 0, -m.dir.x); m.len = m.left; m.b = Get(m.c, m.size, m.look); if (m.b != null) { m.b.tr.position = m.p; m.b.t.Clear(); m.b.t.emitting = true; } live.Add(m); }
-  public void Zone(Hero h, Vector3 p, float r, float time, float every, System.Action f, int look) => zones.Add(new Zn { h = h, p = p, r = r, left = time, every = every, f = f, look = look });
+  public void Zone(Hero h, Vector3 p, float r, float time, float every, System.Action f, int look) => zones.Add(new Zn { h = h, p = p, r = r, left = time, every = every, f = f, look = look, sk = h.now });
   public void Orbit(Hero h, int n, float time, float r, float dmg) { moons.RemoveAll(m => m.h == h); moons.Add(new Moon { h = h, n = n, left = time, r = r, dmg = dmg }); }
   public void Lob(Vector3 a, Vector3 b, float time, Color c, int look, System.Action f) { var o = Get(c, 1, look); if (o != null) { o.tr.position = a; o.t.Clear(); o.t.emitting = true; } lobs.Add(new Lb { a = a, b = b, s = time, c = c, f = f, o = o }); }
   public void Hook(Hero h, Vector3 dir, float len, float w, float dmg) {
@@ -25,9 +25,9 @@ public class Shots : MonoBehaviour {
   }
   public void Clear() { foreach (var m in live) Drop(m.b); live.Clear(); zones.Clear(); moons.Clear(); }
   void Strike(Missile m, Unit u) {
-    m.seen.Add(u); float d = m.dmg * (m.returning ? .8f : 1); if (m.dmg > 0) { if (m.basic) m.by.Blow(u, d, m.crit, m.push); else m.by.Hurt(u, d, m.push, false, m.p - m.dir); } if (m.slow > 0 && m.boom <= 0) u.Slow(m.slow, 2); if (m.stun > 0) u.Stun(m.stun); m.on?.Invoke(u);
+    int n0 = m.by.now; m.by.now = m.basic ? -1 : m.sk; m.seen.Add(u); float d = m.dmg * (m.returning ? .8f : 1); if (m.dmg > 0) { if (m.basic) m.by.Blow(u, d, m.crit, m.push); else m.by.Hurt(u, d, m.push, false, m.p - m.dir); } if (m.slow > 0 && m.boom <= 0) u.Slow(m.slow, 2); if (m.stun > 0) u.Stun(m.stun); m.on?.Invoke(u); m.by.now = n0;
   }
-  void End(Missile m, Unit u) { if (m.boom > 0) { Vector3 o = m.p; o.y = 0; Game.I.fx.Boomlet(o, m.c); if (m.boom > 2) Game.I.fx.Ring(o, m.boom, m.c); foreach (var q in m.by.Foes(o, m.boom)) if (q != u && !m.seen.Contains(q)) { m.by.Hurt(q, m.dmg * .75f, m.push, false, o); if (m.slow > 0) q.Slow(m.slow, 2); } else if (q == u && m.slow > 0) q.Slow(m.slow, 2); } }
+  void End(Missile m, Unit u) { if (m.boom > 0) { m.by.now = m.basic ? -1 : m.sk; Vector3 o = m.p; o.y = 0; Game.I.fx.Boomlet(o, m.c); if (m.boom > 2) Game.I.fx.Ring(o, m.boom, m.c); foreach (var q in m.by.Foes(o, m.boom)) if (q != u && !m.seen.Contains(q)) { m.by.Hurt(q, m.dmg * .75f, m.push, false, o); if (m.slow > 0) q.Slow(m.slow, 2); } else if (q == u && m.slow > 0) q.Slow(m.slow, 2); } }
   void Update() {
     float dt = Time.deltaTime; var G = Game.I; var fx = G.fx; if (dt <= 0) return;
     for (int i = live.Count - 1; i >= 0; i--) {
@@ -41,7 +41,7 @@ public class Shots : MonoBehaviour {
       if (hit) Strike(m, hit); if (m.b != null) { m.b.tr.position = m.p; if (m.look > 0) m.b.q.transform.localRotation = Quaternion.Euler(m.look == 4 ? 60 : 0, m.age * (m.look == 2 ? 120 : 900), 0); if (G.Near(m.p) < 20) { fx.Bolt(m.p, m.c, m.size * .75f); if (m.look == 3) fx.Petals(m.p, m.w, m.c, 1); } }
       if (gone) { if (hit || m.boom > 0 && m.left <= 0) End(m, hit); Drop(m.b); live.RemoveAt(i); }
     }
-    for (int i = zones.Count - 1; i >= 0; i--) { var z = zones[i]; z.left -= dt; z.t -= dt; if (z.t <= 0) { z.t = z.every; z.f(); } if (!sim && G.Near(z.p) < 24) { fx.Zone(z.p, z.r, z.h.tint, z.look, dt); } if (z.left <= 0) zones.RemoveAt(i); }
+    for (int i = zones.Count - 1; i >= 0; i--) { var z = zones[i]; z.left -= dt; z.t -= dt; if (z.t <= 0) { z.t = z.every; z.h.now = z.sk; z.f(); } if (!sim && G.Near(z.p) < 24) { fx.Zone(z.p, z.r, z.h.tint, z.look, dt); } if (z.left <= 0) zones.RemoveAt(i); }
     for (int i = moons.Count - 1; i >= 0; i--) { var o = moons[i]; o.left -= dt; o.a += dt * 3.4f; o.cd -= dt; for (int k = 0; k < o.n; k++) { float a = o.a + k * Mathf.PI * 2 / 5; Vector3 p = o.h.P + new Vector3(Mathf.Cos(a) * 1.5f, 1.2f + Mathf.Sin(a * 2) * .2f, Mathf.Sin(a) * 1.5f); if (!sim && G.Near(p) < 20) { Color c = Color.HSVToRGB(Mathf.Repeat(.75f + k * .17f, 1), .55f, 1); fx.Bolt(p, c, .55f); fx.Tail(p, c, .5f); } } if (o.cd <= 0 && o.n > 0) { Unit b = null; float bd = 1e9f; foreach (var u in o.h.Foes(o.h.P, o.r)) { float m = Unit.Flat(u.P - o.h.P).magnitude - (u.isHero ? 5 : 0); if (m < bd) { bd = m; b = u; } } if (b) { o.cd = .22f; o.n--; o.h.Fire(b.P - o.h.P, 20, .5f, o.dmg, m => { m.to = b; m.v = 17; m.size = .8f; }); } } if (o.left <= 0 || o.n <= 0 || o.h.Dead) moons.RemoveAt(i); }
     for (int i = lobs.Count - 1; i >= 0; i--) { var l = lobs[i]; l.t += dt / l.s; float k = Mathf.Min(1, l.t); if (l.o != null) l.o.tr.position = Vector3.Lerp(l.a, l.b, k) + Vector3.up * (1.6f * (1 - k) + Mathf.Sin(k * Mathf.PI) * 2.6f); if (k >= 1) { Drop(l.o); lobs.RemoveAt(i); l.f(); } }
     for (int i = hooks.Count - 1; i >= 0; i--) {
