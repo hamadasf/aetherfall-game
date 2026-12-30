@@ -61,7 +61,7 @@ public static class Save {
   public static void Take(Gift g) { D.coins += g.coins; D.gems += g.gems; D.wood += g.wood; D.royal += g.royal; D.coin2 += g.coin2; D.xp2 += g.xp2; D.guard += g.guard; }
   public static bool Waiting => MissionWaiting || SeasonWaiting; public static bool MissionWaiting { get { for (int i = 0; i < 8; i++) if (D.got[i] == 0 && D.mis[i] >= Missions[i].of) return true; return false; } } public static bool SeasonWaiting { get { for (int i = 1; i <= SeasonLv; i++) if (D.free[i] == 0 || D.elite && D.rich[i] == 0) return true; return false; } }
   /// what a finished match leaves behind; shown on the last page
-  public class Prize { public int coins, xp, season, star, up; public string rank; public bool kept; }
+  public class Prize { public int coins, xp, season, star, up, tier = -1; public string rank; public bool kept; }
   public static Prize End(Game G, bool win, Hero mvp) {
     Fresh(); var p = new Prize(); var h = G.me; var r = Rec(h.kit.id); float min = G.time / 60; bool real = G.mode != Modes.Practice; int secs = (int)G.time; r.g++; r.k += h.kills; r.d += h.d; r.a += h.a; if (win) r.w++; if (mvp == h) r.mvp++;
     D.log.Insert(0, new MatchRec { id = h.kit.id, items = string.Join(" ", h.bag.Select(i => i.id)), k = h.kills, d = h.d, a = h.a, mode = (int)G.mode, secs = secs, lvl = h.lvl, gold = (int)h.earned, dmg = (int)h.dealt, win = win, mvp = mvp == h, at = System.DateTime.Now.Ticks }); if (D.log.Count > 40) D.log.RemoveAt(40);
@@ -69,7 +69,7 @@ public static class Save {
     p.coins = Mathf.RoundToInt((40 + min * 14 + h.kills * 6 + h.a * 3) * (win ? 1.4f : 1) * (real ? 1 : .35f)); p.xp = Mathf.RoundToInt((50 + min * 10) * (win ? 1.3f : 1) * (real ? 1 : .35f)); p.season = Mathf.RoundToInt(p.xp * .8f); if (D.coinOn > 0) { p.coins *= 2; D.coinOn--; } if (D.xpOn > 0) { p.xp *= 2; p.season *= 2; D.xpOn--; }
     D.coins += p.coins; D.xp += p.xp; D.season += p.season; while (D.lvl < 60 && D.xp >= NeedXp(D.lvl)) { D.xp -= NeedXp(D.lvl); D.lvl++; D.gems += 20; p.up++; }
     if (real) { D.mis[0]++; D.mis[5]++; if (win) { D.mis[1]++; D.mis[6]++; } D.mis[2] += h.kills; D.mis[3] += h.a; D.mis[7] += tw; if (G.mode == Modes.Ranked) D.mis[4]++; }
-    if (G.mode == Modes.Ranked) { int t0 = D.stars / 4; if (win) { D.stars++; p.star = 1; if (D.stars / 4 > t0) p.rank = RankName(D.stars); } else if (D.guardOn > 0) { D.guardOn--; p.kept = true; } else if (D.stars > 0) { D.stars--; p.star = -1; } D.best = Mathf.Max(D.best, D.stars); }
+    if (G.mode == Modes.Ranked) { int t0 = D.stars / 4; if (win) { int tb = Tier(D.stars); D.stars++; p.star = 1; if (Tier(D.stars) > tb) p.tier = tb; if (D.stars / 4 > t0) p.rank = RankName(D.stars); } else if (D.guardOn > 0) { D.guardOn--; p.kept = true; } else if (D.stars > 0) { D.stars--; p.star = -1; } D.best = Mathf.Max(D.best, D.stars); }
     Write(); return p;
   }
 }
