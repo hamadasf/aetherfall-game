@@ -27,12 +27,14 @@ def run(id):
     l=np.asarray(im.convert('L')).astype(np.float32)/255;g=cv2.GaussianBlur(l,(0,0),.8)-cv2.GaussianBlur(l,(0,0),3);gx=np.roll(g,-1,1)-np.roll(g,1,1);gy=np.roll(g,-1,0)-np.roll(g,1,0);o[...,0]-=gx*1.6;o[...,1]+=gy*1.6
     o[~got]=np.where(got.any(),np.array([0,0,1],np.float32),0);o=cv2.GaussianBlur(o,(0,0),.7);o=cv2.resize(o,(1024,1024),interpolation=cv2.INTER_AREA);o/=np.linalg.norm(o,axis=2,keepdims=True);Image.fromarray(((o*.5+.5)*255).astype(np.uint8)).save(T+id+'_n.png')
     M=np.asarray(Image.open(T+id+'_m.png').convert('RGBA').resize((1024,1024),Image.LANCZOS)).astype(np.float32).copy();a=np.asarray(im.resize((1024,1024),Image.LANCZOS)).astype(np.float32)/255;mx=a.max(2);mn=a.min(2);s=(mx-mn)/np.maximum(mx,1e-4);R,G,B=a[...,0],a[...,1],a[...,2];ss=lambda p,q,x:(lambda t:t*t*(3-2*t))(np.clip((x-p)/(q-p),0,1));bl=lambda q:cv2.GaussianBlur(q.astype(np.float32),(0,0),1.6)
-    q=(R-G)/np.maximum(G-B,.01);gold=bl(ss(.008,.04,R-G)*ss(.04,.11,G-B)*ss(.24,.4,s)*ss(.16,.3,mx)*(1-ss(.85,1.3,q)));M[...,0]=M[...,0]*0+gold*225;M[...,3]=70+gold*100
+    q=(R-G)/np.maximum(G-B,.01);gold=bl(ss(.008,.04,R-G)*ss(.04,.11,G-B)*(ss(.19,.29,s) if id=='layal' else ss(.24,.4,s))*ss(.16,.3,mx)*(1-(ss(1.45,1.95,q) if id=='layal' else ss(.85,1.3,q))));M[...,0]=M[...,0]*0+gold*225;M[...,3]=70+gold*100
     if id=='borgan':st=bl(ss(.03,.1,B-R)*ss(.0,.03,B-G)*ss(.25,.4,mx)*(1-ss(.5,.62,s))*ss(.1,.17,s));M[...,0]=np.maximum(M[...,0],st*205);M[...,3]=np.maximum(M[...,3],70+st*115)
     if id=='aylin':
         en=bl(ss(.5,.65,mx)*(1-ss(.3,.4,s))*ss(.03,.08,R-B));M[...,3]=np.maximum(M[...,3],70+en*115);le=bl(ss(.02,.06,B-R)*(1-ss(.2,.3,mx)));M[...,3]=np.maximum(M[...,3],70+le*70)
+    if id=='layal':
+        hr=bl((1-ss(.14,.26,mx))*(1-ss(.05,.1,mx-mn)));M[...,3]=np.maximum(M[...,3],70+hr*62);cl=bl(ss(.0,.03,B-R)*(1-ss(.3,.4,mx)));M[...,3]=np.maximum(M[...,3],70+cl*40)
     if id=='nyra':
         hr=bl((1-ss(.12,.24,mx))*(1-ss(.03,.07,mx-mn)));M[...,3]=np.maximum(M[...,3],70+hr*80);vl=bl(ss(.05,.12,B-G)*ss(.02,.07,R-G)*(1-ss(.35,.5,mx)));M[...,3]=M[...,3]*(1-vl*.5);jm=bl(ss(.35,.5,B-G)*ss(.5,.65,B));M[...,3]=np.maximum(M[...,3],jm*225)
-    gem=bl(ss(.25,.4,s)*ss(.45,.6,mx)*(ss(.15,.3,G-R) if id=='aylin' else ss(.4,.55,B-R)));M[...,3]=np.maximum(M[...,3],gem*225);M[...,2]=0;Image.fromarray(np.clip(M,0,255).astype(np.uint8),'RGBA').save(T+id+'_m.png')
+    gem=bl(ss(.25,.4,s)*ss(.45,.6,mx)*(ss(.15,.3,G-R) if id in('aylin','layal') else ss(.4,.55,B-R)));M[...,3]=np.maximum(M[...,3],gem*225);M[...,2]=0;Image.fromarray(np.clip(M,0,255).astype(np.uint8),'RGBA').save(T+id+'_m.png')
     import skin;skin.run(id);print(id,'relief on',round(float(got.mean()),2),'metal',round(float((M[...,0]>110).mean()),2))
 for i in sys.argv[1:]:run(i)
