@@ -1,0 +1,237 @@
+{
+  "design": "Original arena kill announcements",
+  "frames": {
+    "size": [
+      1024,
+      256
+    ],
+    "portrait_centers": [
+      [
+        109,
+        167
+      ],
+      [
+        915,
+        167
+      ]
+    ],
+    "portrait_diameter": 102,
+    "text_center": [
+      512,
+      166
+    ],
+    "title_max_width": 650
+  },
+  "notes_ar": "تسميات ومراحل مقترحة للعبتك. الصور النهائية بأمثلة، والقوالب مصممة لتغيير صورة القاتل والمقتول والنص من المحرك. توقيت القتل السريع وحدود السلاسل قابلة للتعديل.",
+  "suggested_multikill_window_seconds": 8,
+  "events": [
+    {
+      "id": "first_blood",
+      "title": "FIRST BLOOD",
+      "ar": "أول قتيل في المباراة",
+      "crest": 1,
+      "tint": "#db5460",
+      "rank": 1,
+      "condition": "first kill in match",
+      "ally_image": "Allies/first_blood.png",
+      "ally_template": "Templates/ally_first_blood.png",
+      "opponent_image": "Opponents/first_blood.png",
+      "opponent_template": "Templates/enemy_first_blood.png"
+    },
+    {
+      "id": "kill",
+      "title": "ENEMY SLAIN",
+      "ar": "قتل خصم",
+      "crest": 6,
+      "tint": "#60a7d6",
+      "rank": 1,
+      "condition": "normal hero kill",
+      "ally_image": "Allies/kill.png",
+      "ally_template": "Templates/ally_kill.png",
+      "opponent_image": "Opponents/kill.png",
+      "opponent_template": "Templates/enemy_kill.png"
+    },
+    {
+      "id": "double_kill",
+      "title": "DOUBLE KILL",
+      "ar": "قتلان متتاليان بسرعة",
+      "crest": 2,
+      "tint": "#b78cff",
+      "rank": 2,
+      "condition": "two kills within the multi-kill window",
+      "ally_image": "Allies/double_kill.png",
+      "ally_template": "Templates/ally_double_kill.png",
+      "opponent_image": "Opponents/double_kill.png",
+      "opponent_template": "Templates/enemy_double_kill.png"
+    },
+    {
+      "id": "triple_kill",
+      "title": "TRIPLE KILL",
+      "ar": "ثلاثة قتلى متتالين",
+      "crest": 3,
+      "tint": "#48d5ed",
+      "rank": 3,
+      "condition": "three kills within the multi-kill window",
+      "ally_image": "Allies/triple_kill.png",
+      "ally_template": "Templates/ally_triple_kill.png",
+      "opponent_image": "Opponents/triple_kill.png",
+      "opponent_template": "Templates/enemy_triple_kill.png"
+    },
+    {
+      "id": "quadra_kill",
+      "title": "QUADRA KILL",
+      "ar": "أربعة قتلى متتالين",
+      "crest": 4,
+      "tint": "#ff7aa8",
+      "rank": 4,
+      "condition": "four kills within the multi-kill window",
+      "ally_image": "Allies/quadra_kill.png",
+      "ally_template": "Templates/ally_quadra_kill.png",
+      "opponent_image": "Opponents/quadra_kill.png",
+      "opponent_template": "Templates/enemy_quadra_kill.png"
+    },
+    {
+      "id": "penta_kill",
+      "title": "PENTA KILL",
+      "ar": "خمسة قتلى متتالين",
+      "crest": 5,
+      "tint": "#f4b64a",
+      "rank": 5,
+      "condition": "five kills within the multi-kill window",
+      "ally_image": "Allies/penta_kill.png",
+      "ally_template": "Templates/ally_penta_kill.png",
+      "opponent_image": "Opponents/penta_kill.png",
+      "opponent_template": "Templates/enemy_penta_kill.png"
+    },
+    {
+      "id": "killing_spree",
+      "title": "KILLING SPREE",
+      "ar": "٣ قتلات دون موت",
+      "crest": 7,
+      "tint": "#c4a4f4",
+      "rank": 3,
+      "condition": "three kills in one life",
+      "ally_image": "Allies/killing_spree.png",
+      "ally_template": "Templates/ally_killing_spree.png",
+      "opponent_image": "Opponents/killing_spree.png",
+      "opponent_template": "Templates/enemy_killing_spree.png"
+    },
+    {
+      "id": "rampage",
+      "title": "RAMPAGE",
+      "ar": "٤ قتلات دون موت",
+      "crest": 8,
+      "tint": "#62dfb2",
+      "rank": 4,
+      "condition": "four kills in one life",
+      "ally_image": "Allies/rampage.png",
+      "ally_template": "Templates/ally_rampage.png",
+      "opponent_image": "Opponents/rampage.png",
+      "opponent_template": "Templates/enemy_rampage.png"
+    },
+    {
+      "id": "unstoppable",
+      "title": "UNSTOPPABLE",
+      "ar": "٥ قتلات دون موت",
+      "crest": 9,
+      "tint": "#6ac9ff",
+      "rank": 5,
+      "condition": "five kills in one life",
+      "ally_image": "Allies/unstoppable.png",
+      "ally_template": "Templates/ally_unstoppable.png",
+      "opponent_image": "Opponents/unstoppable.png",
+      "opponent_template": "Templates/enemy_unstoppable.png"
+    },
+    {
+      "id": "dominating",
+      "title": "DOMINATING",
+      "ar": "٦ قتلات دون موت",
+      "crest": 10,
+      "tint": "#ff985a",
+      "rank": 6,
+      "condition": "six kills in one life",
+      "ally_image": "Allies/dominating.png",
+      "ally_template": "Templates/ally_dominating.png",
+      "opponent_image": "Opponents/dominating.png",
+      "opponent_template": "Templates/enemy_dominating.png"
+    },
+    {
+      "id": "godlike",
+      "title": "GODLIKE",
+      "ar": "٧ قتلات دون موت",
+      "crest": 11,
+      "tint": "#ffe0a3",
+      "rank": 7,
+      "condition": "seven kills in one life",
+      "ally_image": "Allies/godlike.png",
+      "ally_template": "Templates/ally_godlike.png",
+      "opponent_image": "Opponents/godlike.png",
+      "opponent_template": "Templates/enemy_godlike.png"
+    },
+    {
+      "id": "legendary",
+      "title": "LEGENDARY",
+      "ar": "٨ قتلات أو أكثر دون موت",
+      "crest": 11,
+      "tint": "#fff1b4",
+      "rank": 8,
+      "condition": "eight or more kills in one life",
+      "ally_image": "Allies/legendary.png",
+      "ally_template": "Templates/ally_legendary.png",
+      "opponent_image": "Opponents/legendary.png",
+      "opponent_template": "Templates/enemy_legendary.png"
+    },
+    {
+      "id": "shutdown",
+      "title": "SHUTDOWN",
+      "ar": "إنهاء سلسلة قتل الخصم",
+      "crest": 12,
+      "tint": "#ef617a",
+      "rank": 0,
+      "condition": "end opposing hero kill streak",
+      "ally_image": "Allies/shutdown.png",
+      "ally_template": "Templates/ally_shutdown.png",
+      "opponent_image": "Opponents/shutdown.png",
+      "opponent_template": "Templates/enemy_shutdown.png"
+    },
+    {
+      "id": "revenge",
+      "title": "REVENGE",
+      "ar": "الثأر ممن قتلك",
+      "crest": 1,
+      "tint": "#ed8569",
+      "rank": 0,
+      "condition": "kill the last enemy that killed you",
+      "ally_image": "Allies/revenge.png",
+      "ally_template": "Templates/ally_revenge.png",
+      "opponent_image": "Opponents/revenge.png",
+      "opponent_template": "Templates/enemy_revenge.png"
+    },
+    {
+      "id": "ace",
+      "title": "TEAM WIPE",
+      "ar": "القضاء على فريق الخصم",
+      "crest": 9,
+      "tint": "#90e6ff",
+      "rank": 0,
+      "condition": "all opponents are dead",
+      "ally_image": "Allies/ace.png",
+      "ally_template": "Templates/ally_ace.png",
+      "opponent_image": "Opponents/ace.png",
+      "opponent_template": "Templates/enemy_ace.png"
+    },
+    {
+      "id": "executed",
+      "title": "EXECUTED",
+      "ar": "الموت بسبب البرج أو الوحوش",
+      "crest": 12,
+      "tint": "#d99291",
+      "rank": 0,
+      "condition": "death without enemy hero kill credit",
+      "ally_image": "Allies/executed.png",
+      "ally_template": "Templates/ally_executed.png",
+      "opponent_image": "Opponents/executed.png",
+      "opponent_template": "Templates/enemy_executed.png"
+    }
+  ]
+}

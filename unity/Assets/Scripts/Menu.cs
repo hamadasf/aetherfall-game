@@ -10,7 +10,7 @@ public partial class Menu : MonoBehaviour {
   VAssets A; RectTransform root, P; GameObject stand, model; Animation an; float spin, act; string id, shown; int shownPaint; Camera cam; Aim pad; string page; readonly Stack<string> past = new Stack<string>();
   static readonly Vector2 C = Vector2.one * .5f, TL = new Vector2(0, 1), TR = Vector2.one, TC = new Vector2(.5f, 1), BL = Vector2.zero, BR = new Vector2(1, 0), BC = new Vector2(.5f, 0), ML = new Vector2(0, .5f), MR = new Vector2(1, .5f);
   static readonly Color Gd = Ui.Gold, Dk = new Color(.03f, .07f, .17f, .9f), Card = new Color(.08f, .15f, .31f, .95f), Btn_ = new Color(.18f, .36f, .7f), Go_ = new Color(.96f, .68f, .2f), Pl = Ui.Pale; Data D => Save.D;
-  public const string Ver = "0.10";
+  public const string Ver = "0.11";
   public void Init(VAssets a, string film) {
     A = a; Time.timeScale = 1; cam = Camera.main; cam.transform.SetPositionAndRotation(new Vector3(0, 1.72f, -9.2f), Quaternion.Euler(1.2f, 0, 0)); cam.fieldOfView = 23.5f; RenderSettings.fog = false;
     var bc = new GameObject("Back"); var c0 = bc.AddComponent<Canvas>(); c0.renderMode = RenderMode.ScreenSpaceCamera; c0.worldCamera = cam; c0.planeDistance = 40; var bi = new GameObject("i", typeof(RectTransform)).AddComponent<Image>(); bi.transform.SetParent(bc.transform, false); bi.sprite = A.lobby; bi.color = new Color(.78f, .8f, .88f); backI = bi; backC = bi.color; var br = bi.rectTransform; br.anchorMin = Vector2.zero; br.anchorMax = Vector2.one; br.offsetMin = new Vector2(-10, -160); br.offsetMax = new Vector2(10, 160);

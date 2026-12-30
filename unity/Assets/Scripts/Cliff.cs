@@ -16,10 +16,10 @@ public partial class World {
   public static float Rise(float x, float z, float w, out float shade, out float green) {
     shade = 1; green = 0; if (w <= 0) return -.3f;
     uint b = Block(x, z, 2.7f, 5, out float j0, out float cx, out float cz), s = Block(x, z, 1.15f, 9, out float j1, out float sx, out float sz);
-    float open = Mathf.Min(Far(x, z + 2.2f), Far(x, z + 3.8f)), tall = Mathf.Lerp(1.2f, 2.35f, Step(-.4f, 2.2f, open)), n = Mathf.PerlinNoise(x * .16f + 31, z * .16f + 17);
-    float back = Step(1.5f, 2.9f, w + (n - .5f) * 1.6f), top = tall * (.52f + .7f * U(b, 2)) + ((x - cx) * (U(b, 1) - .5f) + (z - cz) * (U(b, 3) - .7f)) * .5f + (U(s, 2) - .5f) * .62f + ((x - sx) * (U(s, 1) - .5f) + (z - sz) * (U(s, 0) - .6f)) * .7f;
+    float open = Mathf.Min(Far(x, z + 2.2f), Far(x, z + 3.8f)), tall = Mathf.Lerp(.35f, .85f, Step(-.4f, 2.2f, open)), n = Mathf.PerlinNoise(x * .16f + 31, z * .16f + 17);
+    float back = Step(1.1f, 1.7f, w), top = tall * (.52f + .7f * U(b, 2)) + ((x - cx) * (U(b, 1) - .5f) + (z - cz) * (U(b, 3) - .7f)) * .5f + (U(s, 2) - .5f) * .62f + ((x - sx) * (U(s, 1) - .5f) + (z - sz) * (U(s, 0) - .6f)) * .7f;
     float c0 = Step(.04f, .55f, j0), c1 = Step(.03f, .34f, j1); top *= Mathf.Lerp(.42f, 1, c0); top -= (1 - c1) * .24f; if (w < .5f + .75f * U(s, 0) && U(s, 3) > .3f) top = Mathf.Min(top, .3f + .75f * U(s, 1) - (1 - c1) * .2f); float flat = tall * .86f + (n - .5f) * .5f; float edge = Mathf.Pow(Mathf.Clamp01((w - .3f * U(s, 3)) / .42f), .5f);
-    shade = Mathf.Lerp(Mathf.Lerp(.42f, 1, c0) * Mathf.Lerp(.7f, 1, c1), 1, back) * Mathf.Lerp(.55f, 1, edge); green = Mathf.Max(back, Step(.55f, .8f, n) * Step(.5f, 1, w) * .8f); return Mathf.Lerp(top, flat, back) * edge - .12f * (1 - edge);
+    shade = Mathf.Lerp(Mathf.Lerp(.42f, 1, c0) * Mathf.Lerp(.7f, 1, c1), 1, back) * Mathf.Lerp(.55f, 1, edge); green = Mathf.Max(back, Step(.25f, .7f, w)); return Mathf.Lerp(top, flat, back) * edge - .12f * (1 - edge);
   }
   static void Cliffs(VAssets A) {
     const float s = .3f; int half = Mathf.CeilToInt(82 / s), n = half * 2 + 1; var at = new Vector3[n * n]; var w = new float[n * n]; for (int j = 0; j < n; j++) for (int i = 0; i < n; i++) { float x = (i - half) * s, z = (j - half) * s; at[j * n + i] = V(x, z); w[j * n + i] = Far(x, z); }

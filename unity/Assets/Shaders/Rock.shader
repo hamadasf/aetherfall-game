@@ -19,8 +19,8 @@ Shader "Valoryx/Rock" {
    [flatten]if(a.y>max(a.x,a.z)*1.15){u=i.w.xz;ux=dx.xz;uy=dy.xz;T=half3(1,0,0);B=half3(0,0,1);}else if(a.x>a.z){u=i.w.zy;ux=dx.zy;uy=dy.zy;T=half3(0,0,1);B=half3(0,1,0);}else{u=i.w.xy;ux=dx.xy;uy=dy.xy;T=half3(1,0,0);B=half3(0,1,0);}
    const float k=1/3.3;half3 r=SAMPLE_TEXTURE2D_GRAD(_Rock,sampler_Rock,u*k,ux*k,uy*k).rgb,m=SAMPLE_TEXTURE2D_GRAD(_RNrm,sampler_Rock,u*k,ux*k,uy*k).rgb;m.xy=m.xy*2-1;half3 N=normalize(n+(T*m.x+B*m.y)*1.1);
    half gr=smoothstep(.42,.6,i.c.g*1.15-.12+(z.r-.5)*.55+(m.b-.5)*-.5)*smoothstep(.62,.8,n.y);half moss=smoothstep(.5,.75,n.y*.55+z.g*.5+i.c.g*.25)*.55;
-   r=lerp(dot(r,half3(.3,.55,.15)).xxx,r,1.15)*half3(.86,.85,.8)*lerp(.8,1.12,z.b);r=lerp(r,r*half3(.52,.72,.26)*1.25,moss);r*=lerp(.62,1.15,m.b);
-   [branch]if(gr>.01){half3 g=SAMPLE_TEXTURE2D_GRAD(_Grass,sampler_Rock,i.w.xz/4.2,dx.xz/4.2,dy.xz/4.2).rgb*half3(.95,.95,.85);r=lerp(r,g*lerp(.75,1.1,z.b),gr);N=normalize(lerp(N,n,gr));}
+   r=lerp(dot(r,half3(.3,.55,.15)).xxx,r,1.15)*half3(1.0,.84,.64)*.8*lerp(.8,1.12,z.b);r=lerp(r,r*half3(.52,.72,.26)*1.25,moss);r*=lerp(.62,1.15,m.b);
+   [branch]if(gr>.01){half3 g=SAMPLE_TEXTURE2D_GRAD(_Grass,sampler_Rock,i.w.xz/4.2,dx.xz/4.2,dy.xz/4.2).rgb*half3(.62,.68,.55);r=lerp(r,g*lerp(.75,1.1,z.b),gr);N=normalize(lerp(N,n,gr));}
    half ao=i.c.r*saturate(.55+i.w.y*.6);Light l=GetMainLight();half sh=MainLightRealtimeShadow(TransformWorldToShadowCoord(i.w+n*.05));half3 o=r*(l.color*saturate(dot(N,l.direction))*sh*lerp(.65,1,ao)+SampleSH(N)*ao);
    float q=length(_VL.xyz-i.w),e=saturate(1-q/max(_VL.w,.01));o+=(r+.03)*_VC.rgb*e*e;return half4(MixFog(o,i.fog),1);}
   ENDHLSL }
