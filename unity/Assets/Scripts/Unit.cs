@@ -19,11 +19,15 @@ public class Unit : MonoBehaviour {
     if (by == Game.I.me || this == Game.I.me) Game.I.hud.Number(this, d, crit, this == Game.I.me);
     if (hp <= 0) { hp = 0; Die(by); }
   }
+  /// fire that keeps burning: d a second for t seconds; a new flame takes the place of the old one
+  float searT, searD, searN; Unit searBy; protected Unit searFrom => searBy; public void Sear(Unit by, float d, float t) { if (Dead || guard || isTower) return; searBy = by; if (searT <= 0) searN = .5f; searD = d; searT = t; }
+  protected virtual float Scorch(float d) => d;
+  void Burnt(float dt) { searT -= dt; searN -= dt; if (searN > 0 || guard) return; searN = .5f; float d = Scorch(searD * .5f); if (d <= 0) return; hp -= d; if (Game.I.Near(P) < 20) Game.I.fx.Flame(P + Vector3.up * height * .4f, Vector3.up, 1, .4f, new Color(1, .45f, .15f)); if (searBy == Game.I.me || this == Game.I.me) Game.I.hud.Number(this, d, false, this == Game.I.me); if (hp <= 0) { hp = 0; searT = 0; Die(searBy); } }
   /// heavier feet for a while; the stronger slow wins
-  public virtual void Slow(float k, float t) { if (Dead || isTower) return; bool fresh = slowT <= 0 || slowK <= .25f; if (slowT <= 0 || k >= slowK) slowK = k; slowT = Mathf.Max(slowT, t); if (fresh && k > .25f && Game.I.Near(transform.position) < 20) { Game.I.fx.Ring(transform.position, 1.5f, new Color(.35f, .65f, 1)); if (isHero) Game.I.hud.Word(this, "SLOWED", new Color(.6f, .85f, 1)); } }
+  public virtual void Slow(float k, float t) { if (Dead || isTower) return; bool fresh = slowT <= 0 || slowK <= .25f; if (slowT <= 0 || k >= slowK) slowK = k; slowT = Mathf.Max(slowT, t); if (fresh && k > .25f && Game.I.Near(transform.position) < 20) { Game.I.fx.Ring(transform.position, 1.5f, new Color(.35f, .65f, 1)); } }
   /// cannot move, strike or cast
   public void Unslow() { slowT = 0; }
-  public virtual void Stun(float t, bool hard = false) { if (Dead || isTower) return; bool fresh = stunT <= 0; stunT = Mathf.Max(stunT, t); if (fresh && Game.I.Near(P) < 20 && isHero) Game.I.hud.Word(this, "STUNNED", new Color(1, .85f, .4f)); }
+  public virtual void Stun(float t, bool hard = false) { if (Dead || isTower) return; stunT = Mathf.Max(stunT, t); }
   /// carried through the air to another place
   public virtual void Drag(Vector3 to, float t, float high) { if (Dead || isTower) return; dragA = P; dragA.y = 0; dragB = to; dragB.y = 0; dragS = dragT = t; dragH = high; }
   public void Pull(Vector3 to, float v) { if (Dead || isTower || Dragged) return; Vector3 d = Flat(to - P); float m = Mathf.Min(d.magnitude, v * .3f); if (m > .05f) kb = d.normalized * m * 7.5f; }
@@ -32,7 +36,7 @@ public class Unit : MonoBehaviour {
   public virtual bool Hidden(int to) => false;
   protected virtual void Die(Unit by) { }
   protected virtual void Update() {
-    if (rendT > 0) rendT -= Time.deltaTime; if (stunT > 0) { stunT -= Time.deltaTime; if (!Dead && Game.I.Near(P) < 20 && Random.value < Time.deltaTime * 22) { float a = Time.time * 7 + Random.Range(0, 3) * 2.1f; Game.I.fx.Tail(P + new Vector3(Mathf.Cos(a) * .45f, height + .15f, Mathf.Sin(a) * .45f), new Color(1, .85f, .35f), .32f); } }
+    if (searT > 0 && !Dead) Burnt(Time.deltaTime); if (Dead) searT = 0; if (rendT > 0) rendT -= Time.deltaTime; if (stunT > 0) { stunT -= Time.deltaTime; if (!Dead && Game.I.Near(P) < 20 && Random.value < Time.deltaTime * 22) { float a = Time.time * 7 + Random.Range(0, 3) * 2.1f; Game.I.fx.Tail(P + new Vector3(Mathf.Cos(a) * .45f, height + .15f, Mathf.Sin(a) * .45f), new Color(1, .85f, .35f), .32f); } }
     if (dragT > 0) { dragT -= Time.deltaTime; float k = Mathf.Clamp01(1 - dragT / dragS); Vector3 q = Vector3.Lerp(dragA, dragB, k); q = World.Out(q, radius); q.y = Mathf.Sin(k * Mathf.PI) * dragH; if (dragT <= 0) q.y = 0; transform.position = q; }
     if (kb.sqrMagnitude > .01f) { float m = kb.magnitude; if (!isTower) Move(kb / m, m * Time.deltaTime); kb *= Mathf.Exp(-7.5f * Time.deltaTime); }
     if (slowT > 0) { slowT -= Time.deltaTime; if (slowK > .25f && !Dead && Random.value < Time.deltaTime * 16 && Game.I.Near(transform.position) < 20) Game.I.fx.Chill(transform.position, radius); } bool ice = slowT > 0 && slowK > .25f && !Dead;
