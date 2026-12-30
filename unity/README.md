@@ -1,4 +1,4 @@
-# VALORYX Unity trial 0.8.1
+# VALORYX Unity trial 0.9
 A small trial of the game in Unity 6000.7.1f1 (URP): three lanes, 5 v 5 against the computer, 21 heroes, gold and an item shop. Arabic and English.
 It is separate from the web game and does not replace it (app id `com.valoryx.unitytest`).
 
@@ -14,3 +14,5 @@ It is separate from the web game and does not replace it (app id `com.valoryx.un
 - State 0.7.1: the waits of the twelve battle spells and the numbers of the skills of Valerius (harm, mana and wait for each level) follow the tables that were given; both are shown in the game.
 - State 0.8: Dravok and Valerius move and strike by new timing. Seven clips of theirs were written by hand (`tools/moves`: `moves.py` holds the poses, `pose.py` solves arms and legs and writes them into the model, `tex.py` paints the pictures). `Magic.cs` holds the great effects: the bat that dives, the fangs that close, wings of shadow, the disc of the tide. The anchor holds its catch before the pull. Magic harm is written in violet; small blows that showed no number now do.
 - State 0.8.1: a new run and stand for all 21 heroes (`tools/moves/gait.py`): hips turn against shoulders, weight goes from foot to foot, the stride fits the ground speed; heroes look into a turn first. The second skill of Valerius is aimed with a long field and strikes exactly inside it. The words over a held skill are gone from the match.
+- State 0.9: Valerius has an entrance of his own when he is chosen (`Entr.cs`, clip `entr` from `tools/moves/entr.py`): bats, a blood moon, a turn in the air, a landing on one knee; a touch ends it. Heroes walk through each other and through soldiers. Relief pictures are packed tighter to make the file smaller. `-entr=<folder>` films it.
+- Also in 0.9: Valerius casts his second and third skill while he walks; a hero who strikes one way and walks another turns his hips with his feet. The eye looks 42.5 degrees down through a 24 degree lens from 32 m, heroes are drawn a little smaller and the arena is 5% larger, measured on pictures of the model game (`World.K`).

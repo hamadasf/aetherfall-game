@@ -18,7 +18,7 @@ Shader "Valoryx/Ground" {
   struct V{float4 p:SV_POSITION;float3 w:TEXCOORD0;float fog:TEXCOORD1;};
   V vert(float4 p:POSITION){V o;o.w=TransformObjectToWorld(p.xyz);o.p=TransformWorldToHClip(o.w);o.fog=ComputeFogFactor(o.p.z);return o;}
   half4 frag(V i):SV_Target{float2 p=i.w.xz;half3 z0=SAMPLE_TEXTURE2D(_Noise,sampler_Noise,p*.021).rgb,z1=SAMPLE_TEXTURE2D(_Noise,sampler_Noise,p*.083+.3).rgb;half mx=z1.b*.75+z0.g*.25,n=z1.r*.55+z1.g*.45,big=z0.r;float2 dx=ddx(p),dy=ddy(p);
-   float4 m=SAMPLE_TEXTURE2D_LOD(_Map,sampler_Map,(p+65.125)/130.25,0);float wall=m.r*16-8,lane=m.g*16,wat=m.b*16-8,bush=m.a*2;float b=min(length(p-_Bases.xy),length(p-_Bases.zw)),bn=b+(n-.5)*.5;
+   float4 m=SAMPLE_TEXTURE2D_LOD(_Map,sampler_Map,(p+68.38125)/136.7625,0);float wall=m.r*16-8,lane=m.g*16,wat=m.b*16-8,bush=m.a*2;float b=min(length(p-_Bases.xy),length(p-_Bases.zw)),bn=b+(n-.5)*.5;
    half gw=smoothstep(-.5,.6,lane-4.6+(n-.5)*2.4);half3 g=0,d=0,s=0;
    [branch]if(gw>.01)g=two(TEXTURE2D_ARGS(_Grass,sampler_Grass),p,4.2,1.2,mx,dx,dy);[branch]if(gw<.99)d=two(TEXTURE2D_ARGS(_Dirt,sampler_Grass),p,8.5,.5,mx,dx,dy);[branch]if(bn<12.2){s=SAMPLE_TEXTURE2D_GRAD(_Dirt,sampler_Grass,p/7.5+.21,dx/7.5,dy/7.5).rgb;s=lerp(dot(s,half3(.3,.55,.15)).xxx,s,.45)*half3(1.12,1.16,1.18);}
    half gl=dot(g,half3(.3,.55,.15)),dl=dot(d,half3(.3,.55,.15));g=lerp(half3(.115,.215,.062),lerp(gl.xxx,g,.75)*half3(1.25,1.45,.95),.42)*lerp(.8,1.22,big);d=lerp(half3(.2,.225,.165),d*half3(1,1.03,.97),.72)*lerp(.86,1.1,big);half ms=smoothstep(.46,.66,n*.55+big*.5);d=lerp(d,half3(.125,.215,.075)*(.75+dl),ms*.62);
