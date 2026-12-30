@@ -15,6 +15,8 @@ public class Brain {
   }
   /// what the player has called for: 1 attack, 2 fall back, 3 gather, 4 the lord
   bool Obey(Vector3 p, float hp) { var G = Game.I; if (G.order == 0 || !G.me || h.team != G.me.team || h == G.me || hp < .3f) return false; float m = Dist(p, G.me.P); if (G.order == 2) { bool near = false; foreach (var q in G.heroes) if (q.team != h.team && !q.Dead && q.seen && Dist(q.P, p) < 13) near = true; if (!near) return false; Go(p + (World.Spawn[h.team] - p).normalized * 10, 1, "back"); return true; } if (G.order == 3 && m > 6 && m < 60) { Go(G.me.P, 4, "gather"); return true; } if (G.order == 4) { foreach (var b in G.Beasts) if (b.Boss) { G.hunt[h.team] = b; break; } } return false; }
+  /// the enemy tower whose fire would fall on this spot, and how many soldiers of ours stand under it to take it
+  Tower Under(Vector3 q, out int sh) { sh = 0; Tower r = null; foreach (var w in Game.I.towers) if (w.team != h.team && w.tier < 3 && !w.Dead && Dist(w.P, q) < Tower.Reach + h.radius + .3f) r = w; if (r) foreach (var u in Unit.All) if (u is Minion && u.team == h.team && !u.Dead && Dist(u.P, r.P) < Tower.Reach - .3f) sh++; return r; }
   void Decide() {
     if (h.RestCd <= 0 && h.Calm > 2.5f && (h.hp < h.mhp * .55f || h.mp < h.mmp * .25f)) h.Rest(); if (!back && Obey(h.transform.position, h.hp / h.mhp)) return;
     var G = Game.I; Vector3 p = h.transform.position; int T = h.team; float hp = h.hp / h.mhp; int s = T == 0 ? 1 : -1; Hero foe = null; float mine = 0, theirs = 0, best = 1e9f, close = 1e9f; int foes = 0;
@@ -26,10 +28,14 @@ public class Brain {
     if (h.Recalling) return;
     // a fight worth taking
     if (foe) {
-      bool weak = foe.hp / foe.mhp < .3f, tower = false; foreach (var w in G.towers) if (w.team != T && !w.Dead && Dist(w.transform.position, foe.transform.position) < Tower.Reach - .5f) tower = true; bool yes = mine >= theirs * (tower ? 1.45f : .88f) || weak && hp > .35f && (!tower || hp > .7f); if (tower && shield == 0 && hp < .55f) yes = false; float m = Dist(p, foe.transform.position);
+      bool weak = foe.hp / foe.mhp < .3f; float m = Dist(p, foe.P); Vector3 spot = foe.P + (p - foe.P).normalized * Mathf.Min(m, h.kit.Melee ? 1 : h.Reach_ * .93f); var guns = Under(spot, out int cover);
+      // under his tower he is left alone, unless soldiers take the fire, or one blow would end him
+      bool yes = guns ? cover > 1 && guns.Mark != h && hp > .5f && mine >= theirs * 1.2f || foe.hp < foe.mhp * .1f && hp > .75f && m < h.Reach_ + 1.2f && foes == 1 : mine >= theirs * .88f || weak && hp > .35f;
       if (yes) { tgt = foe; mode = "fight"; if (h.act <= 0 && Random.value < .55f) Use(foe, m, foes); return; }
       if (theirs > mine * 1.2f && m < 8.5f) { if (Random.value < .3f) for (int i = 0; i < 2; i++) if (h.kit.s[i].use == 0 && h.kit.s[i].aim != Aims.Self && h.cd[i] <= 0 && m < h.Range(i) * .9f) { h.Cast(i); break; } float me_ = World.Proj(h.lane, p, out _); Go(OnLane(h.lane, me_ - s * 9), .5f, "yield"); return; }
     }
+    // he has run in under a tower: out again, the short way
+    { var gun = Under(p, out int cov); if (gun && (cov == 0 || gun.Mark == h)) { Vector3 o = ((p - gun.P).normalized + (World.Spawn[T] - gun.P).normalized * .8f).normalized; Go(World.Out(gun.P + o * (Tower.Reach + 3), h.radius), .5f, "clear"); return; } }
     // a tower of ours under attack, and nobody nearer to help
     Tower help = null; float hb = 46; foreach (var w in G.towers) { if (w.team != T || w.Dead || w.guard) continue; int en = 0, al = 0; foreach (var q in G.heroes) if (!q.Dead) { float m = Dist(q.transform.position, w.transform.position); if (q.team != T && m < 10 && q.seen) en++; else if (q.team == T && q != h && m < Dist(p, w.transform.position)) al++; } float md = Dist(p, w.transform.position); if (en > 0 && al < en && md > 7 && md < hb) { hb = md; help = w; } }
     if (help) { Go(help.transform.position + (World.Spawn[T] - help.transform.position).normalized * 3, 2.5f, "defend"); Near(p, 5); return; }
