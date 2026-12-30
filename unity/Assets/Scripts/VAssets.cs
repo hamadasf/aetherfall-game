@@ -1,5 +1,5 @@
 using UnityEngine;
-[System.Serializable] public class BeastArt { public string n; public GameObject g; public Material m; public AnimationClip[] c; }
+[System.Serializable] public class BeastArt { public string n; public GameObject g; public Material m, m2; public AnimationClip[] c; }
 [System.Serializable] public class HeroArt { public string id; public GameObject g; public Material m, wm; public AnimationClip[] c; public Sprite[] k; public Sprite card; }
 /// Everything the arena is made of. Filled in by the editor script, so nothing is looked up by name while playing.
 public class VAssets : ScriptableObject {
@@ -7,6 +7,6 @@ public class VAssets : ScriptableObject {
   public HeroArt[] heroes; public Sprite[] t; public Sprite coin, logo, lobby, atk2; public HeroArt Art(string id) { foreach (var h in heroes) if (h.id == id) return h; return heroes[0]; } public Sprite Item(string id) { foreach (var s in t) if (s.name == "t_" + id) return s; return null; }
   public GameObject[] stones, forts; public BeastArt[] miniC; public GameObject tree, cliff;
   public AudioClip[] snd; public Mesh[] towerBits, coreBits; public Vector3[] towerAt, coreAt; public Mesh rock;
-  public Material fortB, fortR, miniB, miniR, treeM, stone, stoneK, leafy, slab, ground, grass, glow, star, ring, slash, flame, smoke, leaf, scorch, rockM, aim, rune, rune2, beam, chain, petal, flameW, glowS, ray;
+  public Material fortB, fortR, treeM, stone, stoneK, leafy, slab, ground, grass, glow, star, ring, slash, flame, smoke, leaf, scorch, rockM, aim, rune, rune2, beam, chain, petal, flameW, glowS, ray;
   public Sprite atk, disc, uiRing, mini, flash, recall, red, blue; public BeastArt[] beasts; public TextAsset field, map;
 }
