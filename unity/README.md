@@ -1,4 +1,4 @@
-# VALORYX Unity trial 0.7
+# VALORYX Unity trial 0.7.1
 A small trial of the game in Unity 6000.7.1f1 (URP): three lanes, 5 v 5 against the computer, 21 heroes, gold and an item shop. Arabic and English.
 It is separate from the web game and does not replace it (app id `com.valoryx.unitytest`).
 
@@ -11,3 +11,4 @@ It is separate from the web game and does not replace it (app id `com.valoryx.un
 
 - State 0.6: mana (costs, regeneration, items, the blue keeper), skill levels learned with a cross, a ring of experience round the level up to 15, health bars marked by the thousand with shield and mana, the reach of every skill shown on press, twelve battle spells, seven emblems with talents, three builds for each hero. Arabic with its own letter joining (font Changa, SIL Open Font License). Lobby, five modes, team room, hero choice, preparation, store, backpack, collection, profile, match history, statistics, season and missions; everything is earned by playing and kept on the phone. `-play=<mode 0-4>` walks the whole way from lobby to lobby by itself.
 - State 0.7: the match screen laid out afresh: small map with the heroes' faces, towers and camps (a tap makes it large, with both teams beside it), score, gold and shop at the top right, calls to the team, a glass attack button by kind of weapon, a stick on each held skill. Rest for every hero, twelve battle spells with new pictures and names, a new recall effect, a mark that shows which way a hero faces, flagstone lanes, towers further apart with a clear reach. New painted portraits for every hero and a new loading page. Valerius has three new blood skills and the passive Overflowing. The attack button has new pictures by kind of weapon with the skills in an arc round it.
+- State 0.7.1: the waits of the twelve battle spells and the numbers of the skills of Valerius (harm, mana and wait for each level) follow the tables that were given; both are shown in the game.

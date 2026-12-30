@@ -44,7 +44,7 @@ public class Brain {
   /// the skill that fits the moment: the great one when it counts, a leap to close in, strength before the blows
   void Use(Unit foe, float m, int foes) {
     Aid(foe, m);
-    for (int i = 2; i >= 0; i--) { var k = h.kit.s[i]; if (h.cd[i] > 0 || h.sl[i] < 1 || h.mp < h.Cost(i)) continue; if (k.heroes && !foe.isHero) continue; float R = h.Range(i); bool big = i == 2 && k.use == 0 && foes < 2 && foe.isHero && foe.hp > foe.mhp * .65f; if (big) continue;
+    for (int i = 2; i >= 0; i--) { var k = h.kit.s[i]; if (h.cd[i] > 0 || h.sl[i] < 1 || h.mp < h.Cost(i)) continue; if (h.kit.exact && i == 0 && h.Cost(0) > h.mp * .4f) continue; if (k.heroes && !foe.isHero) continue; float R = h.Range(i); bool big = i == 2 && k.use == 0 && foes < 2 && foe.isHero && foe.hp > foe.mhp * .65f; if (big) continue;
       if (k.use == 0) { if (m < (k.aim == Aims.Self ? k.w * .85f : Mathf.Min(R, 12) * .93f)) { if (h.Cast(i)) return; } } else if (k.use == 1) { if (m < Mathf.Max(h.Reach_ + 2.2f, k.w)) { h.Cast(i); return; } } else if (k.use == 2) { if (m > (h.kit.Melee ? 2.4f : 99) && m < k.rng + 1.6f || !h.kit.Melee && m < 3.4f) { if (h.kit.Melee) h.Cast(i); else h.Cast(i, h.P - foe.P, k.rng); return; } } else { var w = h.Weakest(k.w); if (h.hp < h.mhp * .75f || w && w.hp < w.mhp * .75f) { h.Cast(i); return; } } }
   }
   void Farm(float m) { if (h.mp < h.mmp * .45f) return; for (int i = 0; i < 2; i++) { var k = h.kit.s[i]; if (h.sl[i] > 0 && k.use == 0 && !k.heroes && h.cd[i] <= 0 && m < (k.aim == Aims.Self ? k.w : k.rng) * .9f) { h.Cast(i); return; } } }
