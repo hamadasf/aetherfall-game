@@ -36,6 +36,7 @@ Shader "Valoryx/Lit" {
    if(_Team>.5){half b=saturate((alb.b-max(alb.r,alb.g*.86))*7);alb=lerp(alb,half3(alb.b*1.12,alb.r*.42+alb.b*.06,alb.r*.4+alb.b*.05),b);}
    if(_Paint.a>.5){half hi=max(alb.r,max(alb.g,alb.b)),lo=min(alb.r,min(alb.g,alb.b)),sa=(hi-lo)/max(hi,.01);half warm=step(alb.b,alb.g)*step(alb.g,alb.r)*smoothstep(.42,.55,alb.g/max(alb.r,.01));half k=smoothstep(.18,.42,sa)*(1-warm)*(1-saturate(m.b*12));half v=hi*.75+lo*.25;alb=lerp(alb,_Paint.rgb*v*1.5+v*v*.25,k);}
    if(_Gem>0){half g=saturate((min(alb.g,alb.b)-alb.r)*3.4-.28);em+=alb*g*_Gem*(.85+.25*sin(_Time.y*3.2+i.w.y*2));}
+   else if(_Gem<0){half g=saturate((alb.b-alb.g)*2.6+.05)*step(alb.r,alb.b);em-=alb*g*_Gem*(.8+.3*sin(_Time.y*2.6+i.w.y*5));}
    half burn=0;if(_Diss>0){float n=n3(i.w*7)*.65+n3(i.w*19)*.35;clip(n-_Diss*1.05);burn=smoothstep(.13,0,n-_Diss*1.05);}
    alb*=_Color.rgb;
    InputData d=(InputData)0;d.positionWS=i.w;d.normalWS=N;d.viewDirectionWS=GetWorldSpaceNormalizeViewDir(i.w);d.shadowCoord=TransformWorldToShadowCoord(i.w);d.fogCoord=i.fog;d.bakedGI=SampleSH(N);d.normalizedScreenSpaceUV=GetNormalizedScreenSpaceUV(i.p);d.shadowMask=half4(1,1,1,1);

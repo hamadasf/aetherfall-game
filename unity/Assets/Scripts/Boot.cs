@@ -6,7 +6,7 @@ using System.Collections;
 /// The first thing on the glass: the film of the emblem, while the arena is read in behind it. The bar shows how far that reading is; a touch skips the film once it is done.
 public class Boot : MonoBehaviour {
   public VideoClip film; public Font font; public Sprite logo; RectTransform bar; GameObject skip; Text num; CanvasGroup g; VideoPlayer v; bool ended, bad; float shown; const float W = 900;
-  static bool Test { get { foreach (var a in System.Environment.GetCommandLineArgs()) if (a.StartsWith("-sim=") || a.StartsWith("-shots=") || a.StartsWith("-play=") || a.StartsWith("-entr=") || a.StartsWith("-come=")) return true; return false; } }
+  static bool Test { get { foreach (var a in System.Environment.GetCommandLineArgs()) if (a.StartsWith("-sim=") || a.StartsWith("-shots=") || a.StartsWith("-play=") || a.StartsWith("-entr=") || a.StartsWith("-come=") || a.StartsWith("-halls=")) return true; return false; } }
   void Start() { if (Test) { SceneManager.LoadScene("Arena"); return; } DontDestroyOnLoad(gameObject); Application.targetFrameRate = 60; Screen.sleepTimeout = SleepTimeout.NeverSleep; Ui.font = font; Draw(); StartCoroutine(Run()); foreach (var a in System.Environment.GetCommandLineArgs()) if (a.StartsWith("-boot=")) StartCoroutine(Film(a.Substring(6))); }
   void Draw() {
     var cv = gameObject.AddComponent<Canvas>(); cv.renderMode = RenderMode.ScreenSpaceOverlay; cv.sortingOrder = 1000; var s = gameObject.AddComponent<CanvasScaler>(); s.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; s.referenceResolution = new Vector2(1600, 720); s.matchWidthOrHeight = 1; g = gameObject.AddComponent<CanvasGroup>(); Vector2 C = Vector2.one * .5f, B = new Vector2(.5f, 0);

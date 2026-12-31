@@ -77,7 +77,9 @@ class Rig:
             R,H,t=s.local(s.bake(keys)); ti=add(t,'SCALAR',True); an={'name':name,'channels':[],'samplers':[]}
             def ch(node,path,o): an['samplers'].append({'input':ti,'output':o,'interpolation':'LINEAR'}); an['channels'].append({'sampler':len(an['samplers'])-1,'target':{'node':s.n[node],'path':path}})
             for k,q in R.items(): ch(k,'rotation',add(q,'VEC4'))
-            ch('hips','translation',add(H,'VEC3')); j['animations']=[a for a in j['animations'] if a['name']!=name]+[an]
+            ch('hips','translation',add(H,'VEC3'))
+            for k in getattr(s,'slide',()): ch(k,'translation',add(np.array([G[s.par[k]].T@(P[k]-P[s.par[k]]) for _,G,P in s.bake(keys)]),'VEC3'))
+            j['animations']=[a for a in j['animations'] if a['name']!=name]+[an]
         used=set()
         # drop the data of the clips that were replaced
         def walk(o):
@@ -120,7 +122,8 @@ class Rig:
         G=dict(G);P=dict(P)
         for k in s.order:
             if k not in G: p=s.par.get(k); G[k]=G[p]; P[k]=P[p]+G[p]@s.T[k]
-        for i,n in enumerate(names): R=G.get(n,np.eye(3)); M[i,:,:3]=R; M[i,:,3]=P[n]-R@s.rest(n)
+        ib=acc(s.j,s.B,s.j['skins'][[n for n in s.j['nodes'] if n.get('name')=='body'][0]['skin']]['inverseBindMatrices']).astype(float).reshape(-1,4,4)
+        for i,n in enumerate(names): R=G.get(n,np.eye(3)); M[i,:,:3]=R@ib[i,:3,:3].T; M[i,:,3]=P[n]+R@ib[i,3,:3]
         h=np.c_[v,np.ones(len(v))]; X=np.einsum('ni,nijk,nk->nj',w,M[J],h); V=X; I=ix
         for b,wv,wi in ws: I=np.r_[I,wi+len(V)]; V=np.r_[V,(G[b]@wv.T).T+P[b]]
         wi=I[len(ix):]; C=ax('x',pitch)@ax('y',yaw); q=(C@V.T).T; im=Image.new('RGB',(W,H),(92,124,70)); d=ImageDraw.Draw(im)

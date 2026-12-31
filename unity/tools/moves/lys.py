@@ -59,7 +59,7 @@ CLIPS['stun']=[(0,B),(.12,dict(hip=[-.02,-.1,-.06],hr=[-6,8,4],sp=[-14,10,6],lk=
 CLIPS['die']=[(0,B),(.14,dict(hip=[0,-.08,-.1],hr=[-10,6,0],sp=[-20,10,0],lk=[.1,.4,1],rp=[-.24,-.15,.2],rd=[.5,-.2,.8],lh=0,L=[.6,-.1,.35],fL=[.04,.05,.2,8,-12],fR=[.06,0,-.3,30,10],e='out')),(.45,dict(hip=[0,-.52,-.05],hr=[14,4,0],sp=[26,4,4],lk=[0,-.6,1],tilt=10,rp=[-.26,-.4,.26],rd=[.2,-.35,.9],L=[.35,-.75,.45],fL=[.04,.05,-.32,8,64],fR=[.04,.05,-.4,14,64],e='in')),(.62,dict(hip=[0,-.5,-.04],hr=[18,4,0])),(1.0,dict(hip=[.05,-.9,.12],hr=[78,20,8],sp=[14,8,6],lk=[.7,-.75,.5],tilt=20,rp=[-.3,-.02,.32],rd=[-.35,-.02,.95],ru=[.7,.7,0],L=[.6,.35,.35],fL=[.06,.0,-.75,10,86],fR=[.02,.0,-.82,20,88],pR=[-.8,.5,-.2],pL=[.8,.5,-.2],e='in')),(1.12,dict(hip=[.05,-.87,.12])),(1.4,dict(hip=[.05,-.9,.12]))]
 def loop(r,N,T,f): return [(T*i/N,)+r.solve(f(i/N)) for i in range(N+1)]
 def idle(p):
-    b=C(p); l=C(p-.1); return {**B,'hip':[.012*C(p*1)+.01,-.03+.007*b,0],'sp':[1+1.8*l,8+1.2*C(p-.2),-.8],'hr':[0,-10,1.2],'rp':[-.11,-.115+.006*l,.15],'rd':[.62,-.55+.02*C(p-.18),.56],'lk':[.04*np.sin(2*np.pi*p),-.02+.015*l,1]}
+    b=C(2*p); l=C(2*p-.1); w=C(p); return {**B,'hip':[.026*w+.01,-.034+.012*b,0],'sp':[1+3*l,8+2.4*C(p-.2),-.8-1.6*w],'hr':[0,-10+2*w,1.2+1.8*w],'rp':[-.11,-.115+.011*l,.15],'rd':[.62+.04*w,-.55+.05*C(2*p-.18),.56],'lk':[.3*np.sin(2*np.pi*p),-.02+.02*l,1]}
 def run(r):
     leg=np.linalg.norm(r.T['knL'])+np.linalg.norm(r.T['anL']); z=leg/.85
     def f(p):
@@ -68,10 +68,11 @@ def run(r):
     return loop(r,20,2/3,f)
 # in the hall: weight on one leg, the rifle across her, a slow breath and a look around
 def hall(p):
-    b=np.cos(4*np.pi*p); l=np.cos(4*np.pi*(p-.05)); w=C(p); return {**B,'hip':[-.05+.012*w,-.035+.005*b,0],'hr':[0,14+2*w,-4],'sp':[-1+1.6*l,-14-2*w,5],'lk':[.1+.14*np.sin(2*np.pi*p),.02+.015*l,1],'tilt':-4,'rp':[-.15,-.13+.005*l,.18],'rd':[.72,.5+.015*l,.48],'ru':[-.4,.85,.3],'pL':[.75,-.6,-.1],'fL':[.05,0,.17,26,0],'fR':[-.01,0,-.06,20,0]}
+    u=lambda a,b_,e=.09:(lambda w:w*w*(3-2*w))(max(0,min((p-a)/e,(b_-p)/e,1)))
+    b=np.cos(8*np.pi*p); l=np.cos(8*np.pi*(p-.03)); w=C(p); q=u(.1,.36); f=u(.48,.86,.1); return {**B,'hip':[-.05+.016*w,-.035+.007*b,0],'hr':[0,14+3*w,-4-1.2*w],'sp':[-1+2.6*l-4*f,-14-3*w+6*f,5],'lk':[.1+.1*np.sin(2*np.pi*p)-.5*q+.12*f,.02+.02*l+.16*f,1],'tilt':-4-4*q,'rp':[-.15,-.13+.008*l+.05*f,.18+.02*f],'rd':[.72-.12*f,.5+.02*l+.22*f,.48],'ru':[-.4,.85,.3],'pL':[.75,-.6,-.1],'fL':[.05,0,.17,26,0],'fR':[-.01,0,-.06,20,0]}
 def all_(r):
     o={}
     for n,k in CLIPS.items(): r.gap=0; o[n]=r.keys(k); print(n,'reach',round(r.gap,3),end='  ')
-    r.gap=0; o['idle']=loop(r,18,2.4,idle); print('idle',round(r.gap,3),end='  '); r.gap=0; o['run']=run(r); print('run',round(r.gap,3),end='  '); r.gap=0; o['pose']=loop(r,30,4.8,hall); print('hall',round(r.gap,3)); return o
+    r.gap=0; o['idle']=loop(r,60,4.8,idle); print('idle',round(r.gap,3),end='  '); r.gap=0; o['run']=run(r); print('run',round(r.gap,3),end='  '); r.gap=0; o['pose']=loop(r,104,8.7,hall); print('hall',round(r.gap,3)); return o
 if __name__=='__main__':
     r=Sniper(W+'layal0.glb'); r.j.setdefault('animations',[]); F=all_(r); r.bake=lambda k: k; r.write(F,W+'layal.glb')

@@ -39,10 +39,12 @@ using UnityEngine;
 }
 /// Locks of hair and the weight of the weapon: each follows on a spring, a little late, and swings past.
 [DefaultExecutionOrder(10)] public class Sway : MonoBehaviour {
-  class B { public Transform t, par; public Vector3 r, p, v; } B[] hair; Transform wp; Vector3 tip, tv; bool ok; Vector3 last;
-  public void Init(Transform root) { var l = new System.Collections.Generic.List<B>(); foreach (var c in root.GetComponentsInChildren<Transform>()) { if (c.name.Length == 2 && c.name[0] == 'h' && "TBLRF".IndexOf(c.name[1]) >= 0) l.Add(new B { t = c, par = c.parent, r = c.localPosition, p = c.position }); if (c.name == "wpR") wp = c; } hair = l.ToArray(); if (Coat.Has(root)) wp = null; if (wp) tip = wp.TransformPoint(0, 0, 1); ok = true; last = transform.position; }
+  class B { public Transform t, par; public Vector3 r, p, v; } B[] hair; Transform wp, rib; Vector3 tip, tv; bool ok; Vector3 last; float air, pace = 1;
+  public void Init(Transform root) { var l = new System.Collections.Generic.List<B>(); foreach (var c in root.GetComponentsInChildren<Transform>()) { if (c.name.Length == 2 && c.name[0] == 'h' && "TBLRF".IndexOf(c.name[1]) >= 0) l.Add(new B { t = c, par = c.parent, r = c.localPosition, p = c.position }); if (c.name == "wpR") wp = c; if (c.name == "chest") rib = c; } air = Random.value * 6; hair = l.ToArray(); if (Coat.Has(root)) wp = null; if (wp) tip = wp.TransformPoint(0, 0, 1); ok = true; last = transform.position; }
   void LateUpdate() {
-    if (!ok) return; float dt = Mathf.Min(Time.deltaTime, .034f); if (dt <= 0) return; bool jump = (transform.position - last).magnitude > 2.5f; last = transform.position;
+    if (!ok) return; float dt = Mathf.Min(Time.deltaTime, .034f); if (dt <= 0) return; float go = (transform.position - last).magnitude; bool jump = go > 2.5f; last = transform.position;
+    // the ribs fill and empty; faster after a run
+    if (rib) { pace = Mathf.Lerp(pace, !jump && go > dt ? 2 : 1, 1 - Mathf.Exp(-dt * .8f)); air += dt * 2.9f * pace; float b = Mathf.Sin(air) + .22f * Mathf.Sin(air * 2 + .6f); rib.localScale = new Vector3(1 + .011f * b, 1 + .009f * b, 1 + .034f * b); }
     foreach (var b in hair) { Vector3 g = b.par.TransformPoint(b.r); if (jump) { b.p = g; b.v = Vector3.zero; } for (int s = 0; s < 2; s++) { float h = dt / 2; b.v += ((g - b.p) * 420 - b.v * 13 + new Vector3(Mathf.PerlinNoise(Time.time * 2.2f, b.r.x * 9) - .5f, 0, Mathf.PerlinNoise(b.r.z * 9, Time.time * 2) - .5f) * 9) * h; b.p += b.v * h; } Vector3 d = b.par.InverseTransformVector(b.p - g); b.t.localPosition = b.r + Vector3.ClampMagnitude(d * 1.15f, .05f); }
     if (wp) { Vector3 g = wp.TransformPoint(0, 0, 1), o = wp.position; if (jump) { tip = g; tv = Vector3.zero; } for (int s = 0; s < 2; s++) { float h = dt / 2; tv += ((g - tip) * 900 - tv * 34) * h; tip += tv * h; } Quaternion q = Quaternion.FromToRotation(g - o, tip - o); wp.rotation = Quaternion.RotateTowards(Quaternion.identity, q, 13) * wp.rotation; }
   }

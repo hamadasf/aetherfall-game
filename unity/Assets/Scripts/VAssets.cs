@@ -7,6 +7,6 @@ public class VAssets : ScriptableObject {
   public HeroArt[] heroes; public Sprite[] t; public Sprite coin, logo, lobby, atk2; public HeroArt Art(string id) { foreach (var h in heroes) if (h.id == id) return h; return heroes[0]; } public Sprite Item(string id) { foreach (var s in t) if (s.name == "t_" + id) return s; return null; }
   public GameObject[] stones, forts; public BeastArt[] miniC; public GameObject cliff;
   public AudioClip[] snd; public Mesh[] towerBits, coreBits; public Vector3[] towerAt, coreAt; public Mesh rock;
-  public Material night, thread, dial, bloom, card, plume, bolt, sight, chainK, gem, ghost, corona, frost; public UnityEngine.Video.VideoClip[] rank, come; public Material fortB, fortR, treeM, stone, stoneK, leafy, slab, ground, grass, glow, star, ring, slash, flame, smoke, leaf, scorch, rockM, aim, rune, rune2, beam, chain, petal, flameW, glowS, ray;
+  public Material night, thread, dial, bloom, plume, bolt, sight, chainK, gem, ghost, corona, frost; public UnityEngine.Video.VideoClip[] rank, come; public Material fortB, fortR, treeM, stone, stoneK, leafy, slab, ground, grass, glow, star, ring, slash, flame, smoke, leaf, scorch, rockM, aim, rune, rune2, beam, chain, petal, flameW, glowS, ray;
   public Sprite atk, disc, uiRing, mini, flash, recall, red, blue; public BeastArt[] beasts; public TextAsset field, map;
 }
