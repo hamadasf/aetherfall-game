@@ -28,6 +28,7 @@ public class Brain {
     Tower danger = null; foreach (var w in G.towers) if (w.team != T && !w.Dead && Dist(w.transform.position, p) < Tower.Reach + 1.5f) danger = w; int shield = 0; if (danger) foreach (var u in Unit.All) if (u is Minion && u.team == T && !u.Dead && Dist(u.transform.position, danger.transform.position) < Tower.Reach) shield++;
     // hurt: home, and a recall once nobody is near
     if (back && hp > .92f && h.mp > h.mmp * .7f) back = false; if (!back && h.mp < h.mmp * .07f && foes == 0 && Dist(p, World.Spawn[T]) > 25 && h.kit.mage) back = true; if (!back && (hp < Low[wit] || hp < Hurt[wit] && foes > 0 && theirs > mine * .8f)) back = true;
+    if (back && h.DoorT > 0 && foe && Dist(h.DoorAt, foe.P) > Dist(p, foe.P) + 2) h.StepBack();
     if (back) { if (h.Recalling && close > 9) return; float home = Dist(p, World.Spawn[T]); if (home > 22 && close > 13 && !danger) { h.Recall(); if (h.Recalling) return; } if (foe && Dist(p, foe.P) < 5) { for (int i = 0; i < 3; i++) { var k = h.kit.s[i]; if (h.cd[i] > 0 || h.sl[i] < 1 || h.mp < h.Cost(i)) continue; if (k.use == 2 && k.aim == Aims.Dir) { h.Cast(i, World.Spawn[T] - p, k.rng); break; } if (k.use == 1 || k.use == 3) { h.Cast(i); break; } } } if (foe && hp < .2f && Dist(p, foe.transform.position) < 4.5f) { if (h.spell.id is "flash" or "sprint" or "purify" or "vengeance" or "aegis" or "heal" or "petrify") h.UseSpell((World.Spawn[T] - p).normalized); } Go(World.Spawn[T], home < 7 ? 6 : 1, "home"); return; }
     if (h.Recalling) return;
     // a fight worth taking
@@ -67,7 +68,7 @@ public class Brain {
     if (!any) { lairOff = G.time + 8; return false; } lairT = 9 + Dist(lair, p) / 5; Go(lair, .7f, "ambush"); return true;
   }
   /// the battle spell, when it would matter
-  void Aid(Unit foe, float m) { if (h.BlinkCd > 0) return; float hp = h.hp / h.mhp; bool go = h.spell.id switch { "heal" or "aegis" or "vengeance" => hp < .45f, "smite" => foe.wild ? foe.hp < 900 + h.lvl * 95 || ((Beast)foe).Boss : m < 4.5f && foe.hp < foe.mhp * .35f, "execute" => foe.isHero && m < 4.8f && foe.hp < foe.mhp * .22f, "petrify" => foe.isHero && m < 2.8f, "inspire" => foe.isHero && m < h.Reach_ + .5f, "flame" => foe.isHero && m < 7, "sprint" => foe.isHero && foe.hp < foe.mhp * .3f && m > 4, _ => false }; if (go) h.UseSpell((foe.P - h.P).normalized); }
+  void Aid(Unit foe, float m) { if (h.BlinkCd > 0) return; float hp = h.hp / h.mhp; bool go = h.spell.id switch { "heal" or "aegis" or "vengeance" => hp < .45f, "smite" => foe.wild ? foe.hp < 700 + h.lvl * 95 || ((Beast)foe).Boss : m < 4.5f && foe.hp < foe.mhp * .35f, "execute" => foe.isHero && m < 4.8f && foe.hp < foe.mhp * .22f, "petrify" => foe.isHero && m < 2.8f, "inspire" => foe.isHero && m < h.Reach_ + .5f, "flame" => foe.isHero && m < 7, "sprint" => foe.isHero && foe.hp < foe.mhp * .3f && m > 4, _ => false }; if (go) h.UseSpell((foe.P - h.P).normalized); }
   /// the skill that fits the moment: the great one when it counts, a leap to close in, strength before the blows
   void Use(Unit foe, float m, int foes) {
     Aid(foe, m);
