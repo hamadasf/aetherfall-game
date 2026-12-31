@@ -37,7 +37,7 @@ public partial class Fx {
   }
 }
 public partial class Menu {
-  static readonly string[] Films = { "layal" }; static readonly HashSet<string> watched = new HashSet<string>(); GameObject reel; Coroutine reelRun; RenderTexture reelT;
+  bool Shy(string z, bool pick) => System.Array.IndexOf(Films, z) >= 0 && !watched.Contains((pick ? "p" : "h") + z); static readonly string[] Films = { "layal" }; static readonly HashSet<string> watched = new HashSet<string>(); GameObject reel; Coroutine reelRun; RenderTexture reelT;
   /// the first time she is chosen, or looked at, the film of her coming plays; a touch ends it
   bool StartFilm(string h, bool pick) {
     int i = System.Array.IndexOf(Films, h); if (i < 0 || A.come == null || i >= A.come.Length || !A.come[i] || !watched.Add((pick ? "p" : "h") + h)) return false; var k = Kits.Get(h); var bg = I(null, Color.black, C, 0, 0, 4000, 2000, root, true); reel = bg.gameObject; reelT = new RenderTexture(1024, 576, 0); var was = RenderTexture.active; RenderTexture.active = reelT; GL.Clear(false, true, Color.black); RenderTexture.active = was;
