@@ -328,6 +328,17 @@ Chase=مطاردة
 Hitting a hero makes you 18% faster for 2 seconds. Every 8 seconds.=إصابة بطل تسرّعك 18% لثانيتين. كل 8 ثوانٍ.
 ";
   public const string Match = @"
+Put your thumb on the stick and walk.=ضع إبهامك على عصا الحركة وامشِ.
+Press the golden + to learn your first skill.=اضغط علامة + الذهبية لتتعلّم أول مهارة.
+Follow the arrows to your lane. Your soldiers go the same way.=اتبع الأسهم إلى مسارك، فجنودك يسلكون الطريق نفسه.
+Hold the big button to strike. Whoever gives the last blow to a soldier gets more gold.=اضغط مطوّلًا على الزر الكبير لتضرب. من يوجّه الضربة الأخيرة للجندي ينال ذهبًا أكثر.
+Hold a skill and drag to aim it, then let go.=اضغط على المهارة واسحب لتصويبها، ثم ارفع إصبعك.
+You have enough gold. Press the picture under the shop to buy your next item.=لديك ذهب كافٍ. اضغط الصورة أسفل المتجر لشراء عنصرك التالي.
+You are hurt. Regen gives back health and mana, if nobody strikes you meanwhile.=أنت مصاب. التجديد يعيد الصحة والمانا ما لم يضربك أحد أثناءه.
+An enemy tower. Let your soldiers go into its ring first: it strikes whoever comes alone.=هذا برج للعدو. دع جنودك يدخلون دائرته أولًا، فهو يضرب من يأتي وحده.
+Little health left. Step back to a quiet place and go home: you are healed there.=صحتك قليلة. ابتعد إلى مكان آمن واضغط عودة، ففي القاعدة تُشفى.
+Well done. Bring down the towers of a lane, then the crystal behind them, and the match is yours.=أحسنت. أسقط أبراج أحد المسارات ثم البلورة التي خلفها، فتفوز بالمباراة.
+SKIP=تخطّي
 SHOP=المتجر
 Recall=عودة
 Regen=تجديد
@@ -443,6 +454,8 @@ PROMOTED TO {0}=ترقّيت إلى {0}
 Account experience=خبرة الحساب
 ";
   public const string Menus = @"
+Show the first steps again=إعادة شرح البداية
+It will be shown in the next match=سيظهر الشرح في المباراة القادمة
 LV=مستوى
 Heroes=الأبطال
 Preparation=التجهيزات

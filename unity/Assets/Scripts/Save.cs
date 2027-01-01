@@ -15,7 +15,7 @@ public static class Save {
   static readonly string[] First = { "azar", "aylin", "nyra", "borgan", "dahham", "thane", "orrin", "zafir", "cela", "sidra" };
   static void Load() { try { d = JsonUtility.FromJson<Data>(PlayerPrefs.GetString("save", "")); } catch (System.Exception) { d = null; } if (d == null || d.v < 1) d = new Data(); foreach (var f in First) if (!d.own.Contains(f)) d.own.Add(f); Days(); }
   public static void Write() { PlayerPrefs.SetString("save", JsonUtility.ToJson(D)); PlayerPrefs.Save(); }
-  public static void Erase() { d = null; PlayerPrefs.DeleteKey("save"); PlayerPrefs.DeleteKey("hero"); Load(); Write(); }
+  public static void Erase() { d = null; PlayerPrefs.DeleteKey("save"); PlayerPrefs.DeleteKey("hero"); PlayerPrefs.DeleteKey("lesson"); Load(); Write(); }
   public static bool Owns(string id) => D.own.Contains(id);
   public static HeroRec Rec(string id) { var r = D.heroes.Find(h => h.id == id); if (r == null) { r = new HeroRec { id = id }; D.heroes.Add(r); } return r; }
   /// coins, gems
